@@ -1,0 +1,151 @@
+import { useState } from "react";
+import { useParams, useLocation } from "wouter";
+import { useGetChannel, useListQuestions } from "@workspace/api-client-react";
+import { getListQuestionsQueryKey } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Hash, Play, ArrowLeft, Filter } from "lucide-react";
+import { usePracticeStore } from "../store/practice.store";
+
+export function ChannelDetailPage() {
+  const { id } = useParams();
+  const [, setLocation] = useLocation();
+  const { startSession } = usePracticeStore();
+  
+  const [difficultyFilter, setDifficultyFilter] = useState<string | null>(null);
+
+  const { data: channel, isLoading: loadingChannel } = useGetChannel(id || "");
+  const { data: questionsData, isLoading: loadingQuestions } = useListQuestions(
+    { channel: id, difficulty: difficultyFilter as any, limit: 100 },
+    { query: { enabled: !!id, queryKey: getListQuestionsQueryKey({ channel: id, difficulty: difficultyFilter as any, limit: 100 }) } }
+  );
+
+  const handleStartPractice = () => {
+    if (questionsData?.items && questionsData.items.length > 0) {
+      startSession('focused', questionsData.items.map(q => q.id));
+      setLocation('/practice');
+    }
+  };
+
+  if (loadingChannel) {
+    return (
+      <div className="p-6 md:p-10 max-w-5xl mx-auto w-full">
+        <Skeleton className="h-8 w-24 mb-6 bg-[var(--color-bg-elevated)]" />
+        <Skeleton className="h-32 w-full mb-8 rounded-xl bg-[var(--color-bg-elevated)]" />
+        <div className="space-y-4">
+          {[1,2,3].map(i => <Skeleton key={i} className="h-20 w-full rounded-lg bg-[var(--color-bg-elevated)]" />)}
+        </div>
+      </div>
+    );
+  }
+
+  if (!channel) return <div>Channel not found</div>;
+
+  return (
+    <div className="p-6 md:p-10 max-w-5xl mx-auto w-full">
+      <Button 
+        variant="ghost" 
+        className="mb-6 -ml-4 text-[var(--color-text-secondary)] hover:text-white"
+        onClick={() => setLocation('/channels')}
+      >
+        <ArrowLeft className="h-4 w-4 mr-2" /> Back to Channels
+      </Button>
+
+      <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 mb-8 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+          <Hash className="h-32 w-32 text-[var(--color-brand)]" />
+        </div>
+        
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="bg-[var(--color-brand-subtle)] p-2 rounded-md">
+              <Hash className="h-6 w-6 text-[var(--color-brand)]" />
+            </div>
+            <h1 className="text-3xl font-bold text-[var(--color-text-primary)] tracking-tight">{channel.name}</h1>
+          </div>
+          
+          <p className="text-[var(--color-text-secondary)] max-w-2xl mb-8 text-lg">
+            {channel.description}
+          </p>
+          
+          <div className="flex flex-wrap items-center gap-4">
+            <Button 
+              onClick={handleStartPractice}
+              disabled={!questionsData?.items?.length}
+              className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium"
+            >
+              <Play className="h-4 w-4 mr-2 fill-current" />
+              Practice Channel
+            </Button>
+            
+            <div className="flex items-center gap-2 text-sm text-[var(--color-text-tertiary)] font-mono bg-[var(--color-bg-subtle)] px-3 py-1.5 rounded-md">
+              {channel.questionCount} Total Questions
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">Questions Map</h2>
+        
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4 text-[var(--color-text-tertiary)]" />
+          <div className="flex gap-2">
+            {['all', 'easy', 'medium', 'hard', 'expert'].map(diff => (
+              <button
+                key={diff}
+                onClick={() => setDifficultyFilter(diff === 'all' ? null : diff)}
+                className={`text-xs uppercase tracking-wider font-semibold px-3 py-1.5 rounded-full transition-colors ${
+                  (difficultyFilter === diff || (diff === 'all' && !difficultyFilter))
+                    ? 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] border border-[var(--color-border-strong)]'
+                    : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)] border border-transparent'
+                }`}
+              >
+                {diff}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {loadingQuestions ? (
+        <div className="space-y-3">
+          {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-16 w-full rounded-lg bg-[var(--color-bg-elevated)]" />)}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {questionsData?.items?.length === 0 ? (
+            <div className="text-center py-12 text-[var(--color-text-tertiary)] border border-dashed border-[var(--color-border-default)] rounded-xl">
+              No questions found for this filter.
+            </div>
+          ) : (
+            questionsData?.items?.map((q, i) => (
+              <div 
+                key={q.id}
+                onClick={() => setLocation(`/practice/${q.id}`)}
+                className="flex items-center gap-4 bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] hover:border-[var(--color-border-strong)] p-4 rounded-lg cursor-pointer transition-colors group"
+              >
+                <div className="text-sm font-mono text-[var(--color-text-tertiary)] w-8 text-right">
+                  {(i + 1).toString().padStart(2, '0')}
+                </div>
+                <div className="flex-1 font-medium text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)] transition-colors truncate">
+                  {q.question}
+                </div>
+                <Badge variant="outline" className={`
+                  ${q.difficulty === 'easy' ? 'text-[var(--color-success-text)] border-[var(--color-success-bg)] bg-[var(--color-success-bg)]' : ''}
+                  ${q.difficulty === 'medium' ? 'text-[var(--color-info-text)] border-[var(--color-info-bg)] bg-[var(--color-info-bg)]' : ''}
+                  ${q.difficulty === 'hard' ? 'text-[var(--color-warning-text)] border-[var(--color-warning-bg)] bg-[var(--color-warning-bg)]' : ''}
+                  ${q.difficulty === 'expert' ? 'text-[var(--color-error-text)] border-[var(--color-error-bg)] bg-[var(--color-error-bg)]' : ''}
+                  uppercase text-[10px] tracking-wider rounded-sm
+                `}>
+                  {q.difficulty}
+                </Badge>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

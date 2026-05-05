@@ -1,0 +1,1053 @@
+# Open Interview v2 — Enterprise Rewrite Plan
+
+> Single source of truth. All 7 domains in one document.
+> AI provider: `opencode` CLI via `spawn()` only — no API keys, no cost.
+
+---
+
+## Table of Contents
+1. [Vision & Constraints](#1-vision--constraints)
+2. [Design System](#2-design-system)
+3. [React Architecture](#3-react-architecture)
+4. [Content Pipeline](#4-content-pipeline)
+5. [LinkedIn Publishing](#5-linkedin-publishing)
+6. [Data Architecture](#6-data-architecture)
+7. [UX & Interaction](#7-ux--interaction)
+8. [DevOps & CI/CD](#8-devops--cicd)
+9. [Implementation Roadmap](#9-implementation-roadmap)
+
+---
+
+## 1. Vision & Constraints
+
+**Feel target**: Linear.app meets Anki. Fast, keyboard-first, dark-by-default, zero unnecessary chrome.
+
+### Non-negotiable
+- `opencode` CLI via `spawn()` is the **only** AI provider
+- Static site deployable to GitHub Pages, zero server cost
+- All core features work **100% offline** after first load
+- WCAG 2.2 AA minimum
+
+### What changes
+| Current | v2 |
+|---|---|
+| 50+ pages, 4 competing UI systems | 15 pages, 1 design system |
+| 3 blog implementations | 1 React blog |
+| 100+ generation scripts | 1 pipeline orchestrator |
+| 8 React contexts | 3 Zustand stores |
+| Framer Motion everywhere | CSS transitions only |
+| LangGraph for LinkedIn | Simplified direct pipeline |
+
+### What stays
+- `script/ai/providers/opencode.js` — the free AI engine
+- `data/questions/*.json` — existing question data
+- `shared/schema.ts` — database schema
+- `shadcn/ui` primitives, Pagefind search, GitHub Pages deploy
+- LinkedIn post + poll publishing (enhanced, see §5)
+
+---
+
+## 2. Design System
+
+### 2.1 Color Tokens
+
+```css
+/* client/src/styles/tokens.css — single source of truth */
+:root {
+  /* Backgrounds */
+  --color-bg-base:     #0D0D10;
+  --color-bg-elevated: #111116;
+  --color-bg-overlay:  #16161C;
+  --color-bg-subtle:   #1C1C24;
+
+  /* Text (contrast ratios on bg-base) */
+  --color-text-primary:   #EBEBF0;  /* 14.2:1 AAA */
+  --color-text-secondary: #9898AE;  /*  4.7:1 AA  */
+  --color-text-tertiary:  #5C5C72;
+  --color-text-disabled:  #3D3D4E;
+
+  /* Borders */
+  --color-border-default: rgba(255,255,255,0.08);
+  --color-border-strong:  rgba(255,255,255,0.16);
+  --color-border-focus:   #7C3AED;
+
+  /* Brand */
+  --color-brand:        #7C3AED;
+  --color-brand-hover:  #8B5CF6;
+  --color-brand-active: #6D28D9;
+  --color-brand-subtle: rgba(124,58,237,0.15);
+  --color-brand-accent: #06B6D4;
+
+  /* Status */
+  --color-success-text: #34D399;  --color-success-bg: rgba(16,185,129,0.12);
+  --color-warning-text: #FBBF24;  --color-warning-bg: rgba(245,158,11,0.12);
+  --color-error-text:   #FB7185;  --color-error-bg:   rgba(244,63,94,0.12);
+  --color-info-text:    #38BDF8;  --color-info-bg:    rgba(6,182,212,0.12);
+
+  /* SRS recall buttons */
+  --color-recall-again: #F43F5E;
+  --color-recall-hard:  #F59E0B;
+  --color-recall-good:  #06B6D4;
+  --color-recall-easy:  #10B981;
+
+  /* Motion */
+  --ease-enter:    cubic-bezier(0.0, 0.0, 0.2, 1);
+  --ease-exit:     cubic-bezier(0.4, 0.0, 1.0, 1);
+  --ease-standard: cubic-bezier(0.4, 0.0, 0.2, 1);
+  --ease-bounce:   cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.light {
+  --color-bg-base:        #FFFFFF;
+  --color-bg-elevated:    #F5F5F8;
+  --color-text-primary:   #111116;
+  --color-text-secondary: #5C5C72;
+  --color-border-default: rgba(0,0,0,0.08);
+  --color-border-strong:  rgba(0,0,0,0.16);
+  --color-success-text:   #059669;
+  --color-warning-text:   #D97706;
+  --color-error-text:     #E11D48;
+  --color-info-text:      #0284C7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+
+### 2.2 Typography
+
+Fonts already in project: **Inter** (UI), **JetBrains Mono** (code), **Plus Jakarta Sans** (display).
+
+```
+Scale (size / line-height / letter-spacing / weight):
+  xs:   12px / 1.5   / +0.02em / 400
+  sm:   13px / 1.5   / +0.01em / 400
+  base: 15px / 1.625 /  0      / 400
+  md:   16px / 1.5   /  0      / 500
+  lg:   18px / 1.375 / -0.01em / 600
+  xl:   20px / 1.375 / -0.02em / 600
+  2xl:  24px / 1.25  / -0.02em / 700
+  3xl:  30px / 1.25  / -0.03em / 700
+  4xl:  36px / 1.1   / -0.04em / 700
+```
+
+### 2.3 Component Specs
+
+**Buttons** (height × h-padding × font-size × radius):
+```
+sm:  28px × 10px × 13px × 6px
+md:  36px × 14px × 14px × 6px  ← default
+lg:  44px × 20px × 15px × 8px
+
+primary:     bg #7C3AED, text #FFF
+secondary:   transparent, border rgba(255,255,255,0.16)
+ghost:       transparent, hover bg rgba(255,255,255,0.06)
+destructive: bg rgba(244,63,94,0.12), text #FB7185
+focus:       outline 2px solid #7C3AED, offset 2px
+disabled:    opacity 0.4
+```
+
+**Cards**:
+```
+default:     bg #111116, border rgba(255,255,255,0.08), radius 8px, pad 16px
+elevated:    bg #16161C, border rgba(255,255,255,0.16), shadow 0 4px 16px rgba(0,0,0,0.4)
+interactive: hover bg #1C1C24, transition 150ms ease-standard
+```
+
+**Question Card** (most important component):
+```
+Desktop (≥768px): CSS Grid 1fr 1fr, gap 24px, pad 24px
+  Left:  question text 15px/1.625, difficulty badge top-right, channel tag below
+  Right: answer panel — max-height 0→600px + opacity 0→1, 300ms ease-enter
+
+Recall buttons (after reveal): height 36px, min-width 72px, radius 6px, 13px/500
+  again: rgba(244,63,94,0.12)/#FB7185  [1]
+  hard:  rgba(245,158,11,0.12)/#FBBF24 [2]
+  good:  rgba(6,182,212,0.12)/#38BDF8  [3]
+  easy:  rgba(16,185,129,0.12)/#34D399 [4]
+
+XP Toast: fixed bottom-24px right-24px, 300ms ease-bounce enter, 2500ms auto-dismiss
+```
+
+---
+
+## 3. React Architecture
+
+### 3.1 Pages (15 total, down from 50+)
+
+| Route | Page | Replaces |
+|---|---|---|
+| `/` | HomePage | 3 home variants |
+| `/practice` | PracticePage | ReviewSession, TrainingMode, VoicePractice, VoiceSession, VoiceInterview, QuestionViewer, ExtremeQuestionViewer, ReviewSessionOptimized |
+| `/practice/:id` | PracticePage | deep link |
+| `/channels` | ChannelsPage | AllChannels, AllChannelsRedesigned |
+| `/channels/:id` | ChannelDetailPage | new |
+| `/learn` | LearnPage | LearningPaths, UnifiedLearningPaths, PersonalizedPath, MyPath |
+| `/learn/paths/:id` | LearningPathPage | new |
+| `/learn/certs/:id` | CertificationPage | Certifications, CertificationPractice, CertificationExam |
+| `/flashcards` | FlashcardsPage | Flashcards |
+| `/blog` | BlogPage | BlogListPage, BlogHomePage |
+| `/blog/:slug` | BlogPostPage | PostFaceliftPage, PostDetailPage |
+| `/profile` | ProfilePage | Profile, Badges, StatsRedesigned |
+| `/history` | HistoryPage | AnswerHistory |
+| `/bookmarks` | BookmarksPage | Bookmarks |
+| `*` | NotFoundPage | not-found |
+
+### 3.2 Bundle Strategy
+
+Target: **< 150KB initial JS gzipped**
+
+```typescript
+// vite.config.ts
+export default defineConfig({
+  build: {
+    target: ['es2020', 'chrome90', 'firefox88', 'safari14'],
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react':   ['react', 'react-dom'],
+          'vendor-query':   ['@tanstack/react-query'],
+          'vendor-zustand': ['zustand'],
+          'vendor-ui':      ['@radix-ui/react-dialog', 'class-variance-authority', 'clsx'],
+          'async-mermaid':  ['mermaid'],          // lazy — only when diagram exists
+          'async-charts':   ['recharts'],          // lazy — profile page only
+          'async-markdown': ['react-markdown'],    // lazy — blog posts only
+        },
+      },
+    },
+  },
+})
+```
+
+### 3.3 State: 3 Zustand Stores
+
+```typescript
+// store/practice.store.ts
+interface PracticeState {
+  mode: 'quick' | 'focused' | 'exam' | 'voice' | null
+  queue: string[]
+  currentIndex: number
+  revealed: boolean
+  responses: Record<string, 'again'|'hard'|'good'|'easy'>
+  startSession(mode, ids): void
+  revealAnswer(): void
+  rateQuestion(id, rating): void
+  nextQuestion(): void
+  endSession(): void
+}
+
+// store/progress.store.ts  (persisted to localStorage)
+interface ProgressState {
+  xp: number
+  level: number
+  streak: number
+  lastPracticeDate: string | null
+  dailyGoal: number
+  dailyCount: number
+  badges: Badge[]
+  srsCards: Record<string, ReviewCard>
+  addXP(amount): void
+  recordAnswer(questionId, rating): void
+}
+
+// store/ui.store.ts
+interface UIState {
+  sidebarCollapsed: boolean
+  searchOpen: boolean
+  activeToasts: XPToast[]
+  toggleSidebar(): void
+  openSearch(): void
+  addXPToast(amount, reason): void
+}
+```
+
+### 3.4 SM-2 Spaced Repetition
+
+```typescript
+// lib/sm2.ts
+const QUALITY = { again: 0, hard: 2, good: 4, easy: 5 }
+
+export function calculateNextReview(card: ReviewCard | undefined, rating: Rating): ReviewCard {
+  const q = QUALITY[rating]
+  let { interval = 1, repetitions = 0, easeFactor = 2.5 } = card ?? {}
+
+  if (q < 3) {
+    interval = 1; repetitions = 0
+  } else {
+    interval = repetitions === 0 ? 1 : repetitions === 1 ? 6 : Math.round(interval * easeFactor)
+    repetitions++
+  }
+  easeFactor = Math.max(1.3, easeFactor + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
+
+  return {
+    ...card,
+    interval, repetitions, easeFactor,
+    dueDate: addDays(new Date(), interval).toISOString().split('T')[0],
+    lastReview: new Date().toISOString().split('T')[0],
+  }
+}
+```
+
+---
+
+## 4. Content Pipeline
+
+Replaces 100+ scripts with one entry point.
+
+### 4.1 Structure
+
+```
+pipeline/
+  cli.ts              ← node pipeline/cli.ts --type question --channel system-design --count 10
+  orchestrator.ts
+  schema/content.ts   ← Zod schemas for all 5 content types
+  stages/
+    generate.ts       ← wraps existing opencode.js provider
+    validate.ts       ← Zod parse + quality score + duplicate check
+    enrich.ts         ← Mermaid validation, related IDs
+    store.ts          ← write JSON + update manifest (3-layer idempotency)
+  prompts/
+    base.ts           ← buildPrompt(role, instructions, schema, examples)
+    question.ts | flashcard.ts | blog-post.ts | certification.ts | coding-challenge.ts
+  quality/
+    scorer.ts         ← 4-dimension scoring (structure/depth/accuracy/uniqueness)
+    thresholds.ts     ← pass thresholds per content type
+    duplicate-detector.ts  ← TF-IDF cosine similarity, no external DB
+```
+
+### 4.2 Unified Schema (Zod)
+
+```typescript
+// pipeline/schema/content.ts
+const PipelineMeta = z.object({
+  id:               z.string(),
+  type:             z.enum(['question','flashcard','blog_post','certification','coding_challenge']),
+  status:           z.enum(['pending','generating','validating','enriching','stored','failed','skipped']),
+  sourcePromptHash: z.string(),   // sha256 — Layer 1 idempotency
+  pipelineVersion:  z.string().default('2.0.0'),
+  generatedAt:      z.string().datetime(),
+  qualityScore:     z.object({ overall: z.number(), passed: z.boolean() }).optional(),
+})
+
+export const QuestionSchema = PipelineMeta.extend({
+  type:          z.literal('question'),
+  question:      z.string().min(10).endsWith('?'),
+  answer:        z.string().min(150).max(500),
+  tldr:          z.string().min(20).max(150),
+  eli5:          z.string().min(50).max(500),
+  channel:       z.string(),
+  difficulty:    z.enum(['easy','medium','hard','expert']),
+  tags:          z.array(z.string()).max(8),
+  companies:     z.array(z.string()).max(5),
+  diagram:       z.string().nullable(),
+  voiceKeywords: z.array(z.string()).max(10),
+  voiceSuitable: z.boolean(),
+  relatedIds:    z.array(z.string()).max(5),
+})
+// BlogPostSchema, FlashcardSchema, CertificationQuestionSchema, CodingChallengeSchema follow same pattern
+```
+
+### 4.3 Quality Scoring
+
+```
+Dimensions (weights):
+  Structure  30% — required fields present, question ends with ?, answer 150-500 chars
+  Depth      25% — content length relative to expected range
+  Accuracy   25% — no placeholders ([...], TODO), valid formats
+  Uniqueness 20% — 1 - cosine_similarity(new, nearest_existing)
+
+Pass thresholds:
+  question: 75 | flashcard: 70 | blog_post: 72 | certification: 80 | coding_challenge: 78
+
+Duplicate threshold (cosine similarity → skip):
+  question: 0.88 | certification: 0.90 | others: 0.85
+```
+
+### 4.4 Orchestrator
+
+```typescript
+// pipeline/orchestrator.ts
+class Semaphore {
+  constructor(private permits: number) {}
+  async acquire() { /* wait if no permits */ }
+  release() { /* release permit */ }
+}
+
+export async function runPipeline(opts: PipelineOptions): Promise<PipelineResult> {
+  const sem = new Semaphore(3)  // max 3 concurrent opencode processes
+
+  const tasks = Array.from({ length: opts.count }, () => async () => {
+    await sem.acquire()
+    try {
+      const { content, promptHash } = await generate(opts)
+      if (!content) return 'failed'
+
+      const { valid, score, isDuplicate } = await validate(content, opts.type)
+      if (isDuplicate) return 'skipped'
+      if (!valid) return 'failed'
+
+      const enriched = await enrich(content).catch(() => content)  // non-blocking
+      if (!opts.dryRun) await store(enriched, promptHash)
+      return 'stored'
+    } finally {
+      sem.release()
+    }
+  })
+
+  const results = await Promise.all(tasks.map(t => t()))
+  return tally(results)
+}
+```
+
+### 4.5 Prompt Template Pattern
+
+```typescript
+// pipeline/prompts/question.ts
+export function buildQuestionPrompt(channel: string, existingTitles: string[]): string {
+  return `You are a senior ${channel} engineer writing FAANG interview questions.
+
+Do NOT generate questions similar to: ${existingTitles.slice(-20).join(', ')}
+Generate ONE scenario-based question ("You are designing...", "A system is experiencing...").
+
+Return ONLY valid JSON:
+{
+  "question": "string ending with ?",
+  "answer": "150-500 chars plain text",
+  "tldr": "20-150 chars, starts with verb",
+  "eli5": "50-500 chars, simple analogy",
+  "difficulty": "easy|medium|hard|expert",
+  "tags": ["up to 8"],
+  "companies": ["up to 5 real companies"],
+  "diagram": "mermaid syntax or null",
+  "voiceKeywords": ["up to 10 key terms"],
+  "voiceSuitable": true
+}`
+}
+```
+
+---
+
+## 5. LinkedIn Publishing
+
+Two publishing flows, both using `opencode` CLI for content generation and the LinkedIn REST API for publishing.
+
+### 5.1 Flow Overview
+
+```
+Flow A — Article Post with Image:
+  question/blog post → opencode generates story copy → SVG image generated → PNG converted → upload to LinkedIn → publish post
+
+Flow B — Poll:
+  question → opencode generates MCQ poll → publish poll (no image — LinkedIn polls don't support images)
+```
+
+### 5.2 Article Post Pipeline (v2)
+
+Replaces the LangGraph `linkedin-graph.js` with a direct 5-step pipeline:
+
+```typescript
+// pipeline/linkedin/post.ts
+
+export async function publishLinkedInPost(input: {
+  postId: string
+  title: string
+  url: string
+  excerpt: string
+  channel: string
+  tags: string
+  dryRun?: boolean
+}): Promise<{ success: boolean; postUrn?: string }> {
+
+  // Step 1: Generate story copy via opencode
+  const copy = await generatePostCopy(input)
+
+  // Step 2: Generate SVG illustration (pixel/modern/cartoon scene)
+  const svgPath = await generateIllustration(input.channel, input.title)
+
+  // Step 3: Convert SVG → PNG (1200×627px for LinkedIn link preview)
+  const pngPath = await convertToPng(svgPath, { width: 1200, height: 627 })
+
+  // Step 4: Validate image (size < 5MB, dimensions OK)
+  validateImage(pngPath)
+
+  if (input.dryRun) {
+    console.log('DRY RUN — post copy:', copy.text.slice(0, 200))
+    return { success: true }
+  }
+
+  // Step 5a: Upload image to LinkedIn
+  const imageUrn = await uploadImage(pngPath)
+
+  // Step 5b: Publish post
+  const postUrn = await publishPost({ ...copy, imageUrn, personUrn: process.env.LINKEDIN_PERSON_URN })
+
+  // Step 6: Log to DB
+  await logPublish(input.postId, postUrn)
+
+  return { success: true, postUrn }
+}
+
+// opencode prompt for post copy
+async function generatePostCopy(input: typeof publishLinkedInPost extends (i: infer I) => any ? I : never) {
+  const prompt = `You are a senior engineer writing a LinkedIn post about: "${input.title}"
+Channel: ${input.channel}. URL: ${input.url}
+Excerpt: ${input.excerpt}
+
+Write an engaging story-style LinkedIn post (max 2800 chars).
+Hook: start with a real-world problem or surprising fact.
+Body: 3-5 short paragraphs, technical but accessible.
+End: call to action linking to the article.
+Hashtags: 3-5 relevant tags from: ${input.tags}
+
+Return ONLY JSON: { "text": "full post text with hashtags", "hook": "first sentence" }`
+
+  const raw = await callOpencode(prompt)
+  return parseResponse(raw)
+}
+```
+
+### 5.3 Image Generation for Posts
+
+Three SVG styles, auto-detected from channel:
+
+```typescript
+// pipeline/linkedin/image.ts
+
+const SCENE_MAP: Record<string, string> = {
+  'system-design': 'architecture',
+  'kubernetes':    'devops',
+  'aws':           'cloud',
+  'security':      'security',
+  'ml-ai':         'analytics',
+  'frontend':      'coding',
+  'backend':       'server',
+  'database':      'database',
+}
+
+export async function generateIllustration(channel: string, title: string): Promise<string> {
+  const scene = SCENE_MAP[channel] ?? 'default'
+
+  // Try AI-generated SVG first (opencode), fall back to pixel illustration
+  try {
+    const svg = await generateAISvg(title, channel)  // existing ai-svg-generator.js
+    if (validateSVG(svg)) return saveSvg(svg, `linkedin-${Date.now()}.svg`)
+  } catch {}
+
+  // Fallback: deterministic pixel illustration
+  return generatePixelSceneSVG(scene)  // existing pixel-illustration-generator.js
+}
+
+// PNG conversion: uses sharp (already in project dependencies)
+export async function convertToPng(svgPath: string, dims: { width: number; height: number }): Promise<string> {
+  const pngPath = svgPath.replace('.svg', '.png')
+  await sharp(svgPath).resize(dims.width, dims.height).png().toFile(pngPath)
+  return pngPath
+}
+```
+
+### 5.4 Poll Pipeline (v2)
+
+```typescript
+// pipeline/linkedin/poll.ts
+
+export async function publishLinkedInPoll(input: {
+  questionId?: string
+  channel?: string
+  difficulty?: string
+  dryRun?: boolean
+}): Promise<{ success: boolean }> {
+
+  // Step 1: Fetch question from DB or data files
+  const question = await fetchQuestion(input)
+
+  // Step 2: Generate poll content via opencode
+  const poll = await generatePollContent(question)
+
+  if (input.dryRun) {
+    console.log('DRY RUN poll:', JSON.stringify(poll, null, 2))
+    return { success: true }
+  }
+
+  // Step 3: Publish poll (NOTE: LinkedIn polls do NOT support images)
+  await publishPoll(poll)
+  return { success: true }
+}
+
+async function generatePollContent(question: Question) {
+  const prompt = `Convert this interview question into a LinkedIn poll.
+Question: ${question.question}
+Answer: ${question.answer}
+
+Rules:
+- Poll question: max 140 chars, engaging, ends with ?
+- Exactly 4 options: one correct, three plausible distractors
+- Options: max 30 chars each
+- Intro text: 2-3 sentences explaining why this matters (max 600 chars)
+- Include 3 relevant hashtags
+
+Return ONLY JSON:
+{
+  "introText": "string with hashtags at end",
+  "pollQuestion": "string max 140 chars",
+  "options": ["A", "B", "C", "D"],
+  "correctIndex": 0
+}`
+
+  const raw = await callOpencode(prompt)
+  return parseResponse(raw)
+}
+
+// LinkedIn poll API payload
+function buildPollPayload(poll: PollContent, personUrn: string) {
+  return {
+    author: personUrn,
+    commentary: poll.introText,
+    visibility: 'PUBLIC',
+    distribution: { feedDistribution: 'MAIN_FEED', targetEntities: [], thirdPartyDistributionChannels: [] },
+    poll: {
+      question: poll.pollQuestion,
+      options: poll.options.map(text => ({ text })),
+      duration: 'ONE_DAY',  // configurable: ONE_DAY, THREE_DAYS, ONE_WEEK, TWO_WEEKS
+    },
+    lifecycleState: 'PUBLISHED',
+    isReshareDisabledByAuthor: false,
+  }
+}
+```
+
+### 5.5 Shared LinkedIn API Client
+
+```typescript
+// pipeline/linkedin/api-client.ts
+
+const LINKEDIN_API_VERSION = process.env.LINKEDIN_API_VERSION ?? '202506'
+const BASE_URL = 'https://api.linkedin.com/rest'
+
+async function fetchWithRetry(url: string, options: RequestInit, retries = 3): Promise<Response> {
+  for (let i = 0; i < retries; i++) {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        'Authorization': `Bearer ${process.env.LINKEDIN_ACCESS_TOKEN}`,
+        'LinkedIn-Version': LINKEDIN_API_VERSION,
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+      signal: AbortSignal.timeout(30_000),
+    })
+    if (res.ok) return res
+    if (res.status === 429) await sleep(2000 * (i + 1))  // rate limit backoff
+    else if (res.status < 500) throw new Error(`LinkedIn API ${res.status}: ${await res.text()}`)
+  }
+  throw new Error('LinkedIn API: max retries exceeded')
+}
+
+export async function uploadImage(pngPath: string): Promise<string> {
+  // Step 1: Initialize upload
+  const initRes = await fetchWithRetry(`${BASE_URL}/images?action=initializeUpload`, {
+    method: 'POST',
+    body: JSON.stringify({ initializeUploadRequest: { owner: process.env.LINKEDIN_PERSON_URN } }),
+  })
+  const { value: { uploadUrl, image: imageUrn } } = await initRes.json()
+
+  // Step 2: Upload binary
+  const imageBuffer = fs.readFileSync(pngPath)
+  await fetch(uploadUrl, { method: 'PUT', body: imageBuffer, headers: { 'Content-Type': 'image/png' } })
+
+  return imageUrn
+}
+
+export async function publishPost(payload: object): Promise<string> {
+  const res = await fetchWithRetry(`${BASE_URL}/posts`, { method: 'POST', body: JSON.stringify(payload) })
+  return res.headers.get('x-restli-id') ?? ''
+}
+```
+
+### 5.6 GitHub Actions: LinkedIn Workflows
+
+```yaml
+# .github/workflows/linkedin-post.yml
+name: Publish LinkedIn Post
+
+on:
+  workflow_dispatch:
+    inputs:
+      post_id:    { required: true,  description: 'Blog post ID' }
+      dry_run:    { type: boolean,   default: false }
+      skip_image: { type: boolean,   default: false }
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - name: Install opencode CLI
+        run: npm install -g opencode-ai@latest
+      - name: Publish post
+        run: node pipeline/linkedin/post.ts
+        env:
+          POST_ID:               ${{ inputs.post_id }}
+          DRY_RUN:               ${{ inputs.dry_run }}
+          SKIP_IMAGE:            ${{ inputs.skip_image }}
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_PERSON_URN:   ${{ secrets.LINKEDIN_PERSON_URN }}
+          OPENCODE_MODEL:        opencode/gpt-5-nano
+```
+
+```yaml
+# .github/workflows/linkedin-poll.yml
+name: Publish LinkedIn Poll
+
+on:
+  schedule:
+    - cron: '0 9 * * 1,3,5'   # Mon/Wed/Fri 9AM UTC
+  workflow_dispatch:
+    inputs:
+      question_id: { required: false, description: 'Specific question ID (random if empty)' }
+      channel:     { required: false, description: 'Filter by channel' }
+      difficulty:  { required: false, default: 'hard' }
+      dry_run:     { type: boolean, default: false }
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - name: Install opencode CLI
+        run: npm install -g opencode-ai@latest
+      - name: Publish poll
+        run: node pipeline/linkedin/poll.ts
+        env:
+          QUESTION_ID:           ${{ inputs.question_id }}
+          CHANNEL:               ${{ inputs.channel }}
+          DIFFICULTY:            ${{ inputs.difficulty || 'hard' }}
+          DRY_RUN:               ${{ inputs.dry_run }}
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_PERSON_URN:   ${{ secrets.LINKEDIN_PERSON_URN }}
+          OPENCODE_MODEL:        opencode/gpt-5-nano
+```
+
+### 5.7 LinkedIn Publishing Rules
+
+```
+Post with image:
+  ✅ Blog posts, system design articles, RCA posts
+  ✅ Image: 1200×627px PNG, < 5MB
+  ✅ Text: max 3000 chars including hashtags
+  ✅ 3-5 hashtags at end of post
+  ❌ No polls with images (LinkedIn limitation)
+
+Poll:
+  ✅ Interview questions (MCQ format)
+  ✅ 4 options, max 30 chars each
+  ✅ Poll question: max 140 chars
+  ✅ Duration: 1 day (default), 3 days, 1 week, 2 weeks
+  ❌ No images on polls
+  ❌ No more than 1 poll per day (rate limit)
+
+Both:
+  ✅ Dry-run mode: generates content, logs to console, no API call
+  ✅ Retry: 3 attempts with exponential backoff on 429/5xx
+  ✅ Logs publish to DB (post_id, linkedin_urn, published_at)
+```
+
+---
+
+## 6. Data Architecture
+
+### 6.1 Static File Structure
+
+```
+data/
+  meta/
+    channels.json          ← Channel[] metadata
+    certifications.json    ← CertMeta[] (no questions)
+  questions/
+    system-design.json     ← Question[]  (one file per channel)
+    algorithms.json | frontend.json | backend.json | ...
+  flashcards/all.json      ← Flashcard[]
+  blog/
+    posts.json             ← BlogPostMeta[] (no body — for listing)
+    slugs/{slug}.json      ← full BlogPost with body (lazy loaded)
+  certifications/questions/
+    cka.json | aws-saa.json | ...  ← CertificationQuestion[]
+  coding-challenges.json   ← CodingChallenge[]
+  learning-paths.json      ← LearningPath[]
+  pipeline-manifest.json   ← ManifestEntry[] (idempotency tracking)
+```
+
+### 6.2 Client Storage
+
+```typescript
+// localStorage — small, frequently accessed
+const KEYS = {
+  THEME:         'oi:theme',          // 'dark' | 'light'
+  ONBOARDED:     'oi:onboarded',      // boolean
+  BOOKMARKS:     'oi:bookmarks',      // string[] (question IDs)
+  SEARCH_HIST:   'oi:search-history', // string[] (last 10)
+  LAST_CHANNEL:  'oi:last-channel',   // string
+  VERSION:       'oi:version',        // schema version for migrations
+}
+
+// IndexedDB — answer history (can grow to 10,000+ entries)
+// Object store: answer_history
+// Indexes: by-channel, by-date, by-questionId
+// Prune to 5000 entries when exceeded
+```
+
+### 6.3 PostgreSQL Schema (optional server)
+
+```sql
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  username TEXT UNIQUE NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE srs_cards (
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question_id TEXT NOT NULL,
+  interval    INTEGER NOT NULL DEFAULT 1,
+  repetitions INTEGER NOT NULL DEFAULT 0,
+  ease_factor NUMERIC(4,2) NOT NULL DEFAULT 2.5,
+  due_date    DATE NOT NULL DEFAULT CURRENT_DATE,
+  last_review DATE,
+  PRIMARY KEY (user_id, question_id)
+) PARTITION BY HASH (user_id);
+
+CREATE TABLE answer_history (
+  id          BIGSERIAL PRIMARY KEY,
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  question_id TEXT NOT NULL,
+  rating      TEXT NOT NULL CHECK (rating IN ('again','hard','good','easy')),
+  channel     TEXT NOT NULL,
+  answered_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_srs_due      ON srs_cards (user_id, due_date);
+CREATE INDEX idx_history_user ON answer_history (user_id, answered_at DESC);
+
+CREATE TABLE linkedin_publishes (
+  id           BIGSERIAL PRIMARY KEY,
+  post_id      TEXT NOT NULL,
+  linkedin_urn TEXT,
+  type         TEXT NOT NULL CHECK (type IN ('post','poll')),
+  published_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+---
+
+## 7. UX & Interaction
+
+### 7.1 Keyboard Shortcuts
+
+| Key | Action |
+|-----|--------|
+| `Cmd/Ctrl+K` | Open search |
+| `Space` | Reveal answer |
+| `1` / `2` / `3` / `4` | Rate: Again / Hard / Good / Easy |
+| `B` | Bookmark question |
+| `N` | Next question |
+| `Esc` | Close modal / end session |
+| `G then H/P/L/C` | Go to Home / Practice / Learn / Certify |
+
+### 7.2 Practice Session Micro-Interactions
+
+```
+Question load:    card fade in, 150ms ease-enter
+Answer reveal:    max-height 0→600px + opacity 0→1, 300ms ease-enter
+Recall press:     scale 1→0.95→1, 80ms + 120ms ease-bounce
+                  haptic: again=[50ms] hard=[30,20,30] good=[40ms] easy=[20,10,20,10,60]
+XP toast:         translateY(8px)→0 + opacity 0→1, 300ms ease-bounce, auto-dismiss 2500ms
+Session complete: full-page overlay, animated score ring 600ms, confetti CSS-only
+```
+
+### 7.3 Mobile
+
+```
+Swipe right → easy  (threshold: 80px, green overlay)
+Swipe left  → again (threshold: 80px, red overlay)
+Swipe up    → bookmark
+Answer:       bottom sheet (40% → 90% viewport, drag handle, safe-area aware)
+Touch targets: min 44×44pt, recall buttons 48px height full-width
+```
+
+### 7.4 Navigation
+
+```
+Desktop: left sidebar 240px (collapsed: 56px icon-only), transition 200ms
+Mobile:  bottom tab bar 56px + safe-area-inset-bottom, 5 items
+Active:  bg rgba(124,58,237,0.15), left border 2px solid #7C3AED (desktop)
+         icon + label color #A78BFA (mobile)
+```
+
+### 7.5 Gamification Rules
+
+- XP toast: corner only, never blocks content
+- Level up / badge unlock: session completion screen only, never mid-session
+- Streak: Home page only
+- No countdown timers except opt-in Exam mode
+
+```
+XP per rating: again=2, hard=5, good=8, easy=10
+Bonuses:       daily goal hit=+25, 7-day streak=+50, topic mastery=+100
+Level formula: floor(xp / 200) + 1
+```
+
+---
+
+## 8. DevOps & CI/CD
+
+### 8.1 CI (every PR)
+
+```yaml
+# .github/workflows/ci.yml
+jobs:
+  lint-typecheck:  pnpm lint && pnpm typecheck
+  unit-tests:      pnpm test:unit --coverage
+  bundle-size:     build + fail if initial JS > 150KB gzipped
+  e2e:             pnpm build:static && playwright test
+  accessibility:   axe audit, fail on any WCAG 2.2 AA violation
+```
+
+### 8.2 Deploy (merge to main)
+
+```yaml
+# .github/workflows/deploy.yml
+steps:
+  - pnpm build:static
+  - pagefind --site dist --output-path dist/pagefind
+  - actions/deploy-pages
+  - smoke test: curl -f {page_url} && curl -f {page_url}/data/meta/channels.json
+```
+
+### 8.3 Content Pipeline (scheduled)
+
+```yaml
+# .github/workflows/content-pipeline.yml
+schedule:
+  - cron: '0 6 * * *'    # daily 6AM — 20 items
+  - cron: '0 */4 * * *'  # every 4h — 5 questions
+inputs: type, count, channel, dry_run, quality_threshold
+steps: checkout → install → install opencode CLI → run pipeline → commit data/ → upload report
+```
+
+### 8.4 Quality Gates
+
+```
+Bundle:       initial JS < 150KB gzipped
+Tests:        unit coverage > 80%
+Lighthouse:   Performance ≥ 95, Accessibility = 100, Best Practices = 100, SEO ≥ 95
+LCP:          < 2500ms | CLS: < 0.05 | TBT: < 200ms
+Content:      avg quality score ≥ threshold per type
+TypeScript:   strict mode, no `any`
+```
+
+### 8.5 Cache Headers
+
+```
+/assets/*          Cache-Control: public, max-age=31536000, immutable
+/data/*            Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/*.html            Cache-Control: public, max-age=0, must-revalidate
+/sw.js             Cache-Control: public, max-age=0, must-revalidate
+```
+
+### 8.6 Security
+
+```
+CSP: default-src 'self'; script-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'
+Rate limit API: 100 req/15min (general), 10 req/min (sync endpoint)
+Dependabot: weekly, group dev-deps, ignore major version bumps
+Secret scanning: GitHub native, block push on detected secrets
+```
+
+---
+
+## 9. Implementation Roadmap
+
+6 phases, 9 weeks, each independently shippable.
+
+### Phase 1 — Content Pipeline (Weeks 1–2)
+- [ ] `pipeline/schema/content.ts` — Zod schemas for all 5 types
+- [ ] `pipeline/prompts/` — 5 prompt templates with few-shot examples
+- [ ] `pipeline/stages/` — generate, validate, enrich, store
+- [ ] `pipeline/quality/` — scorer, thresholds, duplicate-detector
+- [ ] `pipeline/orchestrator.ts` — semaphore, concurrency control
+- [ ] `pipeline/linkedin/` — post.ts, poll.ts, api-client.ts, image.ts
+- [ ] Update GitHub Actions: content-pipeline.yml, linkedin-post.yml, linkedin-poll.yml
+- **Success**: `node pipeline/cli.ts --type question --count 10 --dry-run` → all score ≥ 75
+
+### Phase 2 — State Management (Week 3)
+- [ ] 3 Zustand stores (practice, progress, ui)
+- [ ] `lib/sm2.ts` — SM-2 algorithm
+- [ ] Migrate all 8 React contexts → stores
+- [ ] Delete `client/src/context/`
+- **Success**: all existing pages work, no regressions
+
+### Phase 3 — Core Practice Experience (Weeks 4–5)
+- [ ] `components/domain/question/` — QuestionCard, AnswerPanel, RecallRating, DiagramViewer
+- [ ] `components/domain/practice/PracticeSession.tsx` — 4 modes (quick/focused/exam/voice)
+- [ ] `components/domain/gamification/` — XPToast, DailyGoalRing, StreakBadge
+- [ ] `hooks/use-keyboard-shortcuts.ts`, `hooks/use-srs-queue.ts`
+- [ ] `pages/PracticePage.tsx` — replaces 8 existing pages
+- **Success**: full session (10 questions, all 4 modes) with correct SRS + XP
+
+### Phase 4 — Page Consolidation (Weeks 6–7)
+- [ ] `components/templates/` — AppShell, PracticeLayout, ExamLayout, LearnLayout, BlogLayout
+- [ ] All 15 pages built, old routes redirected
+- [ ] Delete: `facelift/`, `unified/`, `mobile/`, `practice-ui/`, `shared/`, 35+ page files
+- [ ] Delete: `AICompanion.tsx` (2018 lines), `MarvelIntro.tsx`, `PixelMascot.tsx`, `RexCompanion.tsx`
+- **Success**: all 15 routes work, E2E suite passes
+
+### Phase 5 — Blog Consolidation (Week 8)
+- [ ] `components/domain/blog/` — PostBody, PostCard, TableOfContents
+- [ ] `pages/BlogPage.tsx`, `pages/BlogPostPage.tsx`
+- [ ] Delete `blog/` and `blog-astro/` directories
+- **Success**: all blog posts render, no Astro dependencies
+
+### Phase 6 — Polish & Performance (Week 9)
+- [ ] `client/src/styles/tokens.css` — all design tokens
+- [ ] Replace all framer-motion with CSS transitions
+- [ ] Skeleton screens, error boundaries, skip links, ARIA live regions
+- [ ] Lighthouse CI: hit all thresholds
+- [ ] `public/_headers` — cache control
+- **Success**: Lighthouse Performance ≥ 95, Accessibility = 100
+
+### Deletion List
+
+```
+Phase 1: script/bots/ (8 files), script/ai/graphs/ (18 files)
+Phase 2: client/src/context/ (8 files)
+Phase 4: client/src/components/facelift/, unified/, mobile/, practice-ui/, shared/
+         AICompanion.tsx, AIExplainer.tsx, MarvelIntro.tsx, PixelMascot.tsx, RexCompanion.tsx
+         35+ page components
+Phase 5: blog/, blog-astro/
+```
+
+### Key Decisions
+
+| Decision | Choice | Why |
+|----------|--------|-----|
+| AI provider | opencode CLI only | Free, no API keys |
+| Animations | CSS transitions, no framer-motion | -40KB bundle |
+| State | 3 Zustand stores | Replaces 8 contexts |
+| Blog | Single React impl | Removes 2 Astro builds |
+| LinkedIn images | SVG→PNG via sharp | Already in project |
+| LinkedIn polls | No images | LinkedIn API limitation |
+| Routing | Wouter (keep) | 1.5KB vs React Router 50KB |
+| Dark mode | Class-based | More reliable than media query alone |
