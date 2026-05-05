@@ -3,39 +3,33 @@ import { Link } from "wouter";
 import { useProgressStore } from "../store/progress.store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Play, TrendingUp, Award, Zap } from "lucide-react";
+import { DailyGoalRing } from "../components/domain/DailyGoalRing";
+import { StreakBadge } from "../components/domain/StreakBadge";
+import { Play, Award } from "lucide-react";
 
 export function HomePage() {
   const { data: stats, isLoading } = useGetDashboardStats();
   const { xp, level, streak, dailyCount, dailyGoal } = useProgressStore();
 
+  const xpIntoLevel = xp % 200;
+  const xpToNext = 200 - xpIntoLevel;
+
   return (
     <div className="p-6 md:p-10 max-w-6xl mx-auto w-full">
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
         <div>
           <h1 className="text-3xl font-bold text-[var(--color-text-primary)] mb-2 tracking-tight">Welcome back</h1>
           <p className="text-[var(--color-text-secondary)]">Ready to sharpen your skills?</p>
         </div>
-        
-        <div className="flex gap-4">
-          <div className="flex items-center gap-3 bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg px-4 py-2">
-            <div className="bg-[var(--color-brand-subtle)] p-2 rounded-md">
-              <Zap className="w-4 h-4 text-[var(--color-brand)]" />
-            </div>
-            <div>
-              <div className="text-xs text-[var(--color-text-tertiary)] font-medium uppercase tracking-wider">Daily Goal</div>
-              <div className="font-mono text-sm font-bold text-[var(--color-text-primary)]">{dailyCount}/{dailyGoal}</div>
-            </div>
+
+        <div className="flex gap-4 items-center">
+          <div className="flex flex-col items-center gap-1">
+            <DailyGoalRing current={dailyCount} goal={dailyGoal} size={80} />
+            <span className="text-xs text-[var(--color-text-tertiary)] font-medium uppercase tracking-wider">Daily Goal</span>
           </div>
-          
-          <div className="flex items-center gap-3 bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg px-4 py-2">
-            <div className="bg-[rgba(245,158,11,0.1)] p-2 rounded-md">
-              <TrendingUp className="w-4 h-4 text-[var(--color-warning-text)]" />
-            </div>
-            <div>
-              <div className="text-xs text-[var(--color-text-tertiary)] font-medium uppercase tracking-wider">Streak</div>
-              <div className="font-mono text-sm font-bold text-[var(--color-text-primary)]">{streak} Days</div>
-            </div>
+          <div className="flex flex-col items-center gap-2">
+            <StreakBadge streak={streak} size="lg" />
+            <span className="text-xs text-[var(--color-text-tertiary)] font-medium uppercase tracking-wider text-center">Current Streak</span>
           </div>
         </div>
       </div>
@@ -46,7 +40,9 @@ export function HomePage() {
           <CardContent className="p-8 flex flex-col h-full justify-center items-start">
             <h2 className="text-2xl font-bold text-[var(--color-text-primary)] mb-3">Due for Review</h2>
             <div className="text-[var(--color-text-secondary)] mb-6 max-w-md">
-              {isLoading ? <Skeleton className="h-4 w-48" /> : `You have ${stats?.dueReviewCount || 0} questions ready for spaced repetition.`}
+              {isLoading
+                ? <Skeleton className="h-4 w-48" />
+                : `You have ${stats?.dueReviewCount || 0} questions ready for spaced repetition.`}
             </div>
             <Link href="/practice" className="inline-flex items-center justify-center gap-2 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium py-3 px-6 rounded-md shadow-lg shadow-[var(--color-brand-subtle)] transition-all active:scale-95">
               <Play className="w-4 h-4 fill-current" />
@@ -69,15 +65,15 @@ export function HomePage() {
             <div className="text-sm text-[var(--color-text-secondary)] font-mono">
               {xp.toLocaleString()} XP Total
             </div>
-            
+
             <div className="mt-6 w-full bg-[var(--color-bg-base)] rounded-full h-2 overflow-hidden border border-[var(--color-border-default)]">
-              <div 
+              <div
                 className="bg-[var(--color-brand)] h-full transition-all duration-1000 ease-out"
-                style={{ width: `${(xp % 100)}%` }}
+                style={{ width: `${(xpIntoLevel / 200) * 100}%` }}
               ></div>
             </div>
             <div className="mt-2 text-xs text-right text-[var(--color-text-tertiary)] font-mono">
-              {100 - (xp % 100)} XP to Next Level
+              {xpToNext} XP to Level {level + 1}
             </div>
           </CardContent>
         </Card>

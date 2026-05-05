@@ -66,7 +66,9 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE */
+/* ═══════════════════════════════════════════
+   DARK MODE (default)
+═══════════════════════════════════════════ */
 :root {
   --color-bg-base: #0D0D10;
   --color-bg-elevated: #111116;
@@ -94,6 +96,13 @@
   --color-recall-hard: #F59E0B;
   --color-recall-good: #06B6D4;
   --color-recall-easy: #10B981;
+  --color-text-disabled: #3D3D4E;
+
+  /* Motion easing */
+  --ease-enter:    cubic-bezier(0.0, 0.0, 0.2, 1);
+  --ease-exit:     cubic-bezier(0.4, 0.0, 1.0, 1);
+  --ease-standard: cubic-bezier(0.4, 0.0, 0.2, 1);
+  --ease-bounce:   cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --background: 240 10% 4%;
   --foreground: 240 10% 95%;
@@ -169,6 +178,56 @@
   --ring: 262 80% 50%;
 }
 
+/* ═══════════════════════════════════════════
+   LIGHT MODE
+═══════════════════════════════════════════ */
+.light {
+  --color-bg-base:       #FFFFFF;
+  --color-bg-elevated:   #F5F5F8;
+  --color-bg-overlay:    #ECECF2;
+  --color-bg-subtle:     #E8E8F0;
+  --color-text-primary:  #111116;
+  --color-text-secondary: #5C5C72;
+  --color-text-tertiary: #9898AE;
+  --color-text-disabled: #BEBECF;
+  --color-border-default: rgba(0,0,0,0.08);
+  --color-border-strong:  rgba(0,0,0,0.16);
+  --color-border-focus:  #7C3AED;
+  --color-brand:         #7C3AED;
+  --color-brand-hover:   #6D28D9;
+  --color-brand-subtle:  rgba(124,58,237,0.1);
+  --color-brand-accent:  #0891B2;
+  --color-success-text:  #059669;
+  --color-success-bg:    rgba(5,150,105,0.1);
+  --color-warning-text:  #D97706;
+  --color-warning-bg:    rgba(217,119,6,0.1);
+  --color-error-text:    #E11D48;
+  --color-error-bg:      rgba(225,29,72,0.1);
+  --color-info-text:     #0284C7;
+  --color-info-bg:       rgba(2,132,199,0.1);
+
+  --background: 0 0% 100%;
+  --foreground: 240 10% 6%;
+  --card: 240 5% 96%;
+  --card-foreground: 240 10% 6%;
+  --card-border: 240 5% 88%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 6%;
+  --muted: 240 5% 92%;
+  --muted-foreground: 240 5% 40%;
+  --accent: 240 5% 92%;
+  --accent-foreground: 240 10% 6%;
+  --border: 240 5% 88%;
+  --input: 240 5% 88%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -176,6 +235,39 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
+  }
+
+  /* Eliminate tap delay on all interactive elements */
+  button, a, [role="button"], input, select, textarea {
+    touch-action: manipulation;
+  }
+
+  /* Smooth momentum scrolling on iOS */
+  .scroll-container {
+    -webkit-overflow-scrolling: touch;
+    overflow-y: auto;
+  }
+}
+
+@layer utilities {
+  /* Safe area utilities */
+  .bottom-nav {
+    padding-bottom: max(env(safe-area-inset-bottom), 8px);
+  }
+  .main-content {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  /* Mobile recall buttons */
+  @media (max-width: 767px) {
+    .recall-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .recall-btn {
+      height: 48px;
+    }
   }
 }
 

@@ -1,0 +1,13 @@
+{
+  "name": "Open Interview",
+  "short_name": "OpenInterview",
+  "description": "Free technical interview prep — 1000+ questions, flashcards, certifications",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D0D10",
+  "theme_color": "#0D0D10",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
