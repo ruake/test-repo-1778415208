@@ -1,0 +1,54 @@
+name: LinkedIn Poll
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'   # Monday 9AM
+    - cron: '0 9 * * 3'   # Wednesday 9AM
+    - cron: '0 9 * * 5'   # Friday 9AM
+  workflow_dispatch:
+    inputs:
+      question_id:
+        description: Question ID to use for poll
+        required: false
+        type: string
+      channel:
+        description: Channel to pick a random question from
+        required: false
+        type: string
+      dry_run:
+        description: Preview without publishing
+        type: boolean
+        default: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+      LINKEDIN_PERSON_URN: ${{ secrets.LINKEDIN_PERSON_URN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: npm install -g opencode-ai@latest
+
+      - name: Publish LinkedIn poll
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.question_id }}" ]; then
+            ARGS="$ARGS --question-id ${{ inputs.question_id }}"
+          fi
+          if [ -n "${{ inputs.channel }}" ]; then
+            ARGS="$ARGS --channel ${{ inputs.channel }}"
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          node pipeline/linkedin/poll.ts $ARGS

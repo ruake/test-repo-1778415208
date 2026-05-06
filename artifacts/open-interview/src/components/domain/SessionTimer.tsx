@@ -35,7 +35,7 @@ export function SessionTimer({ durationSecs, onExpire }: SessionTimerProps) {
   const isDanger = remaining <= 30;
 
   return (
-    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+    <div data-testid="exam-timer" className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle
           cx={size / 2}

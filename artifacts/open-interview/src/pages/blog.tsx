@@ -26,10 +26,29 @@ export function BlogPage() {
   }
 
   return (
-    <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
+    <div data-testid="blog-page" className="p-6 md:p-10 max-w-4xl mx-auto w-full">
       <div className="mb-10">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)] mb-2">Blog</h1>
+        <h1 data-testid="blog-heading" className="text-2xl font-bold text-[var(--color-text-primary)] mb-2">Blog</h1>
         <p className="text-[var(--color-text-secondary)]">In-depth articles on systems, engineering, and interview prep</p>
+      </div>
+
+      <div className="mb-6 flex flex-col sm:flex-row gap-4">
+        <input
+          data-testid="blog-search"
+          type="search"
+          placeholder="Search articles..."
+          className="flex-1 px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)]"
+        />
+        <select
+          data-testid="blog-filter"
+          className="px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)]"
+        >
+          <option value="">All Channels</option>
+          <option value="system-design">System Design</option>
+          <option value="backend">Backend</option>
+          <option value="frontend">Frontend</option>
+          <option value="kubernetes">Kubernetes</option>
+        </select>
       </div>
 
       {(!posts || posts.length === 0) ? (
@@ -38,10 +57,10 @@ export function BlogPage() {
           <p className="text-sm text-[var(--color-text-tertiary)] mt-1">Check back soon</p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div data-testid="blog-posts-list" className="space-y-4">
           {posts.map(post => (
             <Link href={`/blog/${post.slug}`} key={post.slug}>
-              <div className="group bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-6 hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-overlay)] transition-all duration-150 cursor-pointer">
+              <div data-testid={`blog-post-${post.slug}`} className="group bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-6 hover:border-[var(--color-border-strong)] hover:bg-[var(--color-bg-overlay)] transition-all duration-150 cursor-pointer">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-3">

@@ -1,0 +1,11 @@
+[
+  {"id":"cka","name":"Certified Kubernetes Administrator","provider":"CNCF","domains":["Cluster Architecture","Workloads","Services & Networking","Storage","Troubleshooting"],"questionCount":0},
+  {"id":"ckad","name":"Certified Kubernetes Application Developer","provider":"CNCF","domains":["Application Design","Deployment","Observability","Services","Environment Config"],"questionCount":0},
+  {"id":"cks","name":"Certified Kubernetes Security Specialist","provider":"CNCF","domains":["Cluster Setup","Hardening","Supply Chain Security","Monitoring","Incident Response"],"questionCount":0},
+  {"id":"aws-saa","name":"AWS Solutions Architect Associate","provider":"AWS","domains":["Design Resilient","High-Performing","Secure","Cost-Optimized"],"questionCount":0},
+  {"id":"aws-dva","name":"AWS Developer Associate","provider":"AWS","domains":["Development","Security","Deployment","Troubleshooting","Refactoring"],"questionCount":0},
+  {"id":"aws-soa","name":"AWS SysOps Administrator Associate","provider":"AWS","domains":["Monitoring","Reliability","Deployment","Security","Networking","Cost"],"questionCount":0},
+  {"id":"aws-dop","name":"AWS DevOps Engineer Professional","provider":"AWS","domains":["SDLC Automation","Config Management","Monitoring","Policies","Incident"],"questionCount":0},
+  {"id":"aws-mls","name":"AWS Machine Learning Specialty","provider":"AWS","domains":["Data Engineering","EDA","Modeling","ML Implementation","Operations"],"questionCount":0},
+  {"id":"terraform-associate","name":"HashiCorp Terraform Associate","provider":"HashiCorp","domains":["IaC Concepts","Terraform Basics","State","Modules","Workflows"],"questionCount":0}
+]

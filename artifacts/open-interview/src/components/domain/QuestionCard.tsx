@@ -114,7 +114,9 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
 
   return (
     <div
-      className="w-full max-w-5xl mx-auto rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] overflow-hidden shadow-lg transition-shadow duration-300 flex flex-col md:flex-row min-h-[60vh] question-card"
+      data-testid="question-card"
+      data-question-id={id}
+      className="w-full max-w-5xl mx-auto rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] overflow-hidden shadow-lg transition-shadow duration-300 flex flex-col md:flex-row min-h-[60vh]"
       style={{
         transform: swipeDelta ? `rotate(${cardRotation}deg)` : undefined,
         transition: swipeDelta ? 'none' : 'transform 300ms var(--ease-standard)',
@@ -151,17 +153,17 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
           </div>
 
           <div className="flex flex-col items-end gap-2">
-            <Badge className={`${difficultyColors[difficulty]} border-none rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wider`}>
+            <Badge data-testid="difficulty-badge" className={`${difficultyColors[difficulty]} border-none rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wider`}>
               {difficulty}
             </Badge>
-            <span className="text-xs text-[var(--color-text-tertiary)] font-mono px-2 py-1 bg-[var(--color-bg-subtle)] rounded-md">
+            <span data-testid="channel-tag" className="text-xs text-[var(--color-text-tertiary)] font-mono px-2 py-1 bg-[var(--color-bg-subtle)] rounded-md">
               {channel}
             </span>
           </div>
         </div>
 
         <div className="flex-1 flex flex-col justify-center">
-          <h2 className="text-xl md:text-2xl font-medium text-[var(--color-text-primary)] leading-relaxed mb-6">
+          <h2 data-testid="question-text" className="text-xl md:text-2xl font-medium text-[var(--color-text-primary)] leading-relaxed mb-6">
             {question}
           </h2>
           {tags && tags.length > 0 && (
@@ -189,9 +191,10 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
 
       {/* Answer Panel */}
       <div className="flex-1 bg-[var(--color-bg-base)] flex flex-col">
-        {!revealed ? (
+          {!revealed ? (
           <div className="flex-1 flex items-center justify-center p-8">
             <Button
+              data-testid="reveal-answer-btn"
               onClick={revealAnswer}
               className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium py-6 px-8 rounded-lg text-lg tracking-wide shadow-[0_0_20px_var(--color-brand-subtle)] transition-transform active:scale-95"
               style={{ touchAction: 'manipulation' }}
@@ -201,7 +204,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
             </Button>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col p-6 md:p-8 opacity-0 animate-in fade-in slide-in-from-bottom-4 duration-300 fill-mode-forwards">
+          <div data-testid="answer-panel" className="flex-1 flex flex-col p-6 md:p-8 opacity-0 animate-in fade-in slide-in-from-bottom-4 duration-300 fill-mode-forwards">
             <div className="flex-1 prose prose-invert max-w-none mb-8 text-[var(--color-text-secondary)]">
               <p className="leading-relaxed text-base">{answer}</p>
             </div>
@@ -210,7 +213,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
               <p className="text-xs text-[var(--color-text-tertiary)] text-center mb-4 font-medium uppercase tracking-widest">
                 How well did you know this?
               </p>
-              <div className="recall-buttons grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div data-testid="recall-buttons" className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {([
                   { r: 'again', label: 'Again', color: 'var(--color-recall-again)', bg: 'rgba(244,63,94,0.12)', border: 'rgba(244,63,94,0.30)', activeBg: 'rgba(244,63,94,0.1)', kbd: '1' },
                   { r: 'hard',  label: 'Hard',  color: 'var(--color-recall-hard)',  bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.30)', activeBg: 'rgba(245,158,11,0.1)', kbd: '2' },
@@ -219,6 +222,8 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
                 ] as const).map(({ r, label, color, bg, border, activeBg, kbd }) => (
                   <Button
                     key={r}
+                    data-testid={`recall-${r}`}
+                    data-recall={r}
                     variant="outline"
                     className="recall-btn h-auto py-3 flex flex-col gap-1 transition-all active:scale-95"
                     style={{

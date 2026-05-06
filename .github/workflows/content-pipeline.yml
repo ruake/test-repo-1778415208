@@ -1,0 +1,120 @@
+name: Content Pipeline
+
+on:
+  schedule:
+    - cron: '0 6 * * *'    # daily 6AM — 20 items
+    - cron: '0 */4 * * *'   # every 4 hours — 5 questions
+  workflow_dispatch:
+    inputs:
+      type:
+        type: choice
+        options: [question, blog_post, certification, flashcard, coding_challenge]
+        default: question
+      count:
+        description: 'Number of items to generate'
+        default: '10'
+      channel:
+        description: 'Target channel (optional)'
+        required: false
+      dry_run:
+        description: 'Run without committing'
+        type: boolean
+        default: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: openinterview
+          POSTGRES_USER: oi
+          POSTGRES_PASSWORD: oi
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://oi:oi@localhost:5432/openinterview
+      OPENCODE_MODEL: opencode/gpt-5-nano
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: npm install -g opencode-ai@latest
+
+      - name: Migrate DB schema
+        run: node pipeline/db/migrate.ts
+
+      - name: Restore DB chunks
+        run: |
+          SCHEDULE="${{ github.event.schedule }}"
+          if   [ "$SCHEDULE" = "0 6 * * *" ];  then TYPE="question"; COUNT=20
+          elif [ "$SCHEDULE" = "0 */4 * * *" ]; then TYPE="question"; COUNT=5
+          else TYPE="${{ inputs.type || 'question' }}"; COUNT="${{ inputs.count || '10' }}"
+          fi
+          for FILE in pipeline/db/dumps/${TYPE}.sql.gz \
+                      pipeline/db/dumps/content_tags.sql.gz \
+                      pipeline/db/dumps/content_companies.sql.gz; do
+            [ -f "$FILE" ] && gunzip -c "$FILE" | psql $DATABASE_URL && echo "Restored $FILE"
+          done
+
+      - name: Run generation
+        run: |
+          SCHEDULE="${{ github.event.schedule }}"
+          if   [ "$SCHEDULE" = "0 6 * * *" ];  then node pipeline/jobs/daily-questions.ts --count 20
+          elif [ "$SCHEDULE" = "0 */4 * * *" ]; then node pipeline/jobs/daily-questions.ts --count 5
+          else
+            ARGS="--type ${{ inputs.type || 'question' }} --count ${{ inputs.count || '10' }}"
+            ${{ inputs.channel && format('--channel {0}', inputs.channel) || '' }}
+            node pipeline/cli.ts $ARGS
+          fi
+
+      - name: Export to JSON
+        if: ${{ inputs.dry_run != 'true' }}
+        run: node pipeline/export.ts
+
+      - name: Dump updated DB chunks
+        if: ${{ inputs.dry_run != 'true' }}
+        run: |
+          SCHEDULE="${{ github.event.schedule }}"
+          if   [ "$SCHEDULE" = "0 6 * * *" ];  then TYPE="question"
+          elif [ "$SCHEDULE" = "0 */4 * * *" ]; then TYPE="question"
+          else TYPE="${{ inputs.type || 'question' }}"
+          fi
+          mkdir -p pipeline/db/dumps
+          pg_dump $DATABASE_URL --table=content --data-only \
+            --where="type='${TYPE}'" | gzip > pipeline/db/dumps/${TYPE}.sql.gz
+          pg_dump $DATABASE_URL --table=content_tags --data-only \
+            | gzip > pipeline/db/dumps/content_tags.sql.gz
+          pg_dump $DATABASE_URL --table=content_companies --data-only \
+            | gzip > pipeline/db/dumps/content_companies.sql.gz
+
+      - name: Upload quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-report-${{ github.run_id }}
+          path: pipeline/reports/
+
+      - name: Commit changes
+        if: ${{ inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "content-bot[bot]"
+          git config user.email "content-bot@users.noreply.github.com"
+          git add data/ pipeline/db/dumps/
+          git diff --staged --quiet || (git commit -m "chore: generate content [skip ci]" && git push)

@@ -58,7 +58,7 @@ export function CertificationPage() {
     );
   }
 
-  if (done || qs.length === 0) {
+  if (done || qs.length === 0 || !q) {
     const pct = qs.length > 0 ? Math.round((score / qs.length) * 100) : 0;
     return (
       <div className="p-6 md:p-10 max-w-3xl mx-auto w-full flex flex-col items-center justify-center min-h-[60vh] text-center">

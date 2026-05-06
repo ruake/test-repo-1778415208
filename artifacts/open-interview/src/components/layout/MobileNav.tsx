@@ -17,12 +17,16 @@ export function MobileNav() {
       {NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
-        
+
         return (
           <Link key={item.href} href={item.href}>
-            <div className={`flex flex-col items-center justify-center w-16 h-full gap-1 cursor-pointer transition-colors ${
-              isActive ? "text-[var(--color-brand)]" : "text-[var(--color-text-tertiary)]"
-            }`}>
+            <div
+              data-nav={item.label.toLowerCase()}
+              data-testid={`mobile-nav-${item.label.toLowerCase()}`}
+              className={`flex flex-col items-center justify-center w-16 h-full gap-1 cursor-pointer transition-colors ${
+                isActive ? "text-[var(--color-brand)]" : "text-[var(--color-text-tertiary)]"
+              }`}
+            >
               <Icon className="h-5 w-5" />
               <span className="text-[10px] font-medium">{item.label}</span>
             </div>

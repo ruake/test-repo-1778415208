@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { useLocation, useParams } from "wouter";
+import { useState, useEffect } from "react";
+import { useLocation, useParams, useSearch } from "wouter";
 import { useGetDueQuestions, useListQuestions, useGetQuestion } from "@workspace/api-client-react";
 import { getGetDueQuestionsQueryKey, getListQuestionsQueryKey, getGetQuestionQueryKey } from "@workspace/api-client-react";
 import { usePracticeStore } from "../store/practice.store";
@@ -91,8 +91,13 @@ function ScoreRing({ correct, total }: { correct: number; total: number }) {
 export function PracticePage() {
   const [, setLocation] = useLocation();
   const params = useParams();
+  const search = useSearch();
   const deepLinkId = params?.id;
   const [showConfetti, setShowConfetti] = useState(false);
+  const [urlModeStarted, setUrlModeStarted] = useState(false);
+
+  // Parse ?mode= from URL search params
+  const urlMode = new URLSearchParams(search).get('mode') as 'quick' | 'exam' | 'voice' | 'focused' | null;
 
   const { mode, queue, currentIndex, examDurationSecs, startSession, endSession, nextQuestion } = usePracticeStore();
   const { responses } = usePracticeStore();
@@ -117,11 +122,32 @@ export function PracticePage() {
     { query: { enabled: !!currentQId, queryKey: getGetQuestionQueryKey(currentQId || "") } }
   );
 
+  // Handle deep-link to specific question
   useEffect(() => {
     if (deepLinkId && deepLinkQ && !mode) {
       startSession('focused', [deepLinkQ.id]);
     }
   }, [deepLinkId, deepLinkQ, mode, startSession]);
+
+  // Handle ?mode= URL param — auto-start session when data is ready
+  useEffect(() => {
+    if (!urlMode || mode || urlModeStarted || loadingAll || loadingDue) return;
+    const ids = allQuestions?.items.map(q => q.id) ?? [];
+    if (ids.length === 0) return;
+
+    setUrlModeStarted(true);
+    if (urlMode === 'quick') {
+      const quickIds = dueQuestions && dueQuestions.length > 0
+        ? dueQuestions.map(q => q.id)
+        : ids;
+      startSession('quick', quickIds);
+    } else if (urlMode === 'exam') {
+      startSession('exam', ids.slice(0, 10), 15 * 60);
+    } else if (urlMode === 'voice') {
+      const voiceIds = ids.slice(0, 10);
+      startSession('voice', voiceIds);
+    }
+  }, [urlMode, mode, urlModeStarted, loadingAll, loadingDue, allQuestions, dueQuestions, startSession]);
 
   const handleStartQuick = () => {
     const ids = dueQuestions && dueQuestions.length > 0
@@ -142,6 +168,7 @@ export function PracticePage() {
 
   const handleEnd = () => {
     endSession();
+    setUrlModeStarted(false);
     if (deepLinkId) setLocation('/practice');
   };
 
@@ -168,14 +195,16 @@ export function PracticePage() {
     );
   }
 
-  if (!mode) {
+  // Mode selector — shown when no active session and no URL mode pending
+  if (!mode && !urlMode) {
     return (
-      <div className="p-6 md:p-10 max-w-4xl mx-auto w-full h-full flex flex-col justify-center">
+      <div data-testid="mode-selector" className="p-6 md:p-10 max-w-4xl mx-auto w-full h-full flex flex-col justify-center">
         <h1 className="text-3xl font-bold text-[var(--color-text-primary)] mb-2 text-center">Practice</h1>
         <p className="text-[var(--color-text-secondary)] text-center mb-8">Choose your practice mode</p>
 
         <div className="grid md:grid-cols-2 gap-6">
           <div
+            data-testid="mode-quick"
             className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-brand)] transition-colors cursor-pointer group"
             onClick={handleStartQuick}
           >
@@ -192,6 +221,7 @@ export function PracticePage() {
           </div>
 
           <div
+            data-testid="mode-focused"
             className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-info-text)] transition-colors cursor-pointer group"
             onClick={() => setLocation('/channels')}
           >
@@ -211,6 +241,7 @@ export function PracticePage() {
           </div>
 
           <div
+            data-testid="mode-exam"
             className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-warning-text)] transition-colors cursor-pointer group"
             onClick={handleStartExam}
           >
@@ -227,6 +258,7 @@ export function PracticePage() {
           </div>
 
           <div
+            data-testid="mode-voice"
             className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-success-text)] transition-colors cursor-pointer group"
             onClick={handleStartVoice}
           >
@@ -246,13 +278,23 @@ export function PracticePage() {
     );
   }
 
+  // URL mode pending — loading while data fetches
+  if (!mode && urlMode) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Skeleton className="w-[800px] h-[500px] rounded-xl bg-[var(--color-bg-elevated)]" />
+      </div>
+    );
+  }
+
   if (isComplete) {
     return (
       <>
         {showConfetti && <Confetti />}
-        <div className="flex flex-col h-full items-center justify-center p-6 text-center animate-in fade-in zoom-in duration-500">
+        <div data-testid="practice-complete" className="flex flex-col h-full items-center justify-center p-6 text-center animate-in fade-in zoom-in duration-500">
           <ScoreRing correct={correctCount} total={queue.length} />
           <h2 className="text-3xl font-bold text-[var(--color-text-primary)] mt-6 mb-2 tracking-tight">Session Complete</h2>
+          <div data-testid="xp-earned" className="text-lg text-[var(--color-brand)] font-semibold">+{correctCount * 8} XP Earned</div>
           <p className="text-[var(--color-text-secondary)] mb-2 max-w-md">
             You reviewed <span className="font-semibold text-[var(--color-text-primary)]">{queue.length}</span> questions.
           </p>

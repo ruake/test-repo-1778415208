@@ -51,13 +51,16 @@ export function Sidebar() {
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
-          
+
           return (
             <Link key={item.href} href={item.href}>
-              <div 
+              <div
+                data-nav={item.label.toLowerCase()}
+                data-testid={`sidebar-nav-${item.label.toLowerCase()}`}
+                aria-current={isActive ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-md px-3 py-2 cursor-pointer transition-colors ${
-                  isActive 
-                    ? "bg-[var(--color-brand-subtle)] text-[var(--color-brand)] border-l-2 border-[var(--color-brand)]" 
+                  isActive
+                    ? "bg-[var(--color-brand-subtle)] text-[var(--color-brand)] border-l-2 border-[var(--color-brand)]"
                     : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] border-l-2 border-transparent"
                 } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
                 title={sidebarCollapsed ? item.label : undefined}
@@ -74,13 +77,16 @@ export function Sidebar() {
         {SECONDARY_NAV.map((item) => {
           const Icon = item.icon;
           const isActive = location === item.href;
-          
+
           return (
             <Link key={item.href} href={item.href}>
-              <div 
+              <div
+                data-nav={item.label.toLowerCase()}
+                data-testid={`sidebar-nav-${item.label.toLowerCase()}`}
+                aria-current={isActive ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-md px-3 py-2 cursor-pointer transition-colors ${
-                  isActive 
-                    ? "bg-[var(--color-brand-subtle)] text-[var(--color-brand)] border-l-2 border-[var(--color-brand)]" 
+                  isActive
+                    ? "bg-[var(--color-brand-subtle)] text-[var(--color-brand)] border-l-2 border-[var(--color-brand)]"
                     : "text-[var(--color-text-tertiary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] border-l-2 border-transparent"
                 } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
                 title={sidebarCollapsed ? item.label : undefined}

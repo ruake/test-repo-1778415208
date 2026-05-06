@@ -1,16 +1,30 @@
 {
-  "name": "workspace",
-  "version": "0.0.0",
-  "license": "MIT",
-  "scripts": {
-    "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
-    "build": "pnpm run typecheck && pnpm -r --if-present run build",
-    "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
-  },
+  "name": "open-interview-v2",
+  "version": "0.0.1",
   "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter client dev",
+    "build": "node scripts/build-data.ts && pnpm --filter client build",
+    "build:static": "node scripts/build-data.ts && pnpm --filter client build",
+    "preview": "pnpm --filter client preview",
+    "test": "pnpm --filter client test",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit && pnpm --filter client exec tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
   "devDependencies": {
-    "typescript": "~5.9.2",
-    "prettier": "^3.8.1"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.44.0",
+    "@types/node": "^20.14.0",
+    "eslint": "^9.5.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.59.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
   }
 }

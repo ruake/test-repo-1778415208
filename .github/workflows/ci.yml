@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec eslint . --max-warnings 0
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
+
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --coverage
+
+  bundle-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vite build
+      - name: Check initial JS < 150KB gzipped
+        run: |
+          node -e "
+          const fs = require('fs');
+          const zlib = require('zlib');
+          const path = require('path');
+          const distDir = 'dist/assets';
+          const files = fs.readdirSync(distDir).filter(f => f.endsWith('.js') && !f.includes('async-'));
+          let totalGz = 0;
+          for (const f of files) {
+            const buf = fs.readFileSync(path.join(distDir, f));
+            const gz = zlib.gzipSync(buf).length;
+            console.log(f, (gz / 1024).toFixed(1) + 'KB gzipped');
+            totalGz += gz;
+          }
+          const kb = totalGz / 1024;
+          console.log('Total initial JS:', kb.toFixed(1) + 'KB gzipped');
+          if (kb > 150) { console.error('FAIL: exceeds 150KB limit'); process.exit(1); }
+          "
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec vite build
+      - run: pnpm exec playwright test
+
+  a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec vite build
+      - name: Run axe accessibility audit
+        run: |
+          pnpm exec vite preview &
+          sleep 3
+          node -e "
+          const { chromium } = require('playwright');
+          const { default: axe } = require('@axe-core/playwright');
+          (async () => {
+            const browser = await chromium.launch();
+            const page = await browser.newPage();
+            await page.goto('http://localhost:4173');
+            const results = await new axe(page).analyze();
+            await browser.close();
+            if (results.violations.length) {
+              console.error('Accessibility violations:', JSON.stringify(results.violations, null, 2));
+              process.exit(1);
+            }
+            console.log('No accessibility violations found');
+          })();
+          "

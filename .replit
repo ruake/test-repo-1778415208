@@ -20,6 +20,14 @@ path = "scripts/post-merge.sh"
 timeoutMs = 20000
 
 [[ports]]
+localPort = 4173
+externalPort = 3002
+
+[[ports]]
+localPort = 5173
+externalPort = 5173
+
+[[ports]]
 localPort = 8080
 externalPort = 8080
 
@@ -31,5 +39,10 @@ externalPort = 80
 localPort = 22564
 externalPort = 3000
 
+[[ports]]
+localPort = 24678
+externalPort = 3001
+
 [nix]
 channel = "stable-25_05"
+packages = ["unzip", "vim"]

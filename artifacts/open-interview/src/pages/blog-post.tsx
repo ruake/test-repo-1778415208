@@ -36,8 +36,9 @@ export function BlogPostPage() {
   }
 
   return (
-    <div className="p-6 md:p-10 max-w-3xl mx-auto w-full">
+    <div data-testid="blog-post-page" className="p-6 md:p-10 max-w-3xl mx-auto w-full">
       <Button
+        data-testid="back-to-blog"
         variant="ghost"
         onClick={() => setLocation("/blog")}
         className="mb-8 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] gap-2 -ml-2"
@@ -55,13 +56,14 @@ export function BlogPostPage() {
           </span>
           <span className="text-sm text-[var(--color-text-tertiary)]">{post.publishedAt}</span>
         </div>
-        <h1 className="text-3xl font-bold text-[var(--color-text-primary)] leading-tight mb-4">{post.title}</h1>
+        <h1 data-testid="post-title" className="text-3xl font-bold text-[var(--color-text-primary)] leading-tight mb-4">{post.title}</h1>
         <p className="text-[var(--color-text-secondary)] text-lg leading-relaxed">{post.excerpt}</p>
       </div>
 
       <hr className="border-[var(--color-border-default)] mb-8" />
 
       <div
+        data-testid="blog-post-body"
         className="prose prose-invert max-w-none text-[var(--color-text-primary)]"
         style={{
           "--tw-prose-body": "var(--color-text-secondary)",

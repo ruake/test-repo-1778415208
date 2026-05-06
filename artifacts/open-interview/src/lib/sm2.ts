@@ -27,17 +27,17 @@ export function calculateNextReview(card: ReviewCard | undefined, rating: Rating
   due.setDate(due.getDate() + interval)
 
   return {
-    questionId: card?.questionId ?? '',
+    questionId:  card?.questionId ?? '',
     interval,
     repetitions,
     easeFactor,
-    dueDate:    due.toISOString().split('T')[0],
-    lastReview: new Date().toISOString().split('T')[0],
+    dueDate:    due.toISOString().slice(0, 10),
+    lastReview: new Date().toISOString().slice(0, 10),
   }
 }
 
 export function buildSRSQueue(allIds: string[], cards: Record<string, ReviewCard>, maxNew = 20): string[] {
-  const today = new Date().toISOString().split('T')[0]
+  const today = new Date().toISOString().slice(0, 10)
   const due   = Object.values(cards)
     .filter(c => c.dueDate <= today)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))

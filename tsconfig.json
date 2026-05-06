@@ -1,16 +1,13 @@
 {
   "extends": "./tsconfig.base.json",
-  "compileOnSave": false,
-  "files": [],
-  "references": [
-    {
-      "path": "./lib/db"
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./client/src/*"]
     },
-    {
-      "path": "./lib/api-client-react"
-    },
-    {
-      "path": "./lib/api-zod"
-    }
-  ]
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": ["client/src", "pipeline", "scripts"],
+  "exclude": ["node_modules", "dist", "client/dist"]
 }

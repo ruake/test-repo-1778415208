@@ -21,7 +21,7 @@ export function HistoryPage() {
     .map(id => {
       const q = questions.find(q => q.id === id);
       const card = srsCards[id];
-      return q ? { ...q, lastReview: card.lastReview, dueDate: card.dueDate, interval: card.interval } : null;
+      return (q && card) ? { ...q, lastReview: card.lastReview, dueDate: card.dueDate, interval: card.interval } : null;
     })
     .filter(Boolean)
     .sort((a, b) => (b!.lastReview ?? "").localeCompare(a!.lastReview ?? ""));

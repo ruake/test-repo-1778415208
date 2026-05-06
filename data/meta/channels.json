@@ -1,0 +1,20 @@
+[
+  {"id":"system-design","name":"System Design","description":"Distributed systems, scalability, architecture patterns","icon":"🏗️","questionCount":0,"category":"engineering"},
+  {"id":"algorithms","name":"Algorithms","description":"Data structures, complexity, problem solving","icon":"🧮","questionCount":0,"category":"engineering"},
+  {"id":"frontend","name":"Frontend","description":"React, TypeScript, CSS, browser APIs, performance","icon":"🎨","questionCount":0,"category":"engineering"},
+  {"id":"backend","name":"Backend","description":"APIs, microservices, databases, caching","icon":"⚙️","questionCount":0,"category":"engineering"},
+  {"id":"database","name":"Database","description":"SQL, NoSQL, indexing, query optimization","icon":"🗄️","questionCount":0,"category":"engineering"},
+  {"id":"devops","name":"DevOps","description":"CI/CD, infrastructure, monitoring, deployment","icon":"🚀","questionCount":0,"category":"engineering"},
+  {"id":"kubernetes","name":"Kubernetes","description":"Container orchestration, pods, services, networking","icon":"☸️","questionCount":0,"category":"cloud"},
+  {"id":"aws","name":"AWS","description":"Amazon Web Services cloud platform","icon":"☁️","questionCount":0,"category":"cloud"},
+  {"id":"terraform","name":"Terraform","description":"Infrastructure as code, state management, modules","icon":"🏔️","questionCount":0,"category":"cloud"},
+  {"id":"security","name":"Security","description":"AppSec, network security, cryptography, OWASP","icon":"🔒","questionCount":0,"category":"engineering"},
+  {"id":"sre","name":"SRE","description":"Site reliability, SLOs, incident response, observability","icon":"📊","questionCount":0,"category":"engineering"},
+  {"id":"ml-ai","name":"ML & AI","description":"Machine learning, deep learning, MLOps","icon":"🤖","questionCount":0,"category":"engineering"},
+  {"id":"networking","name":"Networking","description":"TCP/IP, DNS, HTTP, load balancing","icon":"🌐","questionCount":0,"category":"engineering"},
+  {"id":"linux","name":"Linux","description":"Shell, processes, file systems, performance","icon":"🐧","questionCount":0,"category":"engineering"},
+  {"id":"docker","name":"Docker","description":"Containers, images, compose, networking","icon":"🐳","questionCount":0,"category":"cloud"},
+  {"id":"python","name":"Python","description":"Language features, async, testing, packaging","icon":"🐍","questionCount":0,"category":"engineering"},
+  {"id":"data-engineering","name":"Data Engineering","description":"Pipelines, Spark, Kafka, data warehouses","icon":"📈","questionCount":0,"category":"engineering"},
+  {"id":"behavioral","name":"Behavioral","description":"Leadership, conflict resolution, project management","icon":"🤝","questionCount":0,"category":"soft-skills"}
+]

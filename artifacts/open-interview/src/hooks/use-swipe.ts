@@ -17,23 +17,29 @@ export function useSwipe(handlers: SwipeHandlers) {
   const active = useRef(false);
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
-    startX.current = e.touches[0].clientX;
-    startY.current = e.touches[0].clientY;
+    const touch = e.touches[0];
+    if (!touch) return;
+    startX.current = touch.clientX;
+    startY.current = touch.clientY;
     active.current = true;
   }, []);
 
   const onTouchMove = useCallback((e: React.TouchEvent) => {
     if (!active.current) return;
-    const dx = e.touches[0].clientX - startX.current;
-    const dy = e.touches[0].clientY - startY.current;
+    const touch = e.touches[0];
+    if (!touch) return;
+    const dx = touch.clientX - startX.current;
+    const dy = touch.clientY - startY.current;
     handlers.onMove?.(dx, dy);
   }, [handlers]);
 
   const onTouchEnd = useCallback((e: React.TouchEvent) => {
     if (!active.current) return;
     active.current = false;
-    const dx = e.changedTouches[0].clientX - startX.current;
-    const dy = e.changedTouches[0].clientY - startY.current;
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - startX.current;
+    const dy = touch.clientY - startY.current;
 
     handlers.onEnd?.();
 
