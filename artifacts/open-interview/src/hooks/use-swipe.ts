@@ -24,6 +24,14 @@ export function useSwipe(handlers: SwipeHandlers) {
     handlersRef.current = handlers;
   }, [handlers]);
 
+  useEffect(() => {
+    return () => {
+      if (rafRef.current != null) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
   const onTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
     if (!touch) return;
@@ -34,6 +42,7 @@ export function useSwipe(handlers: SwipeHandlers) {
 
   const onTouchMove = useCallback((e: React.TouchEvent) => {
     if (!active.current) return;
+    e.preventDefault();
     const touch = e.touches[0];
     if (!touch) return;
     lastDx.current = touch.clientX - startX.current;
@@ -65,8 +74,8 @@ export function useSwipe(handlers: SwipeHandlers) {
     if (Math.abs(dx) > Math.abs(dy)) {
       if (dx > THRESHOLD) h.onSwipeRight?.();
       else if (dx < -THRESHOLD) h.onSwipeLeft?.();
-    } else {
-      if (dy < -UP_THRESHOLD) h.onSwipeUp?.();
+    } else if (dy < -UP_THRESHOLD) {
+      h.onSwipeUp?.();
     }
   }, []);
 

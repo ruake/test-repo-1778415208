@@ -1,8 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { calculateNextReview, ReviewCard } from '../lib/sm2';
+import { calculateNextReview, ReviewCard, Rating } from '../lib/sm2';
 import { useUIStore } from './ui.store';
-import { Rating } from './practice.store';
 
 export interface Badge {
   id: string
@@ -48,55 +47,51 @@ function checkAndAwardBadges(state: ProgressState): Badge[] {
   return newlyAwarded;
 }
 
-export interface ProgressState {
-  xp: number
-  level: number
-  streak: number
-  lastPracticeDate: string | null
-  dailyGoal: number
-  dailyCount: number
-  dailyCountDate: string | null
-  totalAnswered: number
-  badges: Badge[]
-  bookmarks: string[]
-  srsCards: Record<string, ReviewCard>
-  certifications: Record<string, CertificationResult>
+const DEFAULT_PROGRESS_STATE = {
+  xp: 0,
+  level: 1,
+  streak: 0,
+  lastPracticeDate: null as string | null,
+  dailyGoal: 10,
+  dailyCount: 0,
+  dailyCountDate: null as string | null,
+  totalAnswered: 0,
+  badges: [] as Badge[],
+  bookmarks: [] as string[],
+  srsCards: {} as Record<string, ReviewCard>,
+  certifications: {} as Record<string, CertificationResult>,
+};
+
+export type ProgressData = typeof DEFAULT_PROGRESS_STATE;
+
+export interface ProgressState extends ProgressData {
   addXP: (amount: number) => void
   recordAnswer: (questionId: string, rating: Rating) => void
   toggleBookmark: (questionId: string) => void
   setDailyGoal: (n: number) => void
   saveCertResult: (certId: string, passed: boolean, score: number) => void
   resetProgress: () => void
+  getSRSQueue: () => ReviewCard[]
 }
 
 export const useProgressStore = create<ProgressState>()(
   persist(
-    (set) => ({
-      xp: 0,
-      level: 1,
-      streak: 0,
-      lastPracticeDate: null,
-      dailyGoal: 10,
-      dailyCount: 0,
-      dailyCountDate: null,
-      totalAnswered: 0,
-      badges: [],
-      bookmarks: [],
-      srsCards: {},
-      certifications: {},
+    (set, get) => ({
+      ...DEFAULT_PROGRESS_STATE,
 
       addXP: (amount) => set((state) => {
         const nextXp = state.xp + amount;
-        const interim = { ...state, xp: nextXp, level: Math.floor(nextXp / 200) + 1 };
-        const newBadges = checkAndAwardBadges(interim);
+        const nextLevel = Math.floor(nextXp / 200) + 1;
+        const interimState = { ...state, xp: nextXp, level: nextLevel };
+        const newBadges = checkAndAwardBadges(interimState);
         if (newBadges.length > 0) {
           const { addXPToast } = useUIStore.getState();
           for (const badge of newBadges) {
             addXPToast(0, `Badge unlocked: ${badge.label}`);
           }
-          return { xp: nextXp, level: interim.level, badges: [...state.badges, ...newBadges] };
+          return { xp: nextXp, level: nextLevel, badges: [...state.badges, ...newBadges] };
         }
-        return { xp: nextXp, level: interim.level };
+        return { xp: nextXp, level: nextLevel };
       }),
 
       recordAnswer: (questionId, rating) => set((state) => {
@@ -112,38 +107,45 @@ export const useProgressStore = create<ProgressState>()(
         yesterday.setDate(yesterday.getDate() - 1);
         const yesterdayStr = yesterday.toISOString().split('T')[0];
 
-        if (state.lastPracticeDate !== today) {
-          if (state.lastPracticeDate === yesterdayStr) {
-            newStreak += 1;
-          } else if (state.lastPracticeDate !== today) {
-            newStreak = 1;
-          }
+        if (state.lastPracticeDate === today) {
+          // Same day, streak unchanged
+        } else if (state.lastPracticeDate === yesterdayStr) {
+          newStreak = state.streak + 1;
+        } else {
+          // New day, not consecutive: reset streak to 1
+          newStreak = 1;
         }
 
         const isNewDay = state.dailyCountDate !== today;
+        const nextDailyCount = isNewDay ? 1 : state.dailyCount + 1;
+        const nextTotalAnswered = state.totalAnswered + 1;
 
-        const afterUpdate: ProgressState = {
+        const nextBadges = [...state.badges];
+        const interimState = {
           ...state,
-          srsCards: { ...state.srsCards, [questionId]: nextCard },
-          lastPracticeDate: today,
           streak: newStreak,
-          dailyCount: isNewDay ? 1 : state.dailyCount + 1,
-          dailyCountDate: today,
-          totalAnswered: state.totalAnswered + 1,
-          badges: state.badges,
-          certifications: state.certifications,
+          dailyCount: nextDailyCount,
+          totalAnswered: nextTotalAnswered,
+          badges: nextBadges,
         };
-
-        const newBadges = checkAndAwardBadges(afterUpdate);
+        const newBadges = checkAndAwardBadges(interimState);
         if (newBadges.length > 0) {
           const { addXPToast } = useUIStore.getState();
           for (const badge of newBadges) {
             addXPToast(0, `Badge unlocked: ${badge.label}`);
           }
-          afterUpdate.badges = [...state.badges, ...newBadges];
+          nextBadges.push(...newBadges);
         }
 
-        return afterUpdate;
+        return {
+          srsCards: { ...state.srsCards, [questionId]: nextCard },
+          lastPracticeDate: today,
+          streak: newStreak,
+          dailyCount: nextDailyCount,
+          dailyCountDate: today,
+          totalAnswered: nextTotalAnswered,
+          badges: nextBadges,
+        };
       }),
 
       toggleBookmark: (questionId) => set((state) => {
@@ -171,20 +173,15 @@ export const useProgressStore = create<ProgressState>()(
         };
       }),
 
-      resetProgress: () => set({
-        xp: 0,
-        level: 1,
-        streak: 0,
-        lastPracticeDate: null,
-        dailyGoal: 10,
-        dailyCount: 0,
-        dailyCountDate: null,
-        totalAnswered: 0,
-        badges: [],
-        bookmarks: [],
-        srsCards: {},
-        certifications: {},
-      }),
+      getSRSQueue: (): ReviewCard[] => {
+        const state = get();
+        const today = new Date().toISOString().slice(0, 10);
+        return Object.values(state.srsCards as Record<string, ReviewCard>)
+          .filter((c: ReviewCard) => c.dueDate <= today)
+          .sort((a: ReviewCard, b: ReviewCard) => a.dueDate.localeCompare(b.dueDate) || a.questionId.localeCompare(b.questionId));
+      },
+
+      resetProgress: () => set({ ...DEFAULT_PROGRESS_STATE }),
     }),
     {
       name: 'open-interview-progress',
@@ -205,18 +202,15 @@ export const useProgressStore = create<ProgressState>()(
         certifications: state.certifications,
       }),
       migrate: (persistedState: unknown, _version) => {
-        const state = persistedState as Record<string, unknown>;
-        if (_version === 0) {
-          return {
-            ...state,
-            badges: state.badges || [],
-            srsCards: state.srsCards || {},
-            bookmarks: state.bookmarks || [],
-            certifications: state.certifications || {},
-            totalAnswered: (state.totalAnswered as number) || 0,
-          };
-        }
-        return state as unknown as ProgressState;
+        const state = persistedState as Partial<ProgressData>;
+        return {
+          ...DEFAULT_PROGRESS_STATE,
+          ...state,
+          badges: Array.isArray(state?.badges) ? state.badges : DEFAULT_PROGRESS_STATE.badges,
+          bookmarks: Array.isArray(state?.bookmarks) ? state.bookmarks : DEFAULT_PROGRESS_STATE.bookmarks,
+          srsCards: state?.srsCards && typeof state.srsCards === 'object' ? state.srsCards : DEFAULT_PROGRESS_STATE.srsCards,
+          certifications: state?.certifications && typeof state.certifications === 'object' ? state.certifications : DEFAULT_PROGRESS_STATE.certifications,
+        } as unknown as ProgressState;
       },
     }
   )

@@ -17,8 +17,10 @@ export function ChannelsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    fetch('/data/meta/channels.json')
+  const fetchChannels = () => {
+    setIsLoading(true);
+    setError(null);
+    fetch(`${import.meta.env.BASE_URL || ''}/data/meta/channels.json`)
       .then((r) => {
         if (!r.ok) throw new Error('Failed to fetch channels');
         return r.json();
@@ -31,6 +33,10 @@ export function ChannelsPage() {
         setError(err);
         setIsLoading(false);
       });
+  };
+
+  useEffect(() => {
+    fetchChannels();
   }, []);
 
   if (isLoading) {
@@ -51,8 +57,13 @@ export function ChannelsPage() {
       <div className="p-6 md:p-10 max-w-6xl mx-auto w-full">
         <h1 className="text-3xl font-bold text-[var(--color-text-primary)] mb-8 tracking-tight">Channels</h1>
         <div className="text-center py-12">
-          <p className="text-[var(--color-text-secondary)] mb-4">Unable to load channels.</p>
-          <p className="text-sm text-[var(--color-text-tertiary)]">The API server may be unavailable.</p>
+          <p className="text-[var(--color-text-secondary)] mb-4">Unable to load channel data.</p>
+          <button
+            onClick={fetchChannels}
+            className="mt-2 px-4 py-2 bg-[var(--color-brand)] text-white rounded-lg hover:opacity-90 transition-opacity"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );

@@ -1,25 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useProgressStore } from "../store/progress.store";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIFFICULTY_COLORS } from "../lib/constants";
-export interface Question {
-  id: string;
-  question: string;
-  answer: string;
-  difficulty: "easy" | "medium" | "hard" | "expert";
-  channel: string;
-  tags?: string[];
-}
+import { ValidatedQuestion, validateQuestions } from "../lib/data-validator";
+
+export interface Question extends ValidatedQuestion {}
 
 function useQuestionFetcher(url: string) {
   const [data, setData] = useState<Question[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchData = useCallback(() => {
     setIsLoading(true);
     setError(null);
     fetch(url)
@@ -28,7 +23,7 @@ function useQuestionFetcher(url: string) {
         return res.json();
       })
       .then((json) => {
-        setData(Array.isArray(json) ? json : []);
+        setData(validateQuestions(json));
         setIsLoading(false);
       })
       .catch((err) => {
@@ -37,12 +32,16 @@ function useQuestionFetcher(url: string) {
       });
   }, [url]);
 
-  return { data, isLoading, error };
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  return { data, isLoading, error, retry: fetchData };
 }
 
 export function BookmarksPage() {
   const { bookmarks, toggleBookmark } = useProgressStore();
-  const { data: allQuestions, isLoading, error } = useQuestionFetcher('/data/questions/all.json');
+  const { data: allQuestions, isLoading, error, retry } = useQuestionFetcher(`${import.meta.env.BASE_URL || ''}/data/questions/all.json`);
 
   const bookmarkedQuestions = allQuestions?.filter(q => bookmarks.includes(q.id)) ?? [];
 
@@ -62,7 +61,8 @@ export function BookmarksPage() {
       <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
         <div className="text-center py-12">
           <p className="text-[var(--color-text-secondary)] mb-2">Unable to load bookmarks</p>
-          <p className="text-sm text-[var(--color-text-tertiary)]">{error}</p>
+          <p className="text-sm text-[var(--color-text-tertiary)] mb-4">{error}</p>
+          <Button onClick={retry} variant="outline">Retry</Button>
         </div>
       </div>
     );

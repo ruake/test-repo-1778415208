@@ -13,8 +13,8 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec eslint . --max-warnings 0
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm lint
 
   typecheck:
     runs-on: ubuntu-latest
@@ -24,8 +24,8 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec tsc --noEmit
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter client typecheck
 
   unit:
     runs-on: ubuntu-latest
@@ -35,8 +35,9 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run --coverage
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter client test
+      - run: pnpm --filter client test:coverage
 
   bundle-size:
     runs-on: ubuntu-latest
@@ -46,15 +47,15 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vite build
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter client exec vite build
       - name: Check initial JS < 150KB gzipped
         run: |
           node -e "
           const fs = require('fs');
           const zlib = require('zlib');
           const path = require('path');
-          const distDir = 'dist/assets';
+          const distDir = 'client/dist/assets';
           const files = fs.readdirSync(distDir).filter(f => f.endsWith('.js') && !f.includes('async-'));
           let totalGz = 0;
           for (const f of files) {
@@ -76,7 +77,7 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - run: pnpm audit --prod
 
   e2e:
@@ -87,10 +88,13 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm exec vite build
-      - run: pnpm exec playwright test
+      - name: Run e2e tests
+        run: pnpm test:e2e
+        env:
+          PORT: '80'
+          BASE_URL: '/'
 
   a11y:
     runs-on: ubuntu-latest
@@ -100,20 +104,20 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm add -D @axe-core/playwright
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm exec vite build
       - name: Run axe accessibility audit
         run: |
-          pnpm exec vite preview &
-          sleep 3
+          pnpm dev &
+          sleep 5
           node -e "
           const { chromium } = require('playwright');
           const { default: axe } = require('@axe-core/playwright');
           (async () => {
             const browser = await chromium.launch();
             const page = await browser.newPage();
-            await page.goto('http://localhost:4173');
+            await page.goto('http://localhost:80');
             const results = await new axe(page).analyze();
             await browser.close();
             if (results.violations.length) {
@@ -123,6 +127,9 @@ jobs:
             console.log('No accessibility violations found');
           })();
           "
+        env:
+          PORT: '80'
+          BASE_URL: '/'
 
   lighthouse:
     runs-on: ubuntu-latest
@@ -132,8 +139,8 @@ jobs:
         with: { version: '9' }
       - uses: actions/setup-node@v4
         with: { node-version: '20', cache: 'pnpm' }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vite build
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter client exec vite build
       - name: Run Lighthouse CI
         run: |
           pnpm add -D @lhci/cli

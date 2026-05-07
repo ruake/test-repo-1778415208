@@ -58,14 +58,23 @@ export async function recordAnswerHistory(entry: Omit<AnswerHistoryEntry, 'id'>)
 
 async function pruneHistory(db: IDBDatabase): Promise<void> {
   return new Promise<void>((resolve, reject) => {
+    let settled = false
     const tx = db.transaction(STORE_NAME, 'readwrite')
     const store = tx.objectStore(STORE_NAME)
     const cursor = store.index('by-date').openCursor()
     let deleted = 0
     const toDelete = 1000
 
+    const settle = (action: 'resolve' | 'reject', value?: any) => {
+      if (!settled) {
+        settled = true
+        if (action === 'resolve') resolve()
+        else reject(value)
+      }
+    }
+
     cursor.onsuccess = (e) => {
-      const c = (e.target as IDBRequest).result as IDBCursorWithValue
+      const c = (e.target as IDBRequest).result as IDBCursorWithValue | null
       if (c && deleted < toDelete) {
         c.delete()
         deleted++
@@ -75,13 +84,13 @@ async function pruneHistory(db: IDBDatabase): Promise<void> {
 
     cursor.onerror = () => {
       console.error('[IndexedDB] pruneHistory cursor error:', cursor.error)
-      reject(cursor.error)
+      settle('reject', cursor.error)
     }
 
-    tx.oncomplete = () => resolve()
+    tx.oncomplete = () => settle('resolve')
     tx.onerror = () => {
       console.error('[IndexedDB] pruneHistory transaction error:', tx.error)
-      reject(tx.error)
+      settle('reject', tx.error)
     }
   })
 }
@@ -89,8 +98,12 @@ async function pruneHistory(db: IDBDatabase): Promise<void> {
 export async function clearHistory(): Promise<void> {
   try {
     const db = await openDB()
-    const tx = db.transaction(STORE_NAME, 'readwrite')
-    tx.objectStore(STORE_NAME).clear()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite')
+      tx.objectStore(STORE_NAME).clear()
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
   } catch (err) {
     console.error('[IndexedDB] Failed to clear history:', err)
   }
@@ -102,14 +115,25 @@ export async function getAnswerHistory(options?: {
 }): Promise<AnswerHistoryEntry[]> {
   try {
     const db = await openDB()
-    return new Promise((resolve, reject) => {
+    return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly')
       const store = tx.objectStore(STORE_NAME)
-      const req = options?.channel
-        ? store.index('by-channel').getAll(options.channel, options.limit)
-        : store.getAll()
-      req.onsuccess = () => resolve((req.result as AnswerHistoryEntry[]).slice(-(options?.limit ?? 1000)))
+      let req: IDBRequest
+
+      if (options?.channel) {
+        req = store.index('by-channel').getAll(options.channel)
+      } else {
+        req = store.index('by-date').getAll()
+      }
+
+      req.onsuccess = () => {
+        const results = req.result as AnswerHistoryEntry[]
+        results.sort((a, b) => new Date(a.answeredAt).getTime() - new Date(b.answeredAt).getTime())
+        const limit = options?.limit ?? 1000
+        resolve(results.slice(-limit))
+      }
       req.onerror = () => reject(req.error)
+      tx.onerror = () => reject(tx.error)
     })
   } catch (err) {
     console.error('[IndexedDB] Failed to get answer history:', err)

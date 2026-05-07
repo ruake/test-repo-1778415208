@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Bookmark, BookmarkCheck, Mic, MicOff } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Bookmark, BookmarkCheck, HelpCircle, Mic } from "lucide-react";
 import { usePracticeStore } from "../../store/practice.store";
 import { useProgressStore } from "../../store/progress.store";
 import { useUIStore } from "../../store/ui.store";
@@ -9,6 +10,7 @@ import { haptics } from "../../lib/haptics";
 import { useSwipe } from "../../hooks/use-swipe";
 import { recordAnswerHistory } from "../../lib/indexeddb";
 import { DIFFICULTY_COLORS } from "../../lib/constants";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 interface QuestionCardProps {
   id: string;
@@ -19,16 +21,18 @@ interface QuestionCardProps {
   tags?: string[];
   onNext?: () => void;
   isVoiceMode?: boolean;
+  revealed?: boolean;
+  onReveal?: () => void;
 }
 
-export function QuestionCard({ id, question, answer, difficulty, channel, tags, onNext, isVoiceMode }: QuestionCardProps) {
-  const { revealed, revealAnswer, rateQuestion, responses } = usePracticeStore();
+export function QuestionCard({ id, question, answer, difficulty, channel, tags, onNext, isVoiceMode, revealed, onReveal }: QuestionCardProps) {
+  const { rateQuestion, responses } = usePracticeStore();
   const { bookmarks, toggleBookmark, recordAnswer, addXP } = useProgressStore();
   const { addXPToast } = useUIStore();
 
   const cardRef = useRef<HTMLDivElement>(null);
   const swipeDeltaRef = useRef(0);
-  const [isRecording, setIsRecording] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
   const [visualState, setVisualState] = useState<{ overlayOpacity: number; cardRotation: number; overlayColor: string; showEasy: boolean; showAgain: boolean }>({
     overlayOpacity: 0,
     cardRotation: 0,
@@ -36,7 +40,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
     showEasy: false,
     showAgain: false,
   });
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+
   const rating = responses[id];
   const isBookmarked = bookmarks.includes(id);
 
@@ -70,7 +74,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
 
       if (e.code === "Space") {
         e.preventDefault();
-        if (!revealed) revealAnswer();
+        if (!revealed) onReveal();
       } else if (e.key === "b" || e.key === "B") {
         e.preventDefault();
         haptics.light();
@@ -90,7 +94,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [id, revealed, rating, onNext, revealAnswer, toggleBookmark, handleRate]);
+  }, [id, revealed, rating, onNext, toggleBookmark, handleRate, setRevealed]);
 
   const updateVisuals = useCallback((dx: number) => {
     swipeDeltaRef.current = dx;
@@ -137,25 +141,6 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
     onEnd: resetVisuals,
   });
 
-  const toggleVoice = async () => {
-    if (isRecording) {
-      mediaRecorderRef.current?.stop();
-      setIsRecording(false);
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      mediaRecorderRef.current = mr;
-      mr.start();
-      setIsRecording(true);
-      mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); };
-    } catch {
-      setIsRecording(false);
-      alert('Unable to access microphone. Please check your permissions and try again.');
-    }
-  };
-
   return (
     <div
       ref={cardRef}
@@ -184,12 +169,12 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={toggleVoice}
-                className={isRecording ? "text-[var(--color-error-text)]" : "text-[var(--color-text-secondary)] hover:text-white"}
+                onClick={() => setVoiceActive(!voiceActive)}
+                className={voiceActive ? "text-[var(--color-success-text)]" : "text-[var(--color-text-secondary)] hover:text-white"}
                 style={{ touchAction: 'manipulation' }}
-                aria-label={isRecording ? "Stop recording" : "Start recording"}
+                aria-label={voiceActive ? "Voice recording active" : "Enable voice recording"}
               >
-                {isRecording ? <MicOff className="w-4 h-4" aria-hidden="true" /> : <Mic className="w-4 h-4" aria-hidden="true" />}
+                <Mic className="w-4 h-4" aria-hidden="true" />
               </Button>
             )}
           </div>
@@ -217,6 +202,11 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
               ))}
             </div>
           )}
+          {isVoiceMode && voiceActive && (
+            <div className="mt-6">
+              <VoiceRecorder isActive={voiceActive} onRecordingComplete={() => {}} />
+            </div>
+          )}
         </div>
 
         {visualState.showEasy && (
@@ -235,18 +225,18 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
       <div className="flex-1 bg-[var(--color-bg-base)] flex flex-col">
           {!revealed ? (
           <div className="flex-1 flex items-center justify-center p-4 md:p-8">
-            <Button
-              data-testid="reveal-answer-btn"
-              onClick={revealAnswer}
-              className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium py-6 px-8 rounded-lg text-lg tracking-wide shadow-[0_0_20px_var(--color-brand-subtle)] transition-transform active:scale-95"
-              style={{ touchAction: 'manipulation' }}
-            >
-              Reveal Answer{' '}
-              <span className="ml-2 text-white/60 font-mono text-sm border border-white/20 rounded px-2 py-0.5 bg-black/10">Space</span>
-            </Button>
+              <Button
+                data-testid="reveal-answer-btn"
+                onClick={onReveal}
+                className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium py-6 px-8 rounded-lg text-lg tracking-wide shadow-[0_0_20px_var(--color-brand-subtle)] transition-transform active:scale-95"
+                style={{ touchAction: 'manipulation' }}
+              >
+                Reveal Answer{' '}
+                <span className="ml-2 text-white/60 font-mono text-sm border border-white/20 rounded px-2 py-0.5 bg-black/10">Space</span>
+              </Button>
           </div>
         ) : (
-          <div data-testid="answer-panel" className="flex-1 flex flex-col p-6 md:p-8 opacity-0 animate-in fade-in slide-in-from-bottom-4 duration-300 fill-mode-forwards">
+          <div data-testid="answer-panel" className="flex-1 flex flex-col p-6 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
             <div className="flex-1 prose prose-invert max-w-none mb-8 text-[var(--color-text-secondary)]">
               <p className="leading-relaxed text-base">{answer}</p>
             </div>

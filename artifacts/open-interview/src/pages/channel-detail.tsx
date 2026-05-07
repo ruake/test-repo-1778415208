@@ -37,25 +37,29 @@ export function ChannelDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    
+
     setIsLoading(true);
     setError(null);
 
     Promise.all([
-      fetch('/data/meta/channels.json').then((r) => {
-        if (!r.ok) throw new Error('Failed to fetch channels');
-        return r.json();
-      }),
-      fetch(`/data/questions/${id}.json`).then((r) => {
-        if (!r.ok) throw new Error('Failed to fetch questions');
-        return r.json();
-      }),
+       fetch(`${import.meta.env.BASE_URL || ''}/data/meta/channels.json`).then((r) => {
+         if (!r.ok) throw new Error('Failed to fetch channels');
+         return r.json();
+       }),
+       fetch(`${import.meta.env.BASE_URL || ''}/data/questions/all.json`).then((r) => {
+         if (!r.ok) throw new Error('Failed to fetch questions');
+         return r.json();
+       }),
     ])
       .then(([channelsData, questionsData]) => {
         const channelList = Array.isArray(channelsData) ? channelsData : [];
         const foundChannel = channelList.find((c: Channel) => c.id === id) || null;
         setChannel(foundChannel);
-        setAllQuestions(Array.isArray(questionsData) ? questionsData : []);
+
+        const filtered = Array.isArray(questionsData)
+          ? questionsData.filter((q: Question) => q.channel === id)
+          : [];
+        setAllQuestions(filtered);
         setIsLoading(false);
       })
       .catch((err) => {
@@ -176,38 +180,32 @@ export function ChannelDetailPage() {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-16 w-full rounded-lg bg-[var(--color-bg-elevated)]" />)}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {questions.length === 0 ? (
-            <div className="text-center py-12 text-[var(--color-text-tertiary)] border border-dashed border-[var(--color-border-default)] rounded-xl">
-              No questions found for this filter.
-            </div>
-          ) : (
-            questions.map((q, i) => (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => setLocation(`/practice/${q.id}`)}
-                className="flex items-center gap-4 bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] hover:border-[var(--color-border-strong)] p-4 rounded-lg cursor-pointer transition-colors group text-left w-full appearance-none"
-              >
-                <div className="text-sm font-mono text-[var(--color-text-tertiary)] w-8 text-right shrink-0">
-                  {(i + 1).toString().padStart(2, '0')}
-                </div>
-                <div className="flex-1 font-medium text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)] transition-colors truncate">
-                  {q.question}
-                </div>
-                 <Badge variant="outline" className={`${DIFFICULTY_COLORS[q.difficulty]} uppercase text-[10px] tracking-wider rounded-sm`}>
-                  {q.difficulty}
-                </Badge>
-              </button>
-            ))
-          )}
-        </div>
-      )}
+      <div className="space-y-3">
+        {questions.length === 0 ? (
+          <div className="text-center py-12 text-[var(--color-text-tertiary)] border border-dashed border-[var(--color-border-default)] rounded-xl">
+            No questions found for this filter.
+          </div>
+        ) : (
+          questions.map((q, i) => (
+            <button
+              key={q.id}
+              type="button"
+              onClick={() => setLocation(`/practice/${q.id}`)}
+              className="flex items-center gap-4 bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] hover:border-[var(--color-border-strong)] p-4 rounded-lg cursor-pointer transition-colors group text-left w-full appearance-none"
+            >
+              <div className="text-sm font-mono text-[var(--color-text-tertiary)] w-8 text-right shrink-0">
+                {(i + 1).toString().padStart(2, '0')}
+              </div>
+              <div className="flex-1 font-medium text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)] transition-colors truncate">
+                {q.question}
+              </div>
+               <Badge variant="outline" className={`${DIFFICULTY_COLORS[q.difficulty]} uppercase text-[10px] tracking-wider rounded-sm`}>
+                {q.difficulty}
+              </Badge>
+            </button>
+          ))
+        )}
+      </div>
     </div>
   );
 }

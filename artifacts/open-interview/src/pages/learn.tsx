@@ -31,22 +31,41 @@ export function LearnPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const fetchWithRetry = async (url: string, retries = 2): Promise<unknown> => {
+      for (let i = 0; i <= retries; i++) {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return await r.json();
+        } catch (err) {
+          if (i === retries) throw err;
+          await new Promise(res => setTimeout(res, 500 * (i + 1)));
+        }
+      }
+      throw new Error('All retries failed');
+    };
+
+    const base = import.meta.env.BASE_URL || '';
     Promise.all([
-      fetch('/data/learning-paths.json').then(r => {
-        if (!r.ok) throw new Error('Failed to fetch learning paths');
-        return r.json();
-      }),
-      fetch('/data/certifications.json').then(r => {
-        if (!r.ok) throw new Error('Failed to fetch certifications');
-        return r.json();
-      })
+      fetchWithRetry(`${base}data/learning-paths.json`),
+      fetchWithRetry(`${base}data/certifications.json`)
     ])
       .then(([pathsData, certsData]) => {
-        setPaths(pathsData);
-        setCerts(certsData);
+        if (!cancelled) {
+          setPaths(pathsData as LearningPath[]);
+          setCerts(certsData as Certification[]);
+        }
       })
-      .catch(err => setError(err.message))
-      .finally(() => setLoading(false));
+      .catch(err => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => { cancelled = true; };
   }, []);
 
   if (loading) {

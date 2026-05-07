@@ -17,8 +17,8 @@ export function StreakBadge({ streak, size = 'md' }: StreakBadgeProps) {
     <div
       className={`inline-flex items-center rounded-lg border font-semibold font-mono ${sizeClasses[size]}`}
       style={{
-        background: streak > 0 ? 'rgba(245,158,11,0.1)' : 'var(--color-bg-subtle)',
-        borderColor: streak > 0 ? 'rgba(245,158,11,0.3)' : 'var(--color-border-default)',
+        background: streak > 0 ? 'var(--color-warning-bg)' : 'var(--color-bg-subtle)',
+        borderColor: streak > 0 ? 'var(--color-warning-text)' : 'var(--color-border-default)',
         color: streak > 0 ? 'var(--color-warning-text)' : 'var(--color-text-tertiary)',
       }}
     >
@@ -27,8 +27,8 @@ export function StreakBadge({ streak, size = 'md' }: StreakBadgeProps) {
         height={flameSize}
         viewBox="0 0 24 24"
         fill={streak > 0 ? 'currentColor' : 'none'}
-        stroke="currentColor"
-        strokeWidth="2"
+        stroke={streak > 0 ? 'none' : 'currentColor'}
+        strokeWidth={streak > 0 ? 0 : 2}
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"

@@ -23,8 +23,8 @@ export function CertificationPage() {
   const [done, setDone] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
-  const saveCertResult = useProgressStore((s) => s.saveCertResult);
-  const certResult = useProgressStore((s) => s.certifications[certId]);
+  const saveCertResult = useProgressStore((s: { saveCertResult: (certId: string, passed: boolean, score: number) => void }) => s.saveCertResult);
+  const certResult = useProgressStore((s: { certifications: Record<string, { passed: boolean; score: number; attempts: number; date: string }> }) => s.certifications[certId]);
 
   const cert = certs.find(c => c.id === certId);
   const qs = questions;
@@ -36,6 +36,7 @@ export function CertificationPage() {
     setRevealed(false);
     setScore(0);
     setDone(false);
+    setShowHistory(false);
   };
 
   const handleSelect = (i: number) => {
@@ -45,27 +46,26 @@ export function CertificationPage() {
     if (i === q?.correctIndex) setScore(s => s + 1);
   };
 
-  const handleNext = () => {
-    if (current + 1 >= qs.length) {
-      const finalScore = score + (selected === q?.correctIndex ? 0 : 0);
-      const pct = Math.round((finalScore / qs.length) * 100);
-      const passed = pct >= 70;
-      saveCertResult(certId, passed, pct);
-      setDone(true);
-    } else {
-      setCurrent(c => c + 1);
-      setSelected(null);
-      setRevealed(false);
-    }
-  };
+const handleNext = () => {
+  if (current + 1 >= qs.length) {
+    const pct = Math.round((score / qs.length) * 100);
+    const passed = pct >= 70;
+    saveCertResult(certId, passed, pct);
+    setDone(true);
+  } else {
+    setCurrent(c => c + 1);
+    setSelected(null);
+    setRevealed(false);
+  }
+};
 
   useEffect(() => {
-    if (certResult) {
-      setShowHistory(true);
+    if (!certId) {
+      setLoading(false);
+      setCerts([]);
+      setQuestions([]);
+      return;
     }
-  }, [certId, certResult]);
-
-  useEffect(() => {
     async function loadData() {
       setLoading(true);
       setError(null);
@@ -82,9 +82,7 @@ export function CertificationPage() {
         setLoading(false);
       }
     }
-    if (certId) {
-      loadData();
-    }
+    loadData();
   }, [certId]);
 
   if (loading) {
@@ -114,7 +112,16 @@ export function CertificationPage() {
     );
   }
 
-  if (done || qs.length === 0 || !q) {
+  if (qs.length === 0) {
+    return (
+      <div className="p-6 md:p-10 max-w-3xl mx-auto w-full text-center">
+        <p className="text-[var(--color-text-secondary)] mb-4">No questions available for this certification.</p>
+        <Button variant="ghost" onClick={() => setLocation("/learn")}>Back to Learn</Button>
+      </div>
+    );
+  }
+
+  if (done || !q) {
     const pct = qs.length > 0 ? Math.round((score / qs.length) * 100) : 0;
     const passed = pct >= 70;
     return (
@@ -186,13 +193,13 @@ export function CertificationPage() {
           <p className="text-base font-medium text-[var(--color-text-primary)] leading-relaxed">{q.question}</p>
         </div>
         <div className="space-y-3">
-          {q.options?.map((opt, i) => {
+          {(q.options || []).map((opt, i) => {
             let cls = "border border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)]";
             if (revealed) {
               if (i === q.correctIndex) cls = "border border-[var(--color-success-text)] bg-[var(--color-success-bg)] text-[var(--color-success-text)]";
               else if (i === selected) cls = "border border-[var(--color-error-text)] bg-[var(--color-error-bg)] text-[var(--color-error-text)]";
-            } else if (!revealed) {
-              cls = "border border-[var(--color-border-default)] bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] hover:border-[var(--color-brand)] hover:bg-[var(--color-brand-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer transition-[border-color,background-color,color]";
+            } else {
+              cls += " hover:border-[var(--color-brand)] hover:bg-[var(--color-brand-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer transition-[border-color,background-color,color]";
             }
             return (
               <button key={i} type="button" onClick={() => handleSelect(i)}

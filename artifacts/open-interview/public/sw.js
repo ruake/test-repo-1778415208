@@ -1,8 +1,12 @@
-const CACHE_VERSION = 'v3'
+const CACHE_VERSION = 'v4'
 const DATA_CACHE   = `oi-data-${CACHE_VERSION}`
 const STATIC_CACHE = `oi-static-${CACHE_VERSION}`
-const ALL_CACHES   = [DATA_CACHE, STATIC_CACHE]
+const APP_SHELL    = `oi-app-shell-${CACHE_VERSION}`
+const ALL_CACHES   = [DATA_CACHE, STATIC_CACHE, APP_SHELL]
 const DATA_CACHE_MAX_AGE = 24 * 60 * 60 * 1000 // 24 hours in ms
+
+// App shell files to precache for offline fallback
+const APP_SHELL_FILES = ['/', '/index.html']
 
 // Cache response with timestamp header for expiration tracking
 async function cacheWithTimestamp(cache, request, response) {
@@ -30,20 +34,25 @@ function isCachedResponseStale(response) {
 }
 
 self.addEventListener('install', e => {
-  e.waitUntil(self.skipWaiting())
+  e.waitUntil(
+    caches.open(APP_SHELL)
+      .then(cache => cache.addAll(APP_SHELL_FILES))
+      .then(() => self.skipWaiting())
+  )
 })
 
 // Remove expired entries from DATA_CACHE
 async function cleanupExpiredDataCache() {
   const cache = await caches.open(DATA_CACHE)
   const requests = await cache.keys()
-  const deletePromises = requests.map(async request => {
-    const response = await cache.match(request)
-    if (isCachedResponseStale(response)) {
-      return cache.delete(request)
-    }
-  })
-  await Promise.all(deletePromises)
+  await Promise.all(
+    requests.map(async request => {
+      const response = await cache.match(request)
+      if (isCachedResponseStale(response)) {
+        await cache.delete(request)
+      }
+    })
+  )
 }
 
 self.addEventListener('activate', e => {
@@ -73,48 +82,64 @@ self.addEventListener('fetch', e => {
   // API / data requests: stale-while-revalidate with expiration
   if (url.pathname.startsWith('/data/') || url.pathname.startsWith('/api/')) {
     e.respondWith(
-      caches.open(DATA_CACHE).then(async cache => {
+      (async () => {
+        const cache = await caches.open(DATA_CACHE)
         const cached = await cache.match(e.request)
         const isStale = isCachedResponseStale(cached)
 
-        // If stale, fetch fresh data even if cache exists
-        if (isStale && cached) {
+        if (isStale || !cached) {
           try {
             const res = await fetch(e.request)
             if (res.ok) {
-              cacheWithTimestamp(cache, e.request, res.clone())
+              await cacheWithTimestamp(cache, e.request, res.clone())
             }
             return res
           } catch {
-            return cached
+            if (cached) return cached
+            throw new Error('No cached data and network failed')
           }
         }
 
-        const fetchPromise = fetch(e.request).then(async res => {
+        // Fresh cache: return it, update in background
+        fetch(e.request).then(async res => {
           if (res.ok) {
-            cacheWithTimestamp(cache, e.request, res.clone())
+            await cacheWithTimestamp(cache, e.request, res.clone())
           }
-          return res
-        }).catch(() => cached)
-        return cached ?? fetchPromise
-      })
+        }).catch(() => {})
+
+        return cached
+      })()
     )
     return
   }
 
-  // Static assets (js, css, fonts, images): stale-while-revalidate
+  // Static assets: cache-first with background update
   if (url.pathname.match(/\.(js|css|woff2?|woff|ttf|eot|png|svg|webp|jpg|jpeg|gif|ico)$/)) {
     e.respondWith(
-      caches.open(STATIC_CACHE).then(async cache => {
+      (async () => {
+        const cache = await caches.open(STATIC_CACHE)
         const cached = await cache.match(e.request)
-        const fetchPromise = fetch(e.request).then(async res => {
+
+        if (cached) {
+          // Background update
+          fetch(e.request).then(async res => {
+            if (res.ok) {
+              await cache.put(e.request, res.clone())
+            }
+          }).catch(() => {})
+          return cached
+        }
+
+        try {
+          const res = await fetch(e.request)
           if (res.ok) {
-            cache.put(e.request, res.clone())
+            await cache.put(e.request, res.clone())
           }
           return res
-        }).catch(() => cached)
-        return cached ?? fetchPromise
-      })
+        } catch {
+          throw new Error('Asset not cached and network failed')
+        }
+      })()
     )
     return
   }
@@ -127,6 +152,6 @@ self.addEventListener('fetch', e => {
     return
   }
 
-  // Default: network first
+  // Default: network first with offline fallback
   e.respondWith(fetch(e.request).catch(() => caches.match('/index.html')))
 })

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, ArrowRight, AlertCircle } from "lucide-react";
@@ -21,21 +21,36 @@ export function BlogPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [channelFilter, setChannelFilter] = useState("");
 
-  useEffect(() => {
-    fetch('/data/blog-posts.json')
-      .then(r => {
-        if (!r.ok) throw new Error('Failed to load blog posts');
-        return r.json();
-      })
-      .then(data => {
+  const fetchPosts = useCallback(async (retries = 3) => {
+    setIsLoading(true);
+    setError(null);
+    for (let attempt = 0; attempt < retries; attempt++) {
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL || ''}/data/blog-posts.json`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: Failed to load blog posts`);
+        }
+        const data = await response.json();
+        if (!Array.isArray(data)) {
+          throw new Error('Invalid data format: expected an array of blog posts');
+        }
         setPosts(data);
         setIsLoading(false);
-      })
-      .catch(err => {
-        setError(err.message);
-        setIsLoading(false);
-      });
+        return;
+      } catch (err) {
+        if (attempt === retries - 1) {
+          setError(err instanceof Error ? err.message : 'An unknown error occurred');
+          setIsLoading(false);
+        } else {
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
 
   const filteredPosts = posts.filter(post => {
     const matchesSearch = !searchQuery ||
@@ -64,6 +79,12 @@ export function BlogPage() {
           <AlertCircle className="w-10 h-10 text-[var(--color-text-tertiary)] mb-3" aria-hidden="true" />
           <p className="text-[var(--color-text-secondary)]">Failed to load blog posts</p>
           <p className="text-sm text-[var(--color-text-tertiary)] mt-1">{error}</p>
+          <button
+            onClick={() => fetchPosts()}
+            className="mt-4 px-4 py-2 rounded-lg bg-[var(--color-brand)] text-white hover:opacity-90 transition-opacity text-sm"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );

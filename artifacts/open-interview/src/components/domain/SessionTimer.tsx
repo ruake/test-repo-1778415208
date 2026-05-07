@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface SessionTimerProps {
   durationSecs: number;
@@ -7,8 +7,12 @@ interface SessionTimerProps {
 
 export function SessionTimer({ durationSecs, onExpire }: SessionTimerProps) {
   const [remaining, setRemaining] = useState(durationSecs);
+  const onExpireRef = useRef(onExpire);
+  const expiredRef = useRef(false);
 
-  const expiredRef = React.useRef(false);
+  useEffect(() => {
+    onExpireRef.current = onExpire;
+  }, [onExpire]);
 
   useEffect(() => {
     setRemaining(durationSecs);
@@ -19,13 +23,13 @@ export function SessionTimer({ durationSecs, onExpire }: SessionTimerProps) {
     if (remaining <= 0) {
       if (!expiredRef.current) {
         expiredRef.current = true;
-        onExpire?.();
+        onExpireRef.current?.();
       }
       return;
     }
     const id = setTimeout(() => setRemaining(r => r - 1), 1000);
     return () => clearTimeout(id);
-  }, [remaining, onExpire]);
+  }, [remaining]);
 
   const minutes = Math.floor(remaining / 60);
   const seconds = remaining % 60;

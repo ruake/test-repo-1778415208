@@ -12,12 +12,14 @@ export interface UIState {
   sidebarCollapsed: boolean
   searchOpen: boolean
   activeToasts: XPToast[]
+  hapticsEnabled: boolean
   setTheme: (t: 'dark' | 'light') => void
   toggleSidebar: () => void
   openSearch: () => void
   closeSearch: () => void
   addXPToast: (amount: number, reason: string) => void
   dismissToast: (id: string) => void
+  toggleHaptics: () => void
 }
 
 function applyTheme(theme: 'dark' | 'light') {
@@ -33,6 +35,7 @@ export const useUIStore = create<UIState>()(
       sidebarCollapsed: false,
       searchOpen: false,
       activeToasts: [],
+      hapticsEnabled: true,
 
       setTheme: (t) => {
         applyTheme(t);
@@ -58,12 +61,18 @@ export const useUIStore = create<UIState>()(
       dismissToast: (id) => set((state) => ({
         activeToasts: state.activeToasts.filter(t => t.id !== id)
       })),
+
+      toggleHaptics: () => set((state) => ({ hapticsEnabled: !state.hapticsEnabled })),
     }),
     {
       name: 'open-interview-ui',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state: UIState) => ({ theme: state.theme, sidebarCollapsed: state.sidebarCollapsed }),
+      partialize: (state: UIState) => ({
+        theme: state.theme,
+        sidebarCollapsed: state.sidebarCollapsed,
+        hapticsEnabled: state.hapticsEnabled,
+      }),
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       migrate: (_persistedState: unknown, _version) => {
         // Handle future schema migrations here
@@ -72,6 +81,8 @@ export const useUIStore = create<UIState>()(
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyTheme(state.theme);
+        } else {
+          applyTheme('dark');
         }
       },
     }

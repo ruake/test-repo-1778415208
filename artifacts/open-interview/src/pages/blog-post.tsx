@@ -1,10 +1,11 @@
 import { useParams, useLocation } from "wouter";
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Clock } from "lucide-react";
-import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
+
+const ReactMarkdown = lazy(() => import("react-markdown"));
 
 interface BlogPost {
   slug: string;
@@ -20,25 +21,29 @@ interface BlogPost {
 interface BlogPostPageState {
   post: BlogPost | null;
   isLoading: boolean;
-  error: boolean;
+  error: string | null;
 }
 
 export function BlogPostPage() {
   const params = useParams<{ slug: string }>();
   const [, setLocation] = useLocation();
-  const [state, setState] = useState<BlogPostPageState>({ post: null, isLoading: true, error: false });
+  const [state, setState] = useState<BlogPostPageState>({ post: null, isLoading: true, error: null });
 
   useEffect(() => {
     async function fetchPost() {
-      setState({ post: null, isLoading: true, error: false });
+      setState({ post: null, isLoading: true, error: null });
       try {
-        const response = await fetch("/data/blog-posts.json");
-        if (!response.ok) throw new Error("Failed to fetch");
+        const response = await fetch(`${import.meta.env.BASE_URL || ''}/data/blog-posts.json`);
+        if (!response.ok) throw new Error(`Failed to fetch: ${response.status}`);
         const posts: BlogPost[] = await response.json();
         const post = posts.find(p => p.slug === params.slug) ?? null;
-        setState({ post, isLoading: false, error: !post });
-      } catch {
-        setState({ post: null, isLoading: false, error: true });
+        if (!post) {
+          setState({ post: null, isLoading: false, error: "Post not found" });
+        } else {
+          setState({ post, isLoading: false, error: null });
+        }
+      } catch (err) {
+        setState({ post: null, isLoading: false, error: err instanceof Error ? err.message : "Failed to load post" });
       }
     }
     if (params.slug) fetchPost();
@@ -61,7 +66,7 @@ export function BlogPostPage() {
     return (
       <div className="p-6 md:p-10 max-w-3xl mx-auto w-full">
         <div className="flex flex-col items-center justify-center h-64 text-center">
-          <p className="text-[var(--color-error-text)] mb-4">Post not found</p>
+          <p className="text-[var(--color-error-text)] mb-4">{state.error || "Post not found"}</p>
           <Button variant="ghost" onClick={() => setLocation("/blog")} className="text-[var(--color-text-secondary)]">
             Back to blog
           </Button>
@@ -111,7 +116,9 @@ export function BlogPostPage() {
           "--tw-prose-links": "var(--color-brand)",
         } as React.CSSProperties}
       >
-        <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{post.body}</ReactMarkdown>
+        <Suspense fallback={<div className="animate-pulse h-4 bg-[var(--color-bg-elevated)] rounded" />}>
+          <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{post.body}</ReactMarkdown>
+        </Suspense>
       </div>
 
       <div className="mt-12 flex gap-2 flex-wrap">

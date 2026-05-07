@@ -4,6 +4,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout/Layout";
 import { lazy, Suspense, useEffect, Component, type ReactNode } from "react";
+import { useRenderTiming, startTiming, trackPageLoad } from "@/lib/performance";
+import { trackPageView } from "@/lib/analytics";
 
 const HomePage          = lazy(() => import("@/pages/home").then(m => ({ default: m.HomePage })));
 const PracticePage      = lazy(() => import("@/pages/practice").then(m => ({ default: m.PracticePage })));
@@ -68,6 +70,14 @@ const queryClient = new QueryClient({
 });
 
 function Router() {
+  const [location] = useLocation();
+
+  useEffect(() => {
+    const startTime = startTiming();
+    trackPageLoad(location, startTime);
+    trackPageView(location);
+  }, [location]);
+
   return (
     <Layout>
       <ScrollToTop />
@@ -95,6 +105,7 @@ function Router() {
 }
 
 function App() {
+  useRenderTiming("App");
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

@@ -144,6 +144,24 @@
   --sidebar-accent: 240 10% 12%;
   --sidebar-accent-border: 240 10% 12%;
   --sidebar-ring: 262 80% 50%;
+
+  /* Missing dark theme variables */
+  --primary-border: 262 80% 45%;
+  --secondary-border: 240 10% 20%;
+  --muted-border: 240 10% 20%;
+  --accent-border: 240 10% 20%;
+  --destructive-border: 0 84% 55%;
+  --popover-border: 240 10% 12%;
+  --chart-1: 262 80% 50%;
+  --chart-2: 0 84% 60%;
+  --chart-3: 240 10% 70%;
+  --chart-4: 206 80% 60%;
+  --chart-5: 142 76% 36%;
+  --sidebar: 240 10% 6%;
+  --sidebar-border: 240 10% 12%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --elevate-1: rgba(255,255,255,0.05);
+  --elevate-2: rgba(255,255,255,0.1);
 }
 
 .dark {
@@ -238,12 +256,24 @@
   --sidebar-accent: 240 5% 92%;
   --sidebar-accent-border: 240 5% 88%;
   --sidebar-ring: 262 80% 50%;
+
+  /* Missing light theme variables */
+  --primary: 262 80% 50%;
+  --chart-1: 262 80% 50%;
+  --chart-2: 0 84% 60%;
+  --chart-3: 240 5% 40%;
+  --chart-4: 206 80% 60%;
+  --chart-5: 142 76% 36%;
+  --muted-border: 240 5% 88%;
+  --accent-border: 240 5% 88%;
+  --elevate-1: rgba(0,0,0,0.05);
+  --elevate-2: rgba(0,0,0,0.1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
 
@@ -270,6 +300,9 @@
 
 @layer utilities {
   /* Safe area utilities */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
   .bottom-nav {
     padding-bottom: max(env(safe-area-inset-bottom), 8px);
   }
@@ -396,8 +429,24 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
   .border.active-elevate:not(.no-active-interaction-elevate)::after,
   .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
-  .border.active-elevate-2:not(.no-active-interaction-elevate)::after,
-  .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
+  .border.active-elevate-2:not(.no-active-interaction-elevate)::after {
     inset: -1px;
+  }
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print, nav, button, [role="button"] {
+    display: none !important;
+  }
+  a {
+    color: black !important;
+    text-decoration: underline !important;
+  }
+  .main-content {
+    padding-bottom: 0 !important;
   }
 }

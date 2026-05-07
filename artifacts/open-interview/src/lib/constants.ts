@@ -7,11 +7,11 @@ export const DIFFICULTY_COLORS: Record<string, string> = {
   expert: "bg-[var(--color-error-bg)] text-[var(--color-error-text)] border-[var(--color-error-bg)]",
 };
 
-export const RATING_COLORS: Record<string, string> = {
-  again: "text-[var(--color-recall-again)] bg-[var(--color-error-bg)]",
-  hard: "text-[var(--color-recall-hard)] bg-[var(--color-warning-bg)]",
-  good: "text-[var(--color-recall-good)] bg-[var(--color-info-bg)]",
-  easy: "text-[var(--color-recall-easy)] bg-[var(--color-success-bg)]",
+export const DIFFICULTY_STYLES: Record<string, { bg: string; border: string; text: string }> = {
+  easy: { bg: 'var(--color-success-bg)', border: 'var(--color-success-text)', text: 'var(--color-success-text)' },
+  medium: { bg: 'var(--color-info-bg)', border: 'var(--color-info-text)', text: 'var(--color-info-text)' },
+  hard: { bg: 'var(--color-warning-bg)', border: 'var(--color-warning-text)', text: 'var(--color-warning-text)' },
+  expert: { bg: 'var(--color-error-bg)', border: 'var(--color-error-text)', text: 'var(--color-error-text)' },
 };
 
 export const CHANNEL_COLORS: Record<string, string> = {

@@ -19,6 +19,24 @@ interface LearningPath {
   milestones: Milestone[];
 }
 
+async function fetchWithRetry(url: string, retries = 3): Promise<Response> {
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return res;
+      if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+        throw new Error(`Request failed: ${res.status}`);
+      }
+    } catch (err) {
+      if (i === retries) throw err;
+    }
+    if (i < retries) {
+      await new Promise(r => setTimeout(r, 500 * Math.pow(2, i)));
+    }
+  }
+  throw new Error('Failed after retries');
+}
+
 export function LearningPathPage() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
@@ -29,15 +47,23 @@ export function LearningPathPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!id) {
+      setIsLoading(false);
+      setError('No learning path ID provided');
+      return;
+    }
+
     async function fetchPath() {
       setIsLoading(true);
       setError(null);
       try {
-        const res = await fetch('/data/learning-paths.json');
-        if (!res.ok) throw new Error('Failed to load');
+        const base = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+        const url = `${base}/data/learning-paths.json`;
+        const res = await fetchWithRetry(url);
         const data: LearningPath[] = await res.json();
         const found = data.find(p => p.id === id);
         if (!found) {
+          setError('Learning path not found');
           setPath(null);
         } else {
           setPath(found);
@@ -48,7 +74,7 @@ export function LearningPathPage() {
         setIsLoading(false);
       }
     }
-    if (id) fetchPath();
+    fetchPath();
   }, [id]);
 
   if (isLoading) {
@@ -60,9 +86,23 @@ export function LearningPathPage() {
     );
   }
 
-  if (error) return <div className="p-6 text-red-500">Error: {error}</div>;
-
-  if (!path) return <div className="p-6">Path not found</div>;
+  if (error || !path) {
+    return (
+      <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
+        <Button
+          variant="ghost"
+          className="mb-6 -ml-4 text-[var(--color-text-secondary)] hover:text-white"
+          onClick={() => setLocation('/learn')}
+          aria-label="Back to learning paths"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" /> Back to Learn
+        </Button>
+        <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-6 text-[var(--color-text-secondary)]">
+          {error || 'Learning path not found'}
+        </div>
+      </div>
+    );
+  }
 
   const handleStartMilestone = (questionIds: string[]) => {
     startSession('focused', questionIds);
