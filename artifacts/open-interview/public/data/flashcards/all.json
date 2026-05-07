@@ -1,0 +1,226 @@
+[
+  {
+    "id": "fc-001",
+    "front": "What is the difference between TCP and UDP?",
+    "back": "TCP is connection-oriented, reliable, and guarantees delivery with ordering. UDP is connectionless, unreliable, but faster with no delivery guarantees. TCP: HTTP, FTP, SSH. UDP: streaming, DNS, VoIP.",
+    "channel": "networking",
+    "difficulty": "easy",
+    "tags": ["protocols", "transport-layer"]
+  },
+  {
+    "id": "fc-002",
+    "front": "What is a load balancer?",
+    "back": "A load balancer distributes incoming network traffic across multiple servers to ensure no single server is overwhelmed. Types: Layer 4 (transport), Layer 7 (application). Algorithms: round-robin, least connections, IP hash.",
+    "channel": "system-design",
+    "difficulty": "easy",
+    "tags": ["scaling", "infrastructure"]
+  },
+  {
+    "id": "fc-003",
+    "front": "Explain the difference between authentication and authorization.",
+    "back": "Authentication verifies WHO you are (login, biometrics, MFA). Authorization determines WHAT you can do (permissions, roles, access control). AuthN comes before AuthZ.",
+    "channel": "security",
+    "difficulty": "easy",
+    "tags": ["auth", "basics"]
+  },
+  {
+    "id": "fc-004",
+    "front": "What is a database index and when should you use one?",
+    "back": "An index is a data structure (usually B-tree) that speeds up data retrieval at the cost of extra storage and slower writes. Use on frequently queried columns, foreign keys, and columns used in WHERE/JOIN clauses. Avoid on low-cardinality or heavily updated columns.",
+    "channel": "database",
+    "difficulty": "medium",
+    "tags": ["indexing", "performance"]
+  },
+  {
+    "id": "fc-005",
+    "front": "What is the STAR method for behavioral interviews?",
+    "back": "Situation: Describe the context. Task: Explain what needed to be done. Action: Detail what YOU specifically did. Result: Share the outcome and what you learned. Use for questions about challenges, leadership, and teamwork.",
+    "channel": "behavioral",
+    "difficulty": "easy",
+    "tags": ["interview-tips", "framework"]
+  },
+  {
+    "id": "fc-006",
+    "front": "What is the difference between horizontal and vertical scaling?",
+    "back": "Vertical scaling (scaling up) = adding more resources (CPU, RAM) to a single machine. Horizontal scaling (scaling out) = adding more machines to distribute load. Horizontal is preferred for distributed systems; vertical has hardware limits.",
+    "channel": "system-design",
+    "difficulty": "easy",
+    "tags": ["scaling", "architecture"]
+  },
+  {
+    "id": "fc-007",
+    "front": "What is a Docker image vs a container?",
+    "back": "An image is a read-only template with instructions for creating a container (like a class). A container is a running instance of an image (like an object). Images are built from Dockerfiles; containers are ephemeral and can be started/stopped.",
+    "channel": "docker",
+    "difficulty": "easy",
+    "tags": ["containers", "basics"]
+  },
+  {
+    "id": "fc-008",
+    "front": "What is CI/CD?",
+    "back": "CI (Continuous Integration): Developers merge code changes frequently into a main branch, with automated builds and tests. CD (Continuous Delivery/Deployment): Automatically delivering/deploying all code changes to production after passing tests. CI/CD pipeline: build → test → deploy.",
+    "channel": "devops",
+    "difficulty": "easy",
+    "tags": ["automation", "pipeline"]
+  },
+  {
+    "id": "fc-009",
+    "front": "What is an AWS Lambda function?",
+    "back": "Lambda is a serverless compute service that runs code in response to events without provisioning servers. You pay only for compute time. Use cases: API backends, data processing, file transforms. Max execution: 15 minutes. Supports multiple runtimes.",
+    "channel": "aws",
+    "difficulty": "easy",
+    "tags": ["serverless", "compute"]
+  },
+  {
+    "id": "fc-010",
+    "front": "What is a Kubernetes Pod?",
+    "back": "A Pod is the smallest deployable unit in Kubernetes. It contains one or more containers that share storage, network, and spec. Containers in a Pod are co-located and co-scheduled. Pods are ephemeral — managed by higher-level controllers like Deployments.",
+    "channel": "kubernetes",
+    "difficulty": "easy",
+    "tags": ["fundamentals", "workloads"]
+  },
+  {
+    "id": "fc-011",
+    "front": "What does the Linux command `chmod 755` do?",
+    "back": "Sets permissions to rwxr-xr-x: Owner has read/write/execute (7). Group has read/execute (5). Others have read/execute (5). Commonly used for directories and executable files that need to be accessible but not writable by others.",
+    "channel": "linux",
+    "difficulty": "easy",
+    "tags": ["permissions", "commands"]
+  },
+  {
+    "id": "fc-012",
+    "front": "What is the difference between supervised and unsupervised learning?",
+    "back": "Supervised learning uses labeled data (input-output pairs) to train models — classification and regression. Unsupervised learning finds patterns in unlabeled data — clustering and dimensionality reduction. Semi-supervised combines both.",
+    "channel": "ml-ai",
+    "difficulty": "easy",
+    "tags": ["machine-learning", "basics"]
+  },
+  {
+    "id": "fc-013",
+    "front": "What is a Python decorator?",
+    "back": "A decorator is a function that takes another function and extends its behavior without modifying it. Defined with @syntax. Common uses: logging, timing, authentication, caching. They are syntactic sugar for wrapper functions that call the original.",
+    "channel": "python",
+    "difficulty": "medium",
+    "tags": ["functions", "patterns"]
+  },
+  {
+    "id": "fc-014",
+    "front": "What is XSS (Cross-Site Scripting)?",
+    "back": "XSS is a vulnerability where attackers inject malicious scripts into web pages viewed by other users. Types: Stored (persisted in DB), Reflected (via URL), DOM-based (client-side). Prevention: sanitize input, escape output, use CSP headers.",
+    "channel": "security",
+    "difficulty": "medium",
+    "tags": ["web-security", "owasp"]
+  },
+  {
+    "id": "fc-015",
+    "front": "What is Terraform state and why is it important?",
+    "back": "State is a JSON file mapping your configuration to real-world resources. It tracks metadata, enables diffs, and prevents conflicts. Stored remotely (S3, GCS) for team collaboration. State locking prevents concurrent modifications. `terraform refresh` syncs state with reality.",
+    "channel": "terraform",
+    "difficulty": "medium",
+    "tags": ["state", "iac"]
+  },
+  {
+    "id": "fc-016",
+    "front": "What is an SLI, SLO, and SLA?",
+    "back": "SLI (Service Level Indicator): The actual measured metric (e.g., 99.9% uptime). SLO (Service Level Objective): The target goal for an SLI (e.g., 99.95% uptime). SLA (Service Level Agreement): The contract with consequences if SLOs are missed. Error budget = 100% - SLO.",
+    "channel": "sre",
+    "difficulty": "medium",
+    "tags": ["reliability", "metrics"]
+  },
+  {
+    "id": "fc-017",
+    "front": "What is the difference between ETL and ELT?",
+    "back": "ETL: Extract, Transform, Load — transform data before loading into warehouse (traditional). ELT: Extract, Load, Transform — load raw data first, then transform in the warehouse (modern, cloud-native). ELT leverages compute power of modern data warehouses like Snowflake, BigQuery.",
+    "channel": "data-engineering",
+    "difficulty": "medium",
+    "tags": ["pipelines", "warehousing"]
+  },
+  {
+    "id": "fc-018",
+    "front": "What is a binary search tree?",
+    "back": "A BST is a tree where each node has at most 2 children. Left child < parent, right child > parent. Operations (search, insert, delete) are O(log n) in balanced trees, O(n) in worst case (skewed). Not to be confused with self-balancing trees (AVL, Red-Black).",
+    "channel": "algorithms",
+    "difficulty": "medium",
+    "tags": ["trees", "data-structures"]
+  },
+  {
+    "id": "fc-019",
+    "front": "What is the purpose of a reverse proxy?",
+    "back": "A reverse proxy sits between clients and backend servers, forwarding requests to appropriate servers. Benefits: load balancing, SSL termination, caching, compression, security (hiding backend IPs), and serving static content. Examples: Nginx, HAProxy, CloudFront.",
+    "channel": "backend",
+    "difficulty": "medium",
+    "tags": ["architecture", "infrastructure"]
+  },
+  {
+    "id": "fc-020",
+    "front": "What is a CDN and how does it work?",
+    "back": "A Content Delivery Network caches content at edge locations geographically close to users. When a user requests content, it's served from the nearest edge rather than the origin server. Reduces latency, offloads origin traffic, and improves availability. Examples: CloudFront, Cloudflare, Akamai.",
+    "channel": "frontend",
+    "difficulty": "easy",
+    "tags": ["performance", "caching"]
+  },
+  {
+    "id": "fc-021",
+    "front": "What is Kubernetes Service and what types exist?",
+    "back": "A Service provides stable networking to Pods (which are ephemeral). Types: ClusterIP (internal only, default), NodePort (exposes on each node's IP), LoadBalancer (cloud provider LB), ExternalName (DNS alias). Services use label selectors to find target Pods.",
+    "channel": "kubernetes",
+    "difficulty": "medium",
+    "tags": ["networking", "services"]
+  },
+  {
+    "id": "fc-022",
+    "front": "What is the difference between a process and a thread?",
+    "back": "A process is an independent program with its own memory space. A thread is a lightweight unit within a process that shares memory with other threads. Processes are isolated and heavier; threads are faster to create but risk race conditions. Linux: everything is a process.",
+    "channel": "linux",
+    "difficulty": "medium",
+    "tags": ["os-concepts", "concurrency"]
+  },
+  {
+    "id": "fc-023",
+    "front": "What is OAuth 2.0?",
+    "back": "OAuth 2.0 is an authorization framework that lets third-party apps access user data without exposing credentials. Flows: Authorization Code (web apps), Implicit (deprecated), Client Credentials (machine-to-machine). Key roles: resource owner, client, authorization server, resource server.",
+    "channel": "security",
+    "difficulty": "hard",
+    "tags": ["auth", "protocols"]
+  },
+  {
+    "id": "fc-024",
+    "front": "What is a Kafka consumer group?",
+    "back": "A consumer group is a set of consumers that work together to consume data from a Kafka topic. Each partition is consumed by exactly ONE consumer in the group. Adding more consumers increases parallelism up to the number of partitions. If consumers > partitions, some sit idle.",
+    "channel": "data-engineering",
+    "difficulty": "hard",
+    "tags": ["kafka", "streaming"]
+  },
+  {
+    "id": "fc-025",
+    "front": "What is the difference between monolithic and microservices architecture?",
+    "back": "Monolith: single codebase, single deployable unit, shared database. Easy to develop but hard to scale independently. Microservices: small, independent services communicating via APIs. Scales independently, allows polyglot tech, but adds complexity (networking, distributed tracing, deployment).",
+    "channel": "system-design",
+    "difficulty": "medium",
+    "tags": ["architecture", "patterns"]
+  },
+  {
+    "id": "fc-026",
+    "front": "What is garbage collection in Python?",
+    "back": "Python uses reference counting as primary mechanism — objects are deallocated when reference count hits zero. It also has a cyclic garbage collector for reference cycles (objects referencing each other). Generational GC: 3 generations, young objects checked more frequently. `gc` module for manual control.",
+    "channel": "python",
+    "difficulty": "hard",
+    "tags": ["internals", "memory"]
+  },
+  {
+    "id": "fc-027",
+    "front": "What is AWS S3 and its storage classes?",
+    "back": "S3 is object storage for any amount of data. Classes: Standard (frequent access), Intelligent-Tiering (auto-optimizes), Standard-IA (infrequent), One Zone-IA (single AZ), Glacier (archive, minutes-hours retrieval), Glacier Deep Archive (cheapest, 12-48hr retrieval). Choose based on access patterns.",
+    "channel": "aws",
+    "difficulty": "medium",
+    "tags": ["storage", "services"]
+  },
+  {
+    "id": "fc-028",
+    "front": "What is a DNS record and what are common types?",
+    "back": "DNS maps domain names to IP addresses. Common records: A (IPv4 address), AAAA (IPv6), CNAME (alias to another domain), MX (mail server), TXT (text/verification), NS (name server), SOA (start of authority). TTL controls caching duration. Propagation can take up to 48 hours.",
+    "channel": "networking",
+    "difficulty": "easy",
+    "tags": ["dns", "infrastructure"]
+  }
+]

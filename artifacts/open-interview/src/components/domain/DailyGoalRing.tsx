@@ -14,7 +14,7 @@ export function DailyGoalRing({ current, goal, size = 80, strokeWidth = 7 }: Dai
 
   return (
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`Daily goal: ${current} of ${goal} completed`}>
         <circle
           cx={size / 2}
           cy={size / 2}

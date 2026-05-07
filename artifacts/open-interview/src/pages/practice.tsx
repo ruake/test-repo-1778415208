@@ -1,19 +1,32 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
-import { useGetDueQuestions, useListQuestions, useGetQuestion } from "@workspace/api-client-react";
-import { getGetDueQuestionsQueryKey, getListQuestionsQueryKey, getGetQuestionQueryKey } from "@workspace/api-client-react";
 import { usePracticeStore } from "../store/practice.store";
-import { useProgressStore } from "../store/progress.store";
 import { QuestionCard } from "../components/domain/QuestionCard";
 import { SessionTimer } from "../components/domain/SessionTimer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CheckCircle2, Play, Focus, Timer, Mic } from "lucide-react";
+import { Play, Focus, Timer, Mic } from "lucide-react";
+
+interface Question {
+  id: string;
+  question: string;
+  answer: string;
+  tldr?: string;
+  eli5?: string;
+  channel: string;
+  difficulty: "easy" | "medium" | "hard" | "expert";
+  tags: string[];
+  companies?: string[];
+  diagram?: string | null;
+  voiceKeywords?: string[];
+  voiceSuitable?: boolean;
+  relatedIds?: string[];
+}
 
 const CONFETTI_COLORS = ['#7C3AED','#06B6D4','#34D399','#FBBF24','#FB7185','#A78BFA'];
 
 function Confetti() {
-  const particles = Array.from({ length: 40 }, (_, i) => ({
+  const particles = useMemo(() => Array.from({ length: 40 }, (_, i) => ({
     id: i,
     x: Math.random() * 100,
     delay: Math.random() * 1.5,
@@ -21,10 +34,11 @@ function Confetti() {
     color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
     size: 6 + Math.random() * 8,
     rot: Math.random() * 360,
-  }));
+    circle: Math.random() > 0.5,
+  })), []);
 
   return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-50">
+    <div className="fixed inset-0 pointer-events-none overflow-hidden z-50" aria-hidden="true">
       {particles.map(p => (
         <div
           key={p.id}
@@ -35,10 +49,11 @@ function Confetti() {
             width: p.size,
             height: p.size,
             background: p.color,
-            borderRadius: Math.random() > 0.5 ? '50%' : '2px',
+            borderRadius: p.circle ? '50%' : '2px',
             transform: `rotate(${p.rot}deg)`,
             animation: `confettiFall ${p.dur}s ${p.delay}s ease-in forwards`,
             opacity: 0,
+            willChange: 'transform',
           }}
         />
       ))}
@@ -71,7 +86,7 @@ function ScoreRing({ correct, total }: { correct: number; total: number }) {
 
   return (
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`Score: ${pct}%, ${correct} out of ${total} correct`}>
         <circle cx={size/2} cy={size/2} r={radius} fill="none" stroke="var(--color-bg-subtle)" strokeWidth={strokeWidth} />
         <circle
           cx={size/2} cy={size/2} r={radius} fill="none"
@@ -88,6 +103,64 @@ function ScoreRing({ correct, total }: { correct: number; total: number }) {
   );
 }
 
+function useQuestionFetcher(url: string) {
+  const [data, setData] = useState<Question[] | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    setIsLoading(true);
+    setError(null);
+    fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to fetch ${url}`);
+        return res.json();
+      })
+      .then((json) => {
+        setData(Array.isArray(json) ? json : []);
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        setError(err);
+        setIsLoading(false);
+      });
+  }, [url]);
+
+  return { data, isLoading, error };
+}
+
+function useSingleQuestionFetcher(id: string | null) {
+  const [data, setData] = useState<Question | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    if (!id) {
+      setData(null);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+    fetch('/data/questions/all.json')
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to fetch questions');
+        return res.json();
+      })
+      .then((json: Question[]) => {
+        const found = json.find((q) => q.id === id);
+        setData(found || null);
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        setError(err);
+        setIsLoading(false);
+      });
+  }, [id]);
+
+  return { data, isLoading, error };
+}
+
 export function PracticePage() {
   const [, setLocation] = useLocation();
   const params = useParams();
@@ -96,50 +169,36 @@ export function PracticePage() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [urlModeStarted, setUrlModeStarted] = useState(false);
 
-  // Parse ?mode= from URL search params
   const urlMode = new URLSearchParams(search).get('mode') as 'quick' | 'exam' | 'voice' | 'focused' | null;
 
-  const { mode, queue, currentIndex, examDurationSecs, startSession, endSession, nextQuestion } = usePracticeStore();
-  const { responses } = usePracticeStore();
-  const { srsCards } = useProgressStore();
+  const { mode, queue, currentIndex, examDurationSecs, startSession, endSession, nextQuestion, responses } = usePracticeStore();
 
-  const { data: dueQuestions, isLoading: loadingDue } = useGetDueQuestions(
-    { limit: 20 },
-    { query: { enabled: !mode && !deepLinkId, queryKey: getGetDueQuestionsQueryKey({ limit: 20 }) } }
-  );
-  const { data: allQuestions, isLoading: loadingAll } = useListQuestions(
-    { limit: 20 },
-    { query: { enabled: !mode && !deepLinkId, queryKey: getListQuestionsQueryKey({ limit: 20 }) } }
-  );
-  const { data: deepLinkQ, isLoading: loadingDeepLink } = useGetQuestion(
-    deepLinkId || "",
-    { query: { enabled: !!deepLinkId, queryKey: getGetQuestionQueryKey(deepLinkId || "") } }
-  );
+  const { data: dueQuestions, isLoading: loadingDue, error: dueError } = useQuestionFetcher('/data/questions/due.json');
+  const { data: allQuestions, isLoading: loadingAll, error: allError } = useQuestionFetcher('/data/questions/all.json');
 
-  const currentQId = mode ? queue[currentIndex] : null;
-  const { data: currentQuestionData, isLoading: loadingQ } = useGetQuestion(
-    currentQId || "",
-    { query: { enabled: !!currentQId, queryKey: getGetQuestionQueryKey(currentQId || "") } }
-  );
+  const deepLinkIdOrNull: string | null = deepLinkId ?? null;
+  const { data: deepLinkQ, isLoading: loadingDeepLink, error: deepLinkError } = useSingleQuestionFetcher(deepLinkIdOrNull);
 
-  // Handle deep-link to specific question
+  const currentQId: string | null = mode && queue[currentIndex] ? queue[currentIndex] : null;
+  const { data: currentQuestionData, isLoading: loadingQ, error: currentQError } = useSingleQuestionFetcher(currentQId);
+
+  const isLoading = loadingDue || loadingAll || loadingDeepLink;
+  const hasError = dueError || allError || deepLinkError || currentQError;
+
   useEffect(() => {
     if (deepLinkId && deepLinkQ && !mode) {
       startSession('focused', [deepLinkQ.id]);
     }
   }, [deepLinkId, deepLinkQ, mode, startSession]);
 
-  // Handle ?mode= URL param — auto-start session when data is ready
   useEffect(() => {
     if (!urlMode || mode || urlModeStarted || loadingAll || loadingDue) return;
-    const ids = allQuestions?.items.map(q => q.id) ?? [];
+    const ids = allQuestions?.map(q => q.id) ?? [];
     if (ids.length === 0) return;
 
     setUrlModeStarted(true);
     if (urlMode === 'quick') {
-      const quickIds = dueQuestions && dueQuestions.length > 0
-        ? dueQuestions.map(q => q.id)
-        : ids;
+      const quickIds = rawDue.length > 0 ? rawDue.map(q => q.id) : ids;
       startSession('quick', quickIds);
     } else if (urlMode === 'exam') {
       startSession('exam', ids.slice(0, 10), 15 * 60);
@@ -149,20 +208,21 @@ export function PracticePage() {
     }
   }, [urlMode, mode, urlModeStarted, loadingAll, loadingDue, allQuestions, dueQuestions, startSession]);
 
+  const rawDue = dueQuestions ?? [];
+  const rawAll = allQuestions ?? [];
+
   const handleStartQuick = () => {
-    const ids = dueQuestions && dueQuestions.length > 0
-      ? dueQuestions.map(q => q.id)
-      : allQuestions?.items.map(q => q.id) ?? [];
+    const ids = rawDue.length > 0 ? rawDue.map(q => q.id) : rawAll.map(q => q.id);
     if (ids.length > 0) startSession('quick', ids);
   };
 
   const handleStartExam = () => {
-    const ids = allQuestions?.items.map(q => q.id) ?? [];
+    const ids = rawAll.map(q => q.id);
     if (ids.length > 0) startSession('exam', ids.slice(0, 10), 15 * 60);
   };
 
   const handleStartVoice = () => {
-    const ids = allQuestions?.items.filter(q => (q as any).voiceSuitable !== false).map(q => q.id) ?? [];
+    const ids = rawAll.filter(q => q.voiceSuitable !== false).map(q => q.id);
     if (ids.length > 0) startSession('voice', ids.slice(0, 10));
   };
 
@@ -187,102 +247,126 @@ export function PracticePage() {
 
   const correctCount = Object.values(responses).filter(r => r === 'good' || r === 'easy').length;
 
-  if (loadingDue || loadingAll || loadingDeepLink) {
+  if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Skeleton className="w-[800px] h-[500px] rounded-xl bg-[var(--color-bg-elevated)]" />
+        <Skeleton className="w-full max-w-5xl h-[500px] rounded-xl bg-[var(--color-bg-elevated)]" />
       </div>
     );
   }
 
-  // Mode selector — shown when no active session and no URL mode pending
+  if (hasError) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <div className="text-center p-8">
+          <p className="text-[var(--color-warning-text)] mb-4">Unable to load questions. Please check your connection and try again.</p>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!mode && !urlMode) {
+    const dueCount = rawDue.length;
+    const hasQuestions = rawAll.length > 0;
+
+    if (!hasQuestions) {
+      return (
+        <div className="flex h-full items-center justify-center">
+          <div className="text-center p-8">
+            <p className="text-[var(--color-text-secondary)] mb-2">No questions available</p>
+            <p className="text-[var(--color-text-tertiary)] text-sm">Please add questions to get started</p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div data-testid="mode-selector" className="p-6 md:p-10 max-w-4xl mx-auto w-full h-full flex flex-col justify-center">
         <h1 className="text-3xl font-bold text-[var(--color-text-primary)] mb-2 text-center">Practice</h1>
         <p className="text-[var(--color-text-secondary)] text-center mb-8">Choose your practice mode</p>
 
         <div className="grid md:grid-cols-2 gap-6">
-          <div
+          <button
             data-testid="mode-quick"
-            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-brand)] transition-colors cursor-pointer group"
+            type="button"
+            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-brand)] transition-colors cursor-pointer group text-left w-full appearance-none"
             onClick={handleStartQuick}
           >
             <div className="bg-[var(--color-brand-subtle)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <Play className="w-6 h-6 text-[var(--color-brand)]" />
+              <Play className="w-6 h-6 text-[var(--color-brand)]" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Quick Review</h3>
+            <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Quick Review</h2>
             <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
               Review your due SRS cards. If none are due, practice random questions.
             </p>
-            <Button className="w-full bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] hover:bg-[var(--color-brand)] hover:text-white transition-colors">
-              Start Session ({dueQuestions?.length || 0} due)
-            </Button>
-          </div>
+            <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-brand)] group-hover:text-white transition-colors text-sm font-medium">
+              Start Session ({dueCount} due)
+            </span>
+          </button>
 
-          <div
+          <button
             data-testid="mode-focused"
-            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-info-text)] transition-colors cursor-pointer group"
+            type="button"
+            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-info-text)] transition-colors cursor-pointer group text-left w-full appearance-none"
             onClick={() => setLocation('/channels')}
           >
             <div className="bg-[var(--color-info-bg)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <Focus className="w-6 h-6 text-[var(--color-info-text)]" />
+              <Focus className="w-6 h-6 text-[var(--color-info-text)]" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Focused Practice</h3>
+            <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Focused Practice</h2>
             <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
               Select specific channels, topics, or difficulty levels to focus your study.
             </p>
-            <Button
-              className="w-full bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] hover:bg-[var(--color-info-text)] hover:text-white transition-colors"
-              onClick={(e) => { e.stopPropagation(); setLocation('/channels'); }}
-            >
+            <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-info-text)] group-hover:text-white transition-colors text-sm font-medium">
               Browse Channels
-            </Button>
-          </div>
+            </span>
+          </button>
 
-          <div
+          <button
             data-testid="mode-exam"
-            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-warning-text)] transition-colors cursor-pointer group"
+            type="button"
+            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-warning-text)] transition-colors cursor-pointer group text-left w-full appearance-none"
             onClick={handleStartExam}
           >
             <div className="bg-[var(--color-warning-bg)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <Timer className="w-6 h-6 text-[var(--color-warning-text)]" />
+              <Timer className="w-6 h-6 text-[var(--color-warning-text)]" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Exam Mode</h3>
+            <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Exam Mode</h2>
             <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
               Timed 10-question mock exam. No peeking — rate each answer under time pressure.
             </p>
-            <Button className="w-full bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] hover:bg-[var(--color-warning-text)] hover:text-white transition-colors">
+            <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-warning-text)] group-hover:text-white transition-colors text-sm font-medium">
               Start 15-min Exam
-            </Button>
-          </div>
+            </span>
+          </button>
 
-          <div
+          <button
             data-testid="mode-voice"
-            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-8 hover:border-[var(--color-success-text)] transition-colors cursor-pointer group"
+            type="button"
+            className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-success-text)] transition-colors cursor-pointer group text-left w-full appearance-none"
             onClick={handleStartVoice}
           >
             <div className="bg-[var(--color-success-bg)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <Mic className="w-6 h-6 text-[var(--color-success-text)]" />
+              <Mic className="w-6 h-6 text-[var(--color-success-text)]" aria-hidden="true" />
             </div>
-            <h3 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Voice Practice</h3>
+            <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Voice Practice</h2>
             <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
               Speak your answers aloud — voice-suitable questions only. Great for interview simulation.
             </p>
-            <Button className="w-full bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] hover:bg-[var(--color-success-text)] hover:text-white transition-colors">
+            <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-success-text)] group-hover:text-white transition-colors text-sm font-medium">
               Start Voice Session
-            </Button>
-          </div>
+            </span>
+          </button>
         </div>
       </div>
     );
   }
 
-  // URL mode pending — loading while data fetches
   if (!mode && urlMode) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Skeleton className="w-[800px] h-[500px] rounded-xl bg-[var(--color-bg-elevated)]" />
+        <Skeleton className="w-full max-w-5xl h-[500px] rounded-xl bg-[var(--color-bg-elevated)]" />
       </div>
     );
   }

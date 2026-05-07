@@ -68,6 +68,17 @@ jobs:
           if (kb > 150) { console.error('FAIL: exceeds 150KB limit'); process.exit(1); }
           "
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+
   e2e:
     runs-on: ubuntu-latest
     steps:
@@ -112,3 +123,20 @@ jobs:
             console.log('No accessibility violations found');
           })();
           "
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vite build
+      - name: Run Lighthouse CI
+        run: |
+          pnpm add -D @lhci/cli
+          pnpm exec lhci autorun
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}

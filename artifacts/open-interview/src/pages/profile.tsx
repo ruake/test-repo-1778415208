@@ -1,11 +1,7 @@
-import { useState } from "react";
-import { useGetDashboardStats, useGetChannelStats } from "@workspace/api-client-react";
 import { useProgressStore } from "../store/progress.store";
 import { useUIStore } from "../store/ui.store";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { Award, Zap, TrendingUp, Target, BookOpen, Star, Sun, Moon } from "lucide-react";
+import { Award, Zap, TrendingUp, Target, BookOpen, Star, Sun, Moon, CheckCircle, XCircle } from "lucide-react";
 
 const XP_PER_LEVEL = 200;
 
@@ -20,18 +16,11 @@ const BADGE_DEFS = [
 const GOAL_OPTIONS = [5, 10, 15, 20, 25, 30];
 
 export function ProfilePage() {
-  const { xp, level, streak, dailyCount, dailyGoal, badges, setDailyGoal } = useProgressStore();
+  const { xp, level, streak, dailyCount, dailyGoal, badges, certifications, setDailyGoal } = useProgressStore();
   const { theme, setTheme } = useUIStore();
-  const { data: stats, isLoading: statsLoading } = useGetDashboardStats();
-  const { data: channelStats, isLoading: channelLoading } = useGetChannelStats();
 
   const xpInLevel = xp % XP_PER_LEVEL;
   const progressPct = (xpInLevel / XP_PER_LEVEL) * 100;
-
-  const chartData = (channelStats ?? []).slice(0, 8).map(c => ({
-    name: c.channelName.replace(" Engineering", "").slice(0, 14),
-    count: c.questionCount,
-  }));
 
   const earnedBadgeIds = new Set(badges.map(b => (typeof b === 'string' ? b : b.id)));
 
@@ -48,7 +37,7 @@ export function ProfilePage() {
           { label: "Daily",  value: `${dailyCount}/${dailyGoal}`, icon: Target,  color: "var(--color-info-text)" },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-5">
-            <Icon className="w-5 h-5 mb-3" style={{ color }} />
+            <Icon className="w-5 h-5 mb-3" style={{ color }} aria-hidden="true" />
             <div className="text-2xl font-bold font-mono text-[var(--color-text-primary)]">{value}</div>
             <div className="text-xs text-[var(--color-text-tertiary)] mt-0.5 uppercase tracking-wider">{label}</div>
           </div>
@@ -61,9 +50,9 @@ export function ProfilePage() {
           <span className="text-sm font-medium text-[var(--color-text-secondary)]">Level {level} Progress</span>
           <span className="text-sm font-mono text-[var(--color-text-tertiary)]">{xpInLevel} / {XP_PER_LEVEL} XP</span>
         </div>
-        <div className="h-2 bg-[var(--color-bg-subtle)] rounded-full overflow-hidden">
+        <div className="h-2 bg-[var(--color-bg-subtle)] rounded-full overflow-hidden" role="progressbar" aria-valuenow={xpInLevel} aria-valuemin={0} aria-valuemax={XP_PER_LEVEL} aria-label={`Level ${level} progress`}>
           <div
-            className="h-full rounded-full transition-all duration-700"
+            className="h-full rounded-full transition-[width] duration-700"
             style={{ width: `${progressPct}%`, background: "linear-gradient(90deg, var(--color-brand) 0%, var(--color-brand-accent) 100%)" }}
           />
         </div>
@@ -84,11 +73,12 @@ export function ProfilePage() {
             <Button
               variant="outline"
               size="sm"
-              className="border-[var(--color-border-strong)] text-[var(--color-text-secondary)] hover:text-white gap-2"
+              className="border-[var(--color-border-strong)] text-[var(--color-text-secondary)] hover:text-[var(--color-brand-hover)] gap-2"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               style={{ touchAction: 'manipulation' }}
+              aria-label="Toggle theme"
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme === 'dark' ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
               {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
             </Button>
           </div>
@@ -120,27 +110,35 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* Channel Breakdown Chart */}
+      {/* Certifications */}
       <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-6 mb-8">
-        <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-6 uppercase tracking-wider">Questions by Channel</h2>
-        {channelLoading ? (
-          <Skeleton className="h-48 w-full bg-[var(--color-bg-subtle)]" />
+        <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-6 uppercase tracking-wider">Certifications</h2>
+        {Object.keys(certifications).length === 0 ? (
+          <p className="text-sm text-[var(--color-text-tertiary)] text-center py-4">No certifications earned yet</p>
         ) : (
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-              <XAxis dataKey="name" tick={{ fill: "var(--color-text-tertiary)", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "var(--color-text-tertiary)", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip
-                contentStyle={{ background: "var(--color-bg-overlay)", border: "1px solid var(--color-border-strong)", borderRadius: 8, color: "var(--color-text-primary)" }}
-                cursor={{ fill: "rgba(124,58,237,0.08)" }}
-              />
-              <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                {chartData.map((_, i) => (
-                  <Cell key={i} fill={i % 2 === 0 ? "var(--color-brand)" : "var(--color-brand-accent)"} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {Object.entries(certifications).map(([certId, result]) => (
+              <div
+                key={certId}
+                className={`flex flex-col items-center text-center p-4 rounded-xl border transition-colors ${
+                  result.passed
+                    ? "border-[var(--color-success-text)] bg-[var(--color-success-bg)]"
+                    : "border-[var(--color-border-default)] bg-[var(--color-bg-subtle)]"
+                }`}
+              >
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-3 ${result.passed ? "bg-[var(--color-success-text)]" : "bg-[var(--color-bg-base)]"}`}>
+                  {result.passed ? <CheckCircle className="w-5 h-5 text-white" aria-hidden="true" /> : <XCircle className="w-5 h-5 text-[var(--color-text-tertiary)]" aria-hidden="true" />}
+                </div>
+                <span className="text-xs font-semibold text-[var(--color-text-primary)]">{certId}</span>
+                <span className="text-xs font-mono font-bold mt-1" style={{ color: result.passed ? "var(--color-success-text)" : "var(--color-error-text)" }}>
+                  {result.score}%
+                </span>
+                <span className="text-xs text-[var(--color-text-tertiary)] mt-1">
+                  Attempt #{result.attempts} · {new Date(result.date).toLocaleDateString()}
+                </span>
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
@@ -160,7 +158,7 @@ export function ProfilePage() {
                 }`}
               >
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-3 ${earned ? "bg-[var(--color-brand)]" : "bg-[var(--color-bg-base)]"}`}>
-                  <Icon className="w-5 h-5 text-white" />
+                  <Icon className="w-5 h-5 text-white" aria-hidden="true" />
                 </div>
                 <span className="text-xs font-semibold text-[var(--color-text-primary)]">{label}</span>
                 <span className="text-xs text-[var(--color-text-tertiary)] mt-1 leading-snug">{description}</span>

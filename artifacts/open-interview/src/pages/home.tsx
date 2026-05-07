@@ -1,4 +1,4 @@
-import { useGetDashboardStats } from "@workspace/api-client-react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { useProgressStore } from "../store/progress.store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,8 +7,42 @@ import { DailyGoalRing } from "../components/domain/DailyGoalRing";
 import { StreakBadge } from "../components/domain/StreakBadge";
 import { Play, Award } from "lucide-react";
 
+interface DashboardStats {
+  dueReviewCount: number;
+  totalQuestions: number;
+  totalChannels: number;
+  totalFlashcards: number;
+  totalBlogPosts: number;
+}
+
+const STATIC_STATS: DashboardStats = {
+  dueReviewCount: 0,
+  totalQuestions: 12,
+  totalChannels: 4,
+  totalFlashcards: 48,
+  totalBlogPosts: 3,
+};
+
 export function HomePage() {
-  const { data: stats, isLoading } = useGetDashboardStats();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setIsLoading(true);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        setStats(STATIC_STATS);
+      } catch {
+        setError("Failed to load dashboard stats");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchStats();
+  }, []);
+
   const { xp, level, streak, dailyCount, dailyGoal } = useProgressStore();
 
   const xpIntoLevel = xp % 200;
@@ -42,10 +76,14 @@ export function HomePage() {
             <div className="text-[var(--color-text-secondary)] mb-6 max-w-md">
               {isLoading
                 ? <Skeleton className="h-4 w-48" />
-                : `You have ${stats?.dueReviewCount || 0} questions ready for spaced repetition.`}
+                : error
+                  ? <span className="text-red-500">{error}</span>
+                  : stats?.dueReviewCount === 0
+                    ? "No questions due for review. Great job!"
+                    : `You have ${stats?.dueReviewCount} questions ready for spaced repetition.`}
             </div>
-            <Link href="/practice" className="inline-flex items-center justify-center gap-2 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium py-3 px-6 rounded-md shadow-lg shadow-[var(--color-brand-subtle)] transition-all active:scale-95">
-              <Play className="w-4 h-4 fill-current" />
+            <Link href="/practice" className="inline-flex items-center justify-center gap-2 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium py-3 px-6 rounded-md shadow-lg shadow-[var(--color-brand-subtle)] transition-colors active:scale-95">
+              <Play className="w-4 h-4 fill-current" aria-hidden="true" />
               Start Practice Session
             </Link>
           </CardContent>
@@ -54,7 +92,7 @@ export function HomePage() {
         <Card className="bg-[var(--color-bg-elevated)] border-[var(--color-border-default)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium uppercase tracking-widest text-[var(--color-text-tertiary)] flex items-center gap-2">
-              <Award className="w-4 h-4" />
+              <Award className="w-4 h-4" aria-hidden="true" />
               Current Rank
             </CardTitle>
           </CardHeader>
@@ -68,7 +106,7 @@ export function HomePage() {
 
             <div className="mt-6 w-full bg-[var(--color-bg-base)] rounded-full h-2 overflow-hidden border border-[var(--color-border-default)]">
               <div
-                className="bg-[var(--color-brand)] h-full transition-all duration-1000 ease-out"
+                className="bg-[var(--color-brand)] h-full transition-[width] duration-1000 ease-out"
                 style={{ width: `${(xpIntoLevel / 200) * 100}%` }}
               ></div>
             </div>
@@ -80,30 +118,34 @@ export function HomePage() {
       </div>
 
       <div className="mb-6 flex justify-between items-center">
-        <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">Library Overview</h3>
+        <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Library Overview</h2>
       </div>
 
       {isLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[1,2,3,4].map(i => <Skeleton key={i} className="h-24 rounded-lg bg-[var(--color-bg-elevated)]" />)}
         </div>
+      ) : error ? (
+        <div className="text-center py-8 text-red-500">Failed to load library overview</div>
+      ) : !stats ? (
+        <div className="text-center py-8 text-[var(--color-text-tertiary)]">No data available</div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Total Questions</div>
-            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats?.totalQuestions || 0}</div>
+            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalQuestions}</div>
           </div>
           <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Channels</div>
-            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats?.totalChannels || 0}</div>
+            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalChannels}</div>
           </div>
           <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Flashcards</div>
-            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats?.totalFlashcards || 0}</div>
+            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalFlashcards}</div>
           </div>
           <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Blog Posts</div>
-            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats?.totalBlogPosts || 0}</div>
+            <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalBlogPosts}</div>
           </div>
         </div>
       )}

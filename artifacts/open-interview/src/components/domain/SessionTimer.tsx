@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface SessionTimerProps {
   durationSecs: number;
@@ -8,13 +8,19 @@ interface SessionTimerProps {
 export function SessionTimer({ durationSecs, onExpire }: SessionTimerProps) {
   const [remaining, setRemaining] = useState(durationSecs);
 
+  const expiredRef = React.useRef(false);
+
   useEffect(() => {
     setRemaining(durationSecs);
+    expiredRef.current = false;
   }, [durationSecs]);
 
   useEffect(() => {
     if (remaining <= 0) {
-      onExpire?.();
+      if (!expiredRef.current) {
+        expiredRef.current = true;
+        onExpire?.();
+      }
       return;
     }
     const id = setTimeout(() => setRemaining(r => r - 1), 1000);
@@ -35,8 +41,8 @@ export function SessionTimer({ durationSecs, onExpire }: SessionTimerProps) {
   const isDanger = remaining <= 30;
 
   return (
-    <div data-testid="exam-timer" className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div data-testid="exam-timer" className="relative flex items-center justify-center" style={{ width: size, height: size }} aria-label={`${minutes} minutes ${seconds} seconds remaining`}>
+      <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`Exam timer: ${minutes} minutes ${seconds} seconds remaining`}>
         <circle
           cx={size / 2}
           cy={size / 2}

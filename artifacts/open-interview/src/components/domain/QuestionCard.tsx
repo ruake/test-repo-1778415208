@@ -8,6 +8,7 @@ import { useUIStore } from "../../store/ui.store";
 import { haptics } from "../../lib/haptics";
 import { useSwipe } from "../../hooks/use-swipe";
 import { recordAnswerHistory } from "../../lib/indexeddb";
+import { DIFFICULTY_COLORS } from "../../lib/constants";
 
 interface QuestionCardProps {
   id: string;
@@ -20,20 +21,21 @@ interface QuestionCardProps {
   isVoiceMode?: boolean;
 }
 
-const difficultyColors = {
-  easy:   "bg-[var(--color-success-bg)] text-[var(--color-success-text)]",
-  medium: "bg-[var(--color-info-bg)] text-[var(--color-info-text)]",
-  hard:   "bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]",
-  expert: "bg-[var(--color-error-bg)] text-[var(--color-error-text)]",
-};
-
 export function QuestionCard({ id, question, answer, difficulty, channel, tags, onNext, isVoiceMode }: QuestionCardProps) {
   const { revealed, revealAnswer, rateQuestion, responses } = usePracticeStore();
   const { bookmarks, toggleBookmark, recordAnswer, addXP } = useProgressStore();
   const { addXPToast } = useUIStore();
 
-  const [swipeDelta, setSwipeDelta] = useState(0);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const swipeDeltaRef = useRef(0);
   const [isRecording, setIsRecording] = useState(false);
+  const [visualState, setVisualState] = useState<{ overlayOpacity: number; cardRotation: number; overlayColor: string; showEasy: boolean; showAgain: boolean }>({
+    overlayOpacity: 0,
+    cardRotation: 0,
+    overlayColor: '',
+    showEasy: false,
+    showAgain: false,
+  });
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const rating = responses[id];
   const isBookmarked = bookmarks.includes(id);
@@ -48,6 +50,14 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
     addXP(xp);
     addXPToast(xp, `Rated ${r}`);
     recordAnswerHistory({ questionId: id, rating: r, channel, answeredAt: new Date().toISOString() });
+
+    try {
+      const cacheKey = 'open-interview-question-cache';
+      const cached = localStorage.getItem(cacheKey);
+      const cache = cached ? JSON.parse(cached) : {};
+      cache[id] = { id, question: question.slice(0, 200), channel, difficulty };
+      localStorage.setItem(cacheKey, JSON.stringify(cache));
+    } catch { /* localStorage unavailable */ }
 
     if (onNext) setTimeout(onNext, 600);
   }, [id, rateQuestion, recordAnswer, addXP, addXPToast, channel, onNext]);
@@ -82,17 +92,50 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [id, revealed, rating, onNext, revealAnswer, toggleBookmark, handleRate]);
 
+  const updateVisuals = useCallback((dx: number) => {
+    swipeDeltaRef.current = dx;
+    const overlayOpacity = Math.min(1, Math.abs(dx) / 120);
+    const cardRotation = dx * 0.04;
+    const overlayColor = dx > 0 ? `rgba(16,185,129,${overlayOpacity * 0.3})` : `rgba(244,63,94,${overlayOpacity * 0.3})`;
+    if (cardRef.current) {
+      cardRef.current.style.transform = dx ? `rotate(${cardRotation}deg)` : '';
+      cardRef.current.style.background = dx ? `linear-gradient(${overlayColor}, ${overlayColor}), var(--color-bg-elevated)` : '';
+    }
+    setVisualState({
+      overlayOpacity,
+      cardRotation,
+      overlayColor,
+      showEasy: dx > 60,
+      showAgain: dx < -60,
+    });
+  }, []);
+
+  const resetVisuals = useCallback(() => {
+    swipeDeltaRef.current = 0;
+    if (cardRef.current) {
+      cardRef.current.style.transform = '';
+      cardRef.current.style.transition = 'transform 300ms var(--ease-standard)';
+      cardRef.current.style.background = '';
+      setTimeout(() => {
+        if (cardRef.current) cardRef.current.style.transition = '';
+      }, 300);
+    }
+    setVisualState({
+      overlayOpacity: 0,
+      cardRotation: 0,
+      overlayColor: '',
+      showEasy: false,
+      showAgain: false,
+    });
+  }, []);
+
   const swipeHandlers = useSwipe({
     onSwipeRight: () => { if (revealed && !rating) { haptics.easy(); handleRate("easy"); } },
     onSwipeLeft:  () => { if (revealed && !rating) { haptics.again(); handleRate("again"); } },
     onSwipeUp:    () => { haptics.light(); toggleBookmark(id); },
-    onMove: (dx) => setSwipeDelta(dx),
-    onEnd:  () => setSwipeDelta(0),
+    onMove: updateVisuals,
+    onEnd: resetVisuals,
   });
-
-  const overlayOpacity = Math.min(1, Math.abs(swipeDelta) / 120);
-  const cardRotation = swipeDelta * 0.04;
-  const overlayColor = swipeDelta > 0 ? `rgba(16,185,129,${overlayOpacity * 0.3})` : `rgba(244,63,94,${overlayOpacity * 0.3})`;
 
   const toggleVoice = async () => {
     if (isRecording) {
@@ -109,35 +152,33 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
       mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); };
     } catch {
       setIsRecording(false);
+      alert('Unable to access microphone. Please check your permissions and try again.');
     }
   };
 
   return (
     <div
+      ref={cardRef}
       data-testid="question-card"
       data-question-id={id}
       className="w-full max-w-5xl mx-auto rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] overflow-hidden shadow-lg transition-shadow duration-300 flex flex-col md:flex-row min-h-[60vh]"
-      style={{
-        transform: swipeDelta ? `rotate(${cardRotation}deg)` : undefined,
-        transition: swipeDelta ? 'none' : 'transform 300ms var(--ease-standard)',
-        background: swipeDelta ? `linear-gradient(${overlayColor}, ${overlayColor}), var(--color-bg-elevated)` : undefined,
-      }}
       {...swipeHandlers}
     >
       {/* Question Panel */}
       <div className="flex-1 p-6 md:p-8 flex flex-col border-b md:border-b-0 md:border-r border-[var(--color-border-default)] relative">
         <div className="flex justify-between items-start mb-6">
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-[var(--color-text-secondary)] hover:text-white"
-              onClick={() => { haptics.light(); toggleBookmark(id); }}
-              style={{ touchAction: 'manipulation' }}
-            >
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-[var(--color-text-secondary)] hover:text-white"
+                onClick={() => { haptics.light(); toggleBookmark(id); }}
+                style={{ touchAction: 'manipulation' }}
+                aria-label={isBookmarked ? "Remove bookmark" : "Add bookmark"}
+              >
               {isBookmarked
-                ? <BookmarkCheck className="text-[var(--color-brand)] fill-[var(--color-brand)]" />
-                : <Bookmark />}
+                ? <BookmarkCheck className="text-[var(--color-brand)] fill-[var(--color-brand)]" aria-hidden="true" />
+                : <Bookmark aria-hidden="true" />}
             </Button>
             {isVoiceMode && (
               <Button
@@ -146,14 +187,15 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
                 onClick={toggleVoice}
                 className={isRecording ? "text-[var(--color-error-text)]" : "text-[var(--color-text-secondary)] hover:text-white"}
                 style={{ touchAction: 'manipulation' }}
+                aria-label={isRecording ? "Stop recording" : "Start recording"}
               >
-                {isRecording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                {isRecording ? <MicOff className="w-4 h-4" aria-hidden="true" /> : <Mic className="w-4 h-4" aria-hidden="true" />}
               </Button>
             )}
           </div>
 
           <div className="flex flex-col items-end gap-2">
-            <Badge data-testid="difficulty-badge" className={`${difficultyColors[difficulty]} border-none rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wider`}>
+            <Badge data-testid="difficulty-badge" className={`${DIFFICULTY_COLORS[difficulty]} border-none rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wider`}>
               {difficulty}
             </Badge>
             <span data-testid="channel-tag" className="text-xs text-[var(--color-text-tertiary)] font-mono px-2 py-1 bg-[var(--color-bg-subtle)] rounded-md">
@@ -177,12 +219,12 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
           )}
         </div>
 
-        {swipeDelta > 60 && (
+        {visualState.showEasy && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <span className="text-4xl font-bold text-[var(--color-success-text)] opacity-80">Easy →</span>
           </div>
         )}
-        {swipeDelta < -60 && (
+        {visualState.showAgain && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <span className="text-4xl font-bold text-[var(--color-error-text)] opacity-80">← Again</span>
           </div>
@@ -192,7 +234,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
       {/* Answer Panel */}
       <div className="flex-1 bg-[var(--color-bg-base)] flex flex-col">
           {!revealed ? (
-          <div className="flex-1 flex items-center justify-center p-8">
+          <div className="flex-1 flex items-center justify-center p-4 md:p-8">
             <Button
               data-testid="reveal-answer-btn"
               onClick={revealAnswer}
@@ -225,7 +267,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
                     data-testid={`recall-${r}`}
                     data-recall={r}
                     variant="outline"
-                    className="recall-btn h-auto py-3 flex flex-col gap-1 transition-all active:scale-95"
+                    className="recall-btn min-h-[44px] py-3 flex flex-col gap-1 transition-[background-color,border-color,transform] active:scale-95"
                     style={{
                       background: rating === r ? activeBg : bg,
                       borderColor: rating === r ? color : border,

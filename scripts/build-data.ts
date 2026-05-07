@@ -1,5 +1,10 @@
 import { cpSync, readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
+import { serveBlogPosts } from '../pipeline/stages/serve.ts'
+
+// Aggregate blog posts from slugs into blog-posts.json
+await serveBlogPosts()
+console.log('✓ Aggregated blog posts → data/blog-posts.json')
 
 // Copy data/ → client/public/data/
 cpSync('data', 'client/public/data', { recursive: true })

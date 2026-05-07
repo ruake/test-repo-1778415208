@@ -1,16 +1,55 @@
 import { useParams, useLocation } from "wouter";
-import { useGetLearningPath } from "@workspace/api-client-react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Clock, Map, PlayCircle, CheckCircle2, Circle } from "lucide-react";
+import { ArrowLeft, Clock, Map, PlayCircle } from "lucide-react";
 import { usePracticeStore } from "../store/practice.store";
+
+interface Milestone {
+  title: string;
+  questionIds: string[];
+}
+
+interface LearningPath {
+  id: string;
+  title: string;
+  description: string;
+  estimatedHours: number;
+  difficulty: string;
+  milestones: Milestone[];
+}
 
 export function LearningPathPage() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const { startSession } = usePracticeStore();
 
-  const { data: path, isLoading } = useGetLearningPath(id || "");
+  const [path, setPath] = useState<LearningPath | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchPath() {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const res = await fetch('/data/learning-paths.json');
+        if (!res.ok) throw new Error('Failed to load');
+        const data: LearningPath[] = await res.json();
+        const found = data.find(p => p.id === id);
+        if (!found) {
+          setPath(null);
+        } else {
+          setPath(found);
+        }
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'An error occurred');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    if (id) fetchPath();
+  }, [id]);
 
   if (isLoading) {
     return (
@@ -21,7 +60,9 @@ export function LearningPathPage() {
     );
   }
 
-  if (!path) return <div>Path not found</div>;
+  if (error) return <div className="p-6 text-red-500">Error: {error}</div>;
+
+  if (!path) return <div className="p-6">Path not found</div>;
 
   const handleStartMilestone = (questionIds: string[]) => {
     startSession('focused', questionIds);
@@ -30,18 +71,19 @@ export function LearningPathPage() {
 
   return (
     <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
-      <Button 
-        variant="ghost" 
+      <Button
+        variant="ghost"
         className="mb-6 -ml-4 text-[var(--color-text-secondary)] hover:text-white"
         onClick={() => setLocation('/learn')}
+        aria-label="Back to learning paths"
       >
-        <ArrowLeft className="h-4 w-4 mr-2" /> Back to Learn
+        <ArrowLeft className="h-4 w-4 mr-2" aria-hidden="true" /> Back to Learn
       </Button>
 
       <div className="mb-12 border-b border-[var(--color-border-default)] pb-10">
         <div className="flex items-center gap-3 mb-4">
           <div className="bg-[var(--color-brand-subtle)] p-2 rounded-md">
-            <Map className="h-6 w-6 text-[var(--color-brand)]" />
+            <Map className="h-6 w-6 text-[var(--color-brand)]" aria-hidden="true" />
           </div>
           <span className="text-xs font-mono font-medium text-[var(--color-text-tertiary)] uppercase tracking-wider border border-[var(--color-border-default)] px-2 py-1 rounded">
             Learning Path
@@ -55,7 +97,7 @@ export function LearningPathPage() {
 
         <div className="flex items-center gap-6 text-sm text-[var(--color-text-tertiary)] font-mono">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4" />
+            <Clock className="h-4 w-4" aria-hidden="true" />
             ~{path.estimatedHours} hours
           </div>
           <div className="uppercase tracking-wider">
@@ -78,7 +120,7 @@ export function LearningPathPage() {
               
               <div className="flex-1 bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-6 hover:border-[var(--color-border-strong)] transition-colors">
                 <div className="flex justify-between items-start mb-4">
-                  <h3 className="text-xl font-semibold text-[var(--color-text-primary)]">{milestone.title}</h3>
+                  <h2 className="text-xl font-semibold text-[var(--color-text-primary)]">{milestone.title}</h2>
                   <span className="text-xs font-mono text-[var(--color-text-tertiary)] bg-[var(--color-bg-subtle)] px-2 py-1 rounded">
                     {milestone.questionIds.length} Qs
                   </span>
@@ -89,7 +131,7 @@ export function LearningPathPage() {
                   variant="outline"
                   className="w-full justify-center bg-[var(--color-bg-subtle)] border border-[var(--color-border-default)] hover:border-[var(--color-brand)] hover:text-[var(--color-brand)] transition-colors"
                 >
-                  <PlayCircle className="h-4 w-4 mr-2" /> Start Milestone
+                  <PlayCircle className="h-4 w-4 mr-2" aria-hidden="true" /> Start Milestone
                 </Button>
               </div>
             </div>

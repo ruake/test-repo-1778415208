@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 export interface XPToast {
   id: string
@@ -61,7 +61,19 @@ export const useUIStore = create<UIState>()(
     }),
     {
       name: 'open-interview-ui',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
       partialize: (state: UIState) => ({ theme: state.theme, sidebarCollapsed: state.sidebarCollapsed }),
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      migrate: (_persistedState: unknown, _version) => {
+        // Handle future schema migrations here
+        return _persistedState as UIState;
+      },
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          applyTheme(state.theme);
+        }
+      },
     }
   )
 );

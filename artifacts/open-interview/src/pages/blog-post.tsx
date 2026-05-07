@@ -1,15 +1,50 @@
 import { useParams, useLocation } from "wouter";
-import { useGetBlogPost } from "@workspace/api-client-react";
+import { useState, useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Clock } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import rehypeSanitize from "rehype-sanitize";
+
+interface BlogPost {
+  slug: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  channel: string;
+  readingTimeMinutes: number;
+  publishedAt: string;
+  tags?: string[];
+}
+
+interface BlogPostPageState {
+  post: BlogPost | null;
+  isLoading: boolean;
+  error: boolean;
+}
 
 export function BlogPostPage() {
   const params = useParams<{ slug: string }>();
   const [, setLocation] = useLocation();
-  const { data: post, isLoading, error } = useGetBlogPost(params.slug ?? "");
+  const [state, setState] = useState<BlogPostPageState>({ post: null, isLoading: true, error: false });
 
-  if (isLoading) {
+  useEffect(() => {
+    async function fetchPost() {
+      setState({ post: null, isLoading: true, error: false });
+      try {
+        const response = await fetch("/data/blog-posts.json");
+        if (!response.ok) throw new Error("Failed to fetch");
+        const posts: BlogPost[] = await response.json();
+        const post = posts.find(p => p.slug === params.slug) ?? null;
+        setState({ post, isLoading: false, error: !post });
+      } catch {
+        setState({ post: null, isLoading: false, error: true });
+      }
+    }
+    if (params.slug) fetchPost();
+  }, [params.slug]);
+
+  if (state.isLoading) {
     return (
       <div className="p-6 md:p-10 max-w-3xl mx-auto w-full">
         <Skeleton className="h-4 w-24 mb-8 bg-[var(--color-bg-elevated)]" />
@@ -22,7 +57,7 @@ export function BlogPostPage() {
     );
   }
 
-  if (error || !post) {
+  if (state.error || !state.post) {
     return (
       <div className="p-6 md:p-10 max-w-3xl mx-auto w-full">
         <div className="flex flex-col items-center justify-center h-64 text-center">
@@ -35,6 +70,8 @@ export function BlogPostPage() {
     );
   }
 
+  const post = state.post;
+
   return (
     <div data-testid="blog-post-page" className="p-6 md:p-10 max-w-3xl mx-auto w-full">
       <Button
@@ -42,8 +79,9 @@ export function BlogPostPage() {
         variant="ghost"
         onClick={() => setLocation("/blog")}
         className="mb-8 text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] gap-2 -ml-2"
+        aria-label="Back to blog"
       >
-        <ArrowLeft className="w-4 h-4" /> Blog
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Blog
       </Button>
 
       <div className="mb-8">
@@ -52,7 +90,7 @@ export function BlogPostPage() {
             {post.channel}
           </span>
           <span className="flex items-center gap-1.5 text-sm text-[var(--color-text-tertiary)]">
-            <Clock className="w-3.5 h-3.5" /> {post.readingTimeMinutes} min read
+            <Clock className="w-3.5 h-3.5" aria-hidden="true" /> {post.readingTimeMinutes} min read
           </span>
           <span className="text-sm text-[var(--color-text-tertiary)]">{post.publishedAt}</span>
         </div>
@@ -64,7 +102,7 @@ export function BlogPostPage() {
 
       <div
         data-testid="blog-post-body"
-        className="prose prose-invert max-w-none text-[var(--color-text-primary)]"
+        className="prose prose-invert prose-sm max-w-none text-[var(--color-text-primary)]"
         style={{
           "--tw-prose-body": "var(--color-text-secondary)",
           "--tw-prose-headings": "var(--color-text-primary)",
@@ -73,9 +111,7 @@ export function BlogPostPage() {
           "--tw-prose-links": "var(--color-brand)",
         } as React.CSSProperties}
       >
-        <pre className="whitespace-pre-wrap text-sm text-[var(--color-text-secondary)] leading-relaxed font-sans">
-          {post.body}
-        </pre>
+        <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{post.body}</ReactMarkdown>
       </div>
 
       <div className="mt-12 flex gap-2 flex-wrap">

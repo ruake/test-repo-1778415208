@@ -1,0 +1,11 @@
+[
+  {"id":"cka","name":"Certified Kubernetes Administrator","provider":"CNCF","description":"Validate your knowledge of Kubernetes cluster administration","questionCount":0,"difficulty":"associate","tags":["kubernetes","cloud-native"]},
+  {"id":"ckad","name":"Certified Kubernetes Application Developer","provider":"CNCF","description":"Validate your knowledge of Kubernetes application development","questionCount":0,"difficulty":"associate","tags":["kubernetes","cloud-native"]},
+  {"id":"cks","name":"Certified Kubernetes Security Specialist","provider":"CNCF","description":"Validate your knowledge of Kubernetes security","questionCount":0,"difficulty":"professional","tags":["kubernetes","security"]},
+  {"id":"aws-saa","name":"AWS Solutions Architect Associate","provider":"AWS","description":"Validate your knowledge of AWS architecture","questionCount":0,"difficulty":"associate","tags":["aws","cloud"]},
+  {"id":"aws-dva","name":"AWS Developer Associate","provider":"AWS","description":"Validate your knowledge of AWS development","questionCount":0,"difficulty":"associate","tags":["aws","cloud"]},
+  {"id":"aws-soa","name":"AWS SysOps Administrator Associate","provider":"AWS","description":"Validate your knowledge of AWS operations","questionCount":0,"difficulty":"associate","tags":["aws","cloud"]},
+  {"id":"aws-dop","name":"AWS DevOps Engineer Professional","provider":"AWS","description":"Validate your knowledge of AWS DevOps practices","questionCount":0,"difficulty":"professional","tags":["aws","devops"]},
+  {"id":"aws-mls","name":"AWS Machine Learning Specialty","provider":"AWS","description":"Validate your knowledge of AWS ML services","questionCount":0,"difficulty":"professional","tags":["aws","ml"]},
+  {"id":"terraform-associate","name":"HashiCorp Terraform Associate","provider":"HashiCorp","description":"Validate your knowledge of Terraform","questionCount":0,"difficulty":"associate","tags":["terraform","iac"]}
+]

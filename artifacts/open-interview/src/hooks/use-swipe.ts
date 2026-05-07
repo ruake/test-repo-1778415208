@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useEffect } from 'react';
 
 const THRESHOLD = 80;
 const UP_THRESHOLD = 60;
@@ -15,6 +15,14 @@ export function useSwipe(handlers: SwipeHandlers) {
   const startX = useRef(0);
   const startY = useRef(0);
   const active = useRef(false);
+  const handlersRef = useRef(handlers);
+  const rafRef = useRef<number | null>(null);
+  const lastDx = useRef(0);
+  const lastDy = useRef(0);
+
+  useEffect(() => {
+    handlersRef.current = handlers;
+  }, [handlers]);
 
   const onTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -28,10 +36,15 @@ export function useSwipe(handlers: SwipeHandlers) {
     if (!active.current) return;
     const touch = e.touches[0];
     if (!touch) return;
-    const dx = touch.clientX - startX.current;
-    const dy = touch.clientY - startY.current;
-    handlers.onMove?.(dx, dy);
-  }, [handlers]);
+    lastDx.current = touch.clientX - startX.current;
+    lastDy.current = touch.clientY - startY.current;
+
+    if (rafRef.current != null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      handlersRef.current.onMove?.(lastDx.current, lastDy.current);
+    });
+  }, []);
 
   const onTouchEnd = useCallback((e: React.TouchEvent) => {
     if (!active.current) return;
@@ -41,15 +54,21 @@ export function useSwipe(handlers: SwipeHandlers) {
     const dx = touch.clientX - startX.current;
     const dy = touch.clientY - startY.current;
 
-    handlers.onEnd?.();
+    if (rafRef.current != null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    const h = handlersRef.current;
+    h.onEnd?.();
 
     if (Math.abs(dx) > Math.abs(dy)) {
-      if (dx > THRESHOLD) handlers.onSwipeRight?.();
-      else if (dx < -THRESHOLD) handlers.onSwipeLeft?.();
+      if (dx > THRESHOLD) h.onSwipeRight?.();
+      else if (dx < -THRESHOLD) h.onSwipeLeft?.();
     } else {
-      if (dy < -UP_THRESHOLD) handlers.onSwipeUp?.();
+      if (dy < -UP_THRESHOLD) h.onSwipeUp?.();
     }
-  }, [handlers]);
+  }, []);
 
   return { onTouchStart, onTouchMove, onTouchEnd };
 }

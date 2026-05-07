@@ -1,0 +1,67 @@
+[
+  {
+    "id": "q-001",
+    "question": "What is the time complexity of binary search?",
+    "answer": "Binary search has O(log n) time complexity. It works by repeatedly dividing the sorted array in half, eliminating half of the remaining elements with each comparison.",
+    "tldr": "O(log n) - divides search space in half each iteration",
+    "eli5": "Like finding a word in a dictionary by opening to the middle, then deciding which half to check next",
+    "channel": "algorithms",
+    "difficulty": "easy",
+    "tags": ["searching", "complexity", "binary-search"],
+    "companies": ["google", "amazon", "meta"],
+    "voiceSuitable": true,
+    "voiceKeywords": ["log n", "divide", "half", "sorted"]
+  },
+  {
+    "id": "q-003",
+    "question": "What is a closure in programming?",
+    "answer": "A closure is a function that has access to variables from its outer (enclosing) scope even after the outer function has returned. This occurs when a function is defined inside another function and references the outer function's variables. Closures enable data encapsulation, currying, and function factories.",
+    "tldr": "A function that remembers variables from its outer scope even after the outer function finishes",
+    "eli5": "Like keeping your lunchbox after school ends - you still have what was inside even though the school day (function) is over",
+    "channel": "javascript",
+    "difficulty": "medium",
+    "tags": ["functions", "scope", "advanced"],
+    "companies": ["google", "meta", "airbnb"],
+    "voiceSuitable": true,
+    "voiceKeywords": ["scope", "function", "remember"]
+  },
+  {
+    "id": "q-004",
+    "question": "What is the virtual DOM?",
+    "answer": "The virtual DOM is a lightweight JavaScript representation of the actual DOM. React uses it to minimize direct DOM manipulations. When state changes, React creates a new virtual DOM, compares it with the previous one (diffing), and only updates the actual DOM nodes that changed. This improves performance by reducing expensive DOM operations.",
+    "tldr": "A lightweight JS copy of the DOM that React uses to minimize real DOM updates through diffing",
+    "eli5": "Like a blueprint - you check the blueprint for changes before actually rebuilding the real house",
+    "channel": "react",
+    "difficulty": "medium",
+    "tags": ["performance", "rendering", "core"],
+    "companies": ["meta", "instagram", "airbnb"],
+    "voiceSuitable": true,
+    "voiceKeywords": ["diffing", "reconciliation", "state"]
+  },
+  {
+    "id": "q-011",
+    "question": "What is the event loop in JavaScript?",
+    "answer": "The event loop continuously monitors the call stack and callback queue. When the stack is empty, it moves callbacks from the queue to the stack. JavaScript is single-threaded but handles async via: macro tasks (setTimeout, I/O) go to task queue, micro tasks (Promises, mutations) go to microtask queue. Micro tasks run before next macro task.",
+    "tldr": "Single-threaded loop that processes async callbacks: macro tasks in task queue, micro tasks (Promises) get priority",
+    "eli5": "Like a manager - when the main worker finishes a task, they check the priority pile for what's next",
+    "channel": "javascript",
+    "difficulty": "hard",
+    "tags": ["async", "execution", "internals"],
+    "companies": ["google", "meta", "node"],
+    "voiceSuitable": true,
+    "voiceKeywords": ["callback", "stack", "queue"]
+  },
+  {
+    "id": "q-014",
+    "question": "Explain the CAP theorem",
+    "answer": "CAP theorem states a distributed system can provide only 2 of 3: Consistency (all nodes see same data), Availability (every request gets response), Partition tolerance (works despite network failures). In practice, during partitions you must choose: CP (sacrifice availability) or AP (sacrifice consistency). Most systems are eventually consistent.",
+    "tldr": "Distributed systems can only guarantee 2 of 3: Consistency, Availability, Partition tolerance",
+    "eli5": "Like a restaurant - you can have fast (available) or perfect (consistent) but not both when the phone line is down (partition)",
+    "channel": "databases",
+    "difficulty": "hard",
+    "tags": ["distributed", "consistency", "theory"],
+    "companies": ["amazon", "google", "dynamo"],
+    "voiceSuitable": true,
+    "voiceKeywords": ["consistency", "availability", "partition"]
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "slug": "how-to-ace-your-next-interview",
+    "title": "How to Ace Your Next Technical Interview",
+    "excerpt": "Master the art of technical interviews with proven strategies and practical tips.",
+    "body": "# How to Ace Your Next Technical Interview\n\nTechnical interviews can be daunting, but with the right preparation, you can confidently showcase your skills.\n\n## Key Strategies\n\n### 1. Understand the Format\nMost technical interviews include:\n- Coding challenges\n- System design questions\n- Behavioral questions\n\n### 2. Practice Common Patterns\nFocus on these core data structures:\n- Arrays and strings\n- Linked lists\n- Trees and graphs\n- Dynamic programming\n\n### 3. Communicate Your Thought Process\nAlways explain your approach before diving into code. Interviewers want to see your problem-solving skills.\n\n## Final Tips\n\n1. Ask clarifying questions\n2. Test your solution with edge cases\n3. Discuss time and space complexity\n4. Be honest when stuck\n\nGood luck!",
+    "channel": "interview-tips",
+    "readingTimeMinutes": 5,
+    "publishedAt": "Jan 15, 2024",
+    "tags": ["interview", "career", "tips"]
+  }
+]

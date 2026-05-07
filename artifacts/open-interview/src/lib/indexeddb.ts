@@ -30,34 +30,69 @@ function openDB(): Promise<IDBDatabase> {
 export async function recordAnswerHistory(entry: Omit<AnswerHistoryEntry, 'id'>): Promise<void> {
   try {
     const db = await openDB()
+
+    const countTx = db.transaction(STORE_NAME, 'readonly')
+    const countReq = countTx.objectStore(STORE_NAME).count()
+
+    const count = await new Promise<number>((resolve, reject) => {
+      countReq.onsuccess = () => resolve(countReq.result)
+      countReq.onerror = () => reject(countReq.error)
+    })
+
+    if (count >= MAX_ENTRIES) {
+      await pruneHistory(db)
+    }
+
     const id = `${entry.questionId}-${Date.now()}`
     const tx = db.transaction(STORE_NAME, 'readwrite')
     tx.objectStore(STORE_NAME).put({ ...entry, id })
 
-    const countReq = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).count()
-    countReq.onsuccess = async () => {
-      if (countReq.result > MAX_ENTRIES) {
-        await pruneHistory(db)
-      }
-    }
-  } catch {
-    // IndexedDB is best-effort
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+  } catch (err) {
+    console.error('[IndexedDB] Failed to record answer history:', err)
   }
 }
 
 async function pruneHistory(db: IDBDatabase): Promise<void> {
-  const tx = db.transaction(STORE_NAME, 'readwrite')
-  const store = tx.objectStore(STORE_NAME)
-  const cursor = store.index('by-date').openCursor()
-  let deleted = 0
-  const toDelete = 1000
-  cursor.onsuccess = (e) => {
-    const c = (e.target as IDBRequest).result as IDBCursorWithValue
-    if (c && deleted < toDelete) {
-      c.delete()
-      deleted++
-      c.continue()
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite')
+    const store = tx.objectStore(STORE_NAME)
+    const cursor = store.index('by-date').openCursor()
+    let deleted = 0
+    const toDelete = 1000
+
+    cursor.onsuccess = (e) => {
+      const c = (e.target as IDBRequest).result as IDBCursorWithValue
+      if (c && deleted < toDelete) {
+        c.delete()
+        deleted++
+        c.continue()
+      }
     }
+
+    cursor.onerror = () => {
+      console.error('[IndexedDB] pruneHistory cursor error:', cursor.error)
+      reject(cursor.error)
+    }
+
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => {
+      console.error('[IndexedDB] pruneHistory transaction error:', tx.error)
+      reject(tx.error)
+    }
+  })
+}
+
+export async function clearHistory(): Promise<void> {
+  try {
+    const db = await openDB()
+    const tx = db.transaction(STORE_NAME, 'readwrite')
+    tx.objectStore(STORE_NAME).clear()
+  } catch (err) {
+    console.error('[IndexedDB] Failed to clear history:', err)
   }
 }
 
@@ -76,7 +111,8 @@ export async function getAnswerHistory(options?: {
       req.onsuccess = () => resolve((req.result as AnswerHistoryEntry[]).slice(-(options?.limit ?? 1000)))
       req.onerror = () => reject(req.error)
     })
-  } catch {
+  } catch (err) {
+    console.error('[IndexedDB] Failed to get answer history:', err)
     return []
   }
 }
