@@ -14,6 +14,7 @@ export interface UIState {
   activeToasts: XPToast[]
   hapticsEnabled: boolean
   setTheme: (t: 'dark' | 'light') => void
+  toggleTheme: () => void
   toggleSidebar: () => void
   openSearch: () => void
   closeSearch: () => void
@@ -26,6 +27,23 @@ function applyTheme(theme: 'dark' | 'light') {
   const root = document.documentElement;
   root.classList.remove('dark', 'light');
   root.classList.add(theme);
+}
+
+// Apply theme immediately from localStorage before React renders
+try {
+  const persisted = localStorage.getItem('open-interview-ui');
+  if (persisted) {
+    const parsed = JSON.parse(persisted) as { state?: { theme?: 'dark' | 'light' } };
+    if (parsed.state?.theme) {
+      applyTheme(parsed.state.theme);
+    } else {
+      applyTheme('dark');
+    }
+  } else {
+    applyTheme('dark');
+  }
+} catch {
+  applyTheme('dark');
 }
 
 export const useUIStore = create<UIState>()(
@@ -41,6 +59,12 @@ export const useUIStore = create<UIState>()(
         applyTheme(t);
         set({ theme: t });
       },
+
+      toggleTheme: () => set((state) => {
+        const newTheme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme(newTheme);
+        return { theme: newTheme };
+      }),
 
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       openSearch: () => set({ searchOpen: true }),

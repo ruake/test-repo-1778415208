@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Hash, Play, ArrowLeft, Filter } from "lucide-react";
 import { usePracticeStore } from "../store/practice.store";
+import { useProgressStore } from "../store/progress.store";
 import { DIFFICULTY_COLORS } from "../lib/constants";
 
 interface Channel {
@@ -28,6 +30,7 @@ export function ChannelDetailPage() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const { startSession } = usePracticeStore();
+  const fetchBase = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
   
   const [difficultyFilter, setDifficultyFilter] = useState<"easy" | "medium" | "hard" | "expert" | null>(null);
   const [channel, setChannel] = useState<Channel | null>(null);
@@ -38,20 +41,22 @@ export function ChannelDetailPage() {
   useEffect(() => {
     if (!id) return;
 
+    let cancelled = false;
     setIsLoading(true);
     setError(null);
 
     Promise.all([
-       fetch(`${import.meta.env.BASE_URL || ''}/data/meta/channels.json`).then((r) => {
+       fetch(`${fetchBase}/data/meta/channels.json`).then((r) => {
          if (!r.ok) throw new Error('Failed to fetch channels');
          return r.json();
        }),
-       fetch(`${import.meta.env.BASE_URL || ''}/data/questions/all.json`).then((r) => {
+       fetch(`${fetchBase}/data/questions/all.json`).then((r) => {
          if (!r.ok) throw new Error('Failed to fetch questions');
          return r.json();
        }),
     ])
       .then(([channelsData, questionsData]) => {
+        if (cancelled) return;
         const channelList = Array.isArray(channelsData) ? channelsData : [];
         const foundChannel = channelList.find((c: Channel) => c.id === id) || null;
         setChannel(foundChannel);
@@ -63,14 +68,34 @@ export function ChannelDetailPage() {
         setIsLoading(false);
       })
       .catch((err) => {
-        setError(err);
-        setIsLoading(false);
+        if (!cancelled) setError(err);
+        if (!cancelled) setIsLoading(false);
       });
+    return () => { cancelled = true; };
   }, [id]);
 
-  const questions = difficultyFilter 
+  const questions = difficultyFilter
     ? allQuestions.filter(q => q.difficulty === difficultyFilter)
     : allQuestions;
+
+  const srsCards = useProgressStore((s) => s.srsCards);
+
+  const channelQuestionIds = useMemo(() => new Set(allQuestions.map(q => q.id)), [allQuestions]);
+  const channelCards = useMemo(
+    () => Object.values(srsCards).filter(c => channelQuestionIds.has(c.questionId)),
+    [srsCards, channelQuestionIds]
+  );
+
+  const answeredCount = channelCards.length;
+  const progressPct = allQuestions.length > 0 ? Math.round((answeredCount / allQuestions.length) * 100) : 0;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const dueCount = channelCards.filter(c => c.dueDate <= today).length;
+
+  const masteredIds = useMemo(
+    () => new Set(channelCards.filter(c => c.repetitions >= 3 || c.interval >= 30).map(c => c.questionId)),
+    [channelCards]
+  );
 
   const handleStartPractice = () => {
     if (questions.length > 0) {
@@ -140,20 +165,34 @@ export function ChannelDetailPage() {
             {channel.description}
           </p>
           
-          <div className="flex flex-wrap items-center gap-4">
-            <Button 
-              onClick={handleStartPractice}
-              disabled={questions.length === 0}
-              className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium"
-            >
-              <Play className="h-4 w-4 mr-2 fill-current" aria-hidden="true" />
-              Practice Channel
-            </Button>
-            
-            <div className="flex items-center gap-2 text-sm text-[var(--color-text-tertiary)] font-mono bg-[var(--color-bg-subtle)] px-3 py-1.5 rounded-md">
-              {channel.questionCount} Total Questions
-            </div>
-          </div>
+           <div className="flex flex-wrap items-center gap-4">
+             <Button
+               onClick={handleStartPractice}
+               disabled={questions.length === 0}
+               className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium"
+             >
+               <Play className="h-4 w-4 mr-2 fill-current" aria-hidden="true" />
+               Practice Channel
+             </Button>
+
+             <div className="flex items-center gap-2 text-sm text-[var(--color-text-tertiary)] font-mono bg-[var(--color-bg-subtle)] px-3 py-1.5 rounded-md">
+               {allQuestions.length} Total Questions
+             </div>
+
+             {dueCount > 0 && (
+               <div className="flex items-center gap-2 text-sm text-amber-400 font-mono bg-amber-500/10 px-3 py-1.5 rounded-md">
+                 {dueCount} Due for Review
+               </div>
+             )}
+           </div>
+
+           <div className="mt-6 space-y-1">
+             <div className="flex items-center justify-between text-xs text-[var(--color-text-tertiary)]">
+               <span>Progress</span>
+               <span>{answeredCount}/{allQuestions.length} answered ({progressPct}%)</span>
+             </div>
+             <Progress value={progressPct} className="h-2" />
+           </div>
         </div>
       </div>
 
@@ -199,6 +238,11 @@ export function ChannelDetailPage() {
               <div className="flex-1 font-medium text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)] transition-colors truncate">
                 {q.question}
               </div>
+               {masteredIds.has(q.id) && (
+                 <Badge variant="outline" className="text-emerald-400 border-emerald-500/40 uppercase text-[10px] tracking-wider rounded-sm">
+                   Mastered
+                 </Badge>
+               )}
                <Badge variant="outline" className={`${DIFFICULTY_COLORS[q.difficulty]} uppercase text-[10px] tracking-wider rounded-sm`}>
                 {q.difficulty}
               </Badge>

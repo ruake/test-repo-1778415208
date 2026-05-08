@@ -1,28 +1,98 @@
+import { useRef, useState, useEffect } from "react";
 import { useProgressStore } from "../store/progress.store";
 import { useUIStore } from "../store/ui.store";
 import { Button } from "@/components/ui/button";
-import { Award, Zap, TrendingUp, Target, BookOpen, Star, Sun, Moon, CheckCircle, XCircle } from "lucide-react";
+import { Award, Zap, TrendingUp, Target, BookOpen, Star, Sun, Moon, CheckCircle, XCircle, Download, Upload, RotateCcw, Smartphone, Layers, Hash, type LucideIcon } from "lucide-react";
+import { haptics } from "../lib/haptics";
+import { BADGE_DEFS } from "../lib/badges";
+import { useInterestedChannels } from "../hooks/use-channel-filter";
 
 const XP_PER_LEVEL = 200;
 
-const BADGE_DEFS = [
-  { id: "first-answer",  label: "First Answer",    icon: Star,      description: "Answer your first question" },
-  { id: "streak-7",      label: "Week Streak",      icon: TrendingUp, description: "7-day practice streak" },
-  { id: "100-questions", label: "Century",          icon: BookOpen,  description: "Answer 100 questions" },
-  { id: "xp-1000",       label: "XP Milestone",     icon: Zap,       description: "Earn 1000 XP" },
-  { id: "daily-goal",    label: "Daily Champion",   icon: Target,    description: "Hit daily goal 5 times" },
-];
+const BADGE_ICONS: Record<string, LucideIcon> = {
+  Star, TrendingUp, BookOpen, Zap, Target,
+};
 
 const GOAL_OPTIONS = [5, 10, 15, 20, 25, 30];
 
+interface ChannelMeta {
+  id: string;
+  name: string;
+  description: string;
+  icon?: string;
+  color?: string;
+}
+
 export function ProfilePage() {
-  const { xp, level, streak, dailyCount, dailyGoal, badges, certifications, setDailyGoal } = useProgressStore();
-  const { theme, setTheme } = useUIStore();
+  const { xp, level, streak, dailyCount, dailyGoal, badges, certifications, setDailyGoal, resetProgress } = useProgressStore();
+  const { theme, setTheme, hapticsEnabled, toggleHaptics } = useUIStore();
+  const { interestedChannels, toggleChannel, isEnabled, selectAll } = useInterestedChannels();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [allChannels, setAllChannels] = useState<ChannelMeta[]>([]);
+
+  useEffect(() => {
+    const base = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+    fetch(`${base}/data/meta/channels.json`)
+      .then(r => r.json())
+      .then(data => setAllChannels(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, []);
 
   const xpInLevel = xp % XP_PER_LEVEL;
   const progressPct = (xpInLevel / XP_PER_LEVEL) * 100;
 
   const earnedBadgeIds = new Set(badges.map(b => (typeof b === 'string' ? b : b.id)));
+
+  const handleExport = () => {
+    try {
+      const keys = ['open-interview-progress', 'open-interview-ui'];
+      const data: Record<string, unknown> = { exportedAt: new Date().toISOString() };
+      for (const key of keys) {
+        const raw = localStorage.getItem(key);
+        if (raw) data[key] = JSON.parse(raw);
+      }
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `open-interview-backup-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch { setImportMsg('Export failed'); }
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target?.result as string);
+        const keys = ['open-interview-progress', 'open-interview-ui'];
+        for (const key of keys) {
+          if (data[key]) localStorage.setItem(key, JSON.stringify(data[key]));
+        }
+        setImportMsg('Imported successfully. Reloading...');
+        setTimeout(() => window.location.reload(), 1500);
+      } catch { setImportMsg('Invalid file'); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleReset = () => {
+    if (window.confirm('Reset all progress? This cannot be undone.')) {
+      resetProgress();
+    }
+  };
+
+  const handleToggleHaptics = () => {
+    toggleHaptics();
+    if (hapticsEnabled) haptics.disable(); else haptics.enable();
+  };
 
   return (
     <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
@@ -83,6 +153,25 @@ export function ProfilePage() {
             </Button>
           </div>
 
+          {/* Haptics */}
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm font-medium text-[var(--color-text-primary)]">Haptics</div>
+              <div className="text-xs text-[var(--color-text-tertiary)] mt-0.5">Vibration feedback during practice</div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-[var(--color-border-strong)] text-[var(--color-text-secondary)] hover:text-[var(--color-brand-hover)] gap-2"
+              onClick={handleToggleHaptics}
+              style={{ touchAction: 'manipulation' }}
+              aria-label="Toggle haptics"
+            >
+              <Smartphone className="w-4 h-4" aria-hidden="true" />
+              {hapticsEnabled ? 'Enabled' : 'Disabled'}
+            </Button>
+          </div>
+
           {/* Daily Goal */}
           <div className="flex items-center justify-between">
             <div>
@@ -107,7 +196,74 @@ export function ProfilePage() {
               ))}
             </div>
           </div>
+
+          {/* My Channels */}
+          <div className="border-t border-[var(--color-border-default)] pt-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <div className="text-sm font-medium text-[var(--color-text-primary)] flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-[var(--color-brand)]" aria-hidden="true" />
+                  My Channels
+                </div>
+                <div className="text-xs text-[var(--color-text-tertiary)] mt-0.5">Select topics you want to study</div>
+              </div>
+              {interestedChannels && interestedChannels.length > 0 && (
+                <button
+                  onClick={selectAll}
+                  className="text-xs text-[var(--color-brand)] hover:text-[var(--color-brand-hover)] font-medium transition-colors"
+                >
+                  Enable All
+                </button>
+              )}
+            </div>
+            {allChannels.length === 0 ? (
+              <div className="text-xs text-[var(--color-text-tertiary)] py-2">Loading channels...</div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+                {allChannels.map(ch => (
+                  <button
+                    key={ch.id}
+                    onClick={() => toggleChannel(ch.id)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs text-left transition-colors ${
+                      isEnabled(ch.id)
+                        ? 'bg-[var(--color-brand-subtle)] border-[var(--color-brand)] text-[var(--color-brand)]'
+                        : 'bg-[var(--color-bg-subtle)] border-[var(--color-border-default)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-tertiary)]'
+                    }`}
+                  >
+                    <Hash className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{ch.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {interestedChannels && interestedChannels.length > 0 && (
+              <p className="text-xs text-[var(--color-text-tertiary)] mt-2">
+                {interestedChannels.length} of {allChannels.length} channels selected
+              </p>
+            )}
+          </div>
         </div>
+      </div>
+
+      {/* Data Management */}
+      <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-6 mb-8">
+        <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-6 uppercase tracking-wider">Data</h2>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" size="sm" className="gap-2" onClick={handleExport}>
+            <Download className="w-4 h-4" aria-hidden="true" />
+            Export Data
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => fileInputRef.current?.click()}>
+            <Upload className="w-4 h-4" aria-hidden="true" />
+            Import Data
+          </Button>
+          <input ref={fileInputRef} type="file" accept=".json" onChange={handleImport} className="hidden" aria-hidden="true" />
+          <Button variant="outline" size="sm" className="gap-2 text-[var(--color-error-text)] border-[var(--color-error-text)] hover:bg-[var(--color-error-bg)]" onClick={handleReset}>
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Reset All
+          </Button>
+        </div>
+        {importMsg && <p className="text-sm text-[var(--color-text-secondary)] mt-3">{importMsg}</p>}
       </div>
 
       {/* Certifications */}
@@ -146,8 +302,10 @@ export function ProfilePage() {
       <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-6">
         <h2 className="text-sm font-semibold text-[var(--color-text-primary)] mb-6 uppercase tracking-wider">Badges</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
-          {BADGE_DEFS.map(({ id, label, icon: Icon, description }) => {
+          {BADGE_DEFS.map(({ id, label, icon: iconName, description }) => {
+            const Icon = BADGE_ICONS[iconName];
             const earned = earnedBadgeIds.has(id);
+            if (!Icon) return null;
             return (
               <div
                 key={id}

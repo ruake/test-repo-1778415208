@@ -2,13 +2,9 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { calculateNextReview, ReviewCard, Rating } from '../lib/sm2';
 import { useUIStore } from './ui.store';
+import { BADGE_DEFS as BADGE_META, Badge as BaseBadge } from '../lib/badges';
 
-export interface Badge {
-  id: string
-  label: string
-  icon: string
-  unlockedAt: string
-}
+export interface Badge extends BaseBadge {}
 
 export interface CertificationResult {
   passed: boolean;
@@ -17,21 +13,21 @@ export interface CertificationResult {
   attempts: number;
 }
 
-interface BadgeDef {
-  id: string
-  label: string
-  icon: string
+interface BadgeDef extends Omit<typeof BADGE_META[number], 'description'> {
   description: string
   criteria: (state: ProgressState) => boolean
 }
 
-const BADGE_DEFS: BadgeDef[] = [
-  { id: 'first-answer',  label: 'First Answer',   icon: 'Star',      description: 'Answer your first question',     criteria: (s) => s.totalAnswered >= 1 },
-  { id: 'streak-7',      label: 'Week Streak',    icon: 'TrendingUp', description: '7-day practice streak',         criteria: (s) => s.streak >= 7 },
-  { id: '100-questions', label: 'Century',         icon: 'BookOpen',  description: 'Answer 100 questions',          criteria: (s) => s.totalAnswered >= 100 },
-  { id: 'xp-1000',       label: 'XP Milestone',   icon: 'Zap',       description: 'Earn 1000 XP',                  criteria: (s) => s.xp >= 1000 },
-  { id: 'daily-goal',    label: 'Daily Champion', icon: 'Target',    description: 'Hit daily goal',                 criteria: (s) => s.dailyCount >= s.dailyGoal },
-];
+const BADGE_DEFS: BadgeDef[] = BADGE_META.map(def => ({
+  ...def,
+  criteria: ({
+    'first-answer':  (s: ProgressState) => s.totalAnswered >= 1,
+    'streak-7':      (s: ProgressState) => s.streak >= 7,
+    '100-questions': (s: ProgressState) => s.totalAnswered >= 100,
+    'xp-1000':       (s: ProgressState) => s.xp >= 1000,
+    'daily-goal':    (s: ProgressState) => s.dailyCount >= s.dailyGoal,
+  } as Record<string, (s: ProgressState) => boolean>)[def.id],
+})) as BadgeDef[];
 
 function checkAndAwardBadges(state: ProgressState): Badge[] {
   const earnedIds = new Set(state.badges.map(b => b.id));
@@ -60,6 +56,8 @@ const DEFAULT_PROGRESS_STATE = {
   bookmarks: [] as string[],
   srsCards: {} as Record<string, ReviewCard>,
   certifications: {} as Record<string, CertificationResult>,
+  interestedChannels: null as string[] | null,
+  difficultyFilter: [] as string[],
 };
 
 export type ProgressData = typeof DEFAULT_PROGRESS_STATE;
@@ -69,6 +67,8 @@ export interface ProgressState extends ProgressData {
   recordAnswer: (questionId: string, rating: Rating) => void
   toggleBookmark: (questionId: string) => void
   setDailyGoal: (n: number) => void
+  setInterestedChannels: (channels: string[] | null) => void
+  setDifficultyFilter: (difficulties: string[]) => void
   saveCertResult: (certId: string, passed: boolean, score: number) => void
   resetProgress: () => void
   getSRSQueue: () => ReviewCard[]
@@ -157,6 +157,10 @@ export const useProgressStore = create<ProgressState>()(
 
       setDailyGoal: (n) => set({ dailyGoal: n }),
 
+      setInterestedChannels: (channels) => set({ interestedChannels: channels }),
+
+      setDifficultyFilter: (difficulties) => set({ difficultyFilter: difficulties }),
+
       saveCertResult: (certId, passed, score) => set((state) => {
         const existing = state.certifications[certId];
         const prev = existing ?? { attempts: 0, score: 0, passed: false };
@@ -185,7 +189,7 @@ export const useProgressStore = create<ProgressState>()(
     }),
     {
       name: 'open-interview-progress',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         xp: state.xp,
@@ -200,9 +204,23 @@ export const useProgressStore = create<ProgressState>()(
         bookmarks: state.bookmarks,
         srsCards: state.srsCards,
         certifications: state.certifications,
+        interestedChannels: state.interestedChannels,
+        difficultyFilter: state.difficultyFilter,
       }),
-      migrate: (persistedState: unknown, _version) => {
+      migrate: (persistedState: unknown, version) => {
         const state = persistedState as Partial<ProgressData>;
+        if (!version || version < 2) {
+          return {
+            ...DEFAULT_PROGRESS_STATE,
+            ...state,
+            interestedChannels: null,
+            difficultyFilter: Array.isArray((state as Record<string, unknown>)?.difficultyFilter) ? (state as Record<string, unknown>).difficultyFilter as string[] : [],
+            badges: Array.isArray(state?.badges) ? state.badges : DEFAULT_PROGRESS_STATE.badges,
+            bookmarks: Array.isArray(state?.bookmarks) ? state.bookmarks : DEFAULT_PROGRESS_STATE.bookmarks,
+            srsCards: state?.srsCards && typeof state.srsCards === 'object' ? state.srsCards : DEFAULT_PROGRESS_STATE.srsCards,
+            certifications: state?.certifications && typeof state.certifications === 'object' ? state.certifications : DEFAULT_PROGRESS_STATE.certifications,
+          } as unknown as ProgressState;
+        }
         return {
           ...DEFAULT_PROGRESS_STATE,
           ...state,

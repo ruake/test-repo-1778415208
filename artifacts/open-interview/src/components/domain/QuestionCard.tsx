@@ -33,6 +33,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
   const cardRef = useRef<HTMLDivElement>(null);
   const swipeDeltaRef = useRef(0);
   const [voiceActive, setVoiceActive] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
   const [visualState, setVisualState] = useState<{ overlayOpacity: number; cardRotation: number; overlayColor: string; showEasy: boolean; showAgain: boolean }>({
     overlayOpacity: 0,
     cardRotation: 0,
@@ -63,7 +64,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
       localStorage.setItem(cacheKey, JSON.stringify(cache));
     } catch { /* localStorage unavailable */ }
 
-    if (onNext) setTimeout(onNext, 600);
+    if (onNext) setTimeout(onNext, 150);
   }, [id, rateQuestion, recordAnswer, addXP, addXPToast, channel, onNext]);
 
   useEffect(() => {
@@ -74,7 +75,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
 
       if (e.code === "Space") {
         e.preventDefault();
-        if (!revealed) onReveal();
+        if (!revealed) onReveal?.();
       } else if (e.key === "b" || e.key === "B") {
         e.preventDefault();
         haptics.light();
@@ -83,7 +84,10 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
         e.preventDefault();
         if (revealed && rating && onNext) onNext();
       } else if (e.key === "Escape") {
-        // handled by global shortcuts
+        if (showShortcuts) { setShowShortcuts(false); e.preventDefault(); }
+      } else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+        e.preventDefault();
+        setShowShortcuts(s => !s);
       } else if (revealed && !rating) {
         if (e.key === "1") handleRate("again");
         if (e.key === "2") handleRate("hard");
@@ -94,7 +98,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [id, revealed, rating, onNext, toggleBookmark, handleRate, setRevealed]);
+  }, [id, revealed, rating, onNext, toggleBookmark, handleRate, showShortcuts]);
 
   const updateVisuals = useCallback((dx: number) => {
     swipeDeltaRef.current = dx;
@@ -142,13 +146,14 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
   });
 
   return (
-    <div
-      ref={cardRef}
-      data-testid="question-card"
-      data-question-id={id}
-      className="w-full max-w-5xl mx-auto rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] overflow-hidden shadow-lg transition-shadow duration-300 flex flex-col md:flex-row min-h-[60vh]"
-      {...swipeHandlers}
-    >
+    <>
+      <div
+        ref={cardRef}
+        data-testid="question-card"
+        data-question-id={id}
+        className="w-full max-w-5xl mx-auto rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] overflow-hidden shadow-lg transition-shadow duration-300 flex flex-col md:flex-row min-h-[60vh]"
+        {...swipeHandlers}
+      >
       {/* Question Panel */}
       <div className="flex-1 p-6 md:p-8 flex flex-col border-b md:border-b-0 md:border-r border-[var(--color-border-default)] relative">
         <div className="flex justify-between items-start mb-6">
@@ -177,7 +182,17 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
                 <Mic className="w-4 h-4" aria-hidden="true" />
               </Button>
             )}
-          </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowShortcuts((s) => !s)}
+              className="text-[var(--color-text-secondary)] hover:text-white"
+              style={{ touchAction: 'manipulation' }}
+              aria-label="Show keyboard shortcuts"
+            >
+              <HelpCircle className="w-4 h-4" aria-hidden="true" />
+            </Button>
+           </div>
 
           <div className="flex flex-col items-end gap-2">
             <Badge data-testid="difficulty-badge" className={`${DIFFICULTY_COLORS[difficulty]} border-none rounded-md px-2 py-1 text-xs font-semibold uppercase tracking-wider`}>
@@ -276,6 +291,29 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
           </div>
         )}
       </div>
-    </div>
-  );
+     </div>
+
+     <Dialog open={showShortcuts} onOpenChange={setShowShortcuts}>
+       <DialogContent>
+         <DialogHeader>
+           <DialogTitle>Keyboard Shortcuts</DialogTitle>
+           <DialogDescription>
+             Use these keyboard shortcuts while practicing.
+           </DialogDescription>
+         </DialogHeader>
+         <div className="grid gap-2 text-sm">
+           <div className="flex justify-between"><span>Reveal answer</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">Space</kbd></div>
+           <div className="flex justify-between"><span>Toggle bookmark</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">B</kbd></div>
+           <div className="flex justify-between"><span>Next question</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">N</kbd></div>
+           <div className="flex justify-between"><span>Rate: Again</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">1</kbd></div>
+           <div className="flex justify-between"><span>Rate: Hard</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">2</kbd></div>
+           <div className="flex justify-between"><span>Rate: Good</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">3</kbd></div>
+           <div className="flex justify-between"><span>Rate: Easy</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">4</kbd></div>
+           <div className="flex justify-between"><span>Toggle shortcuts</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">?</kbd></div>
+           <div className="flex justify-between"><span>Close dialog</span><kbd className="font-mono text-xs bg-[var(--color-bg-subtle)] px-1.5 py-0.5 rounded border border-[var(--color-border-default)]">Esc</kbd></div>
+         </div>
+       </DialogContent>
+      </Dialog>
+    </>
+   );
 }

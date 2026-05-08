@@ -46,26 +46,31 @@ export function CertificationPage() {
     if (i === q?.correctIndex) setScore(s => s + 1);
   };
 
-const handleNext = () => {
-  if (current + 1 >= qs.length) {
-    const pct = Math.round((score / qs.length) * 100);
-    const passed = pct >= 70;
-    saveCertResult(certId, passed, pct);
-    setDone(true);
-  } else {
-    setCurrent(c => c + 1);
-    setSelected(null);
-    setRevealed(false);
-  }
-};
+  const handleNext = () => {
+    if (current + 1 >= qs.length) {
+      const pct = Math.round((score / qs.length) * 100);
+      const passed = pct >= 70;
+      saveCertResult(certId, passed, pct);
+      setDone(true);
+    } else {
+      setCurrent(c => c + 1);
+      setSelected(null);
+      setRevealed(false);
+    }
+  };
 
   useEffect(() => {
     if (!certId) {
       setLoading(false);
       setCerts([]);
       setQuestions([]);
+      resetQuiz();
       return;
     }
+
+    let cancelled = false;
+    resetQuiz();
+
     async function loadData() {
       setLoading(true);
       setError(null);
@@ -74,15 +79,19 @@ const handleNext = () => {
           fetchCertifications(),
           fetchCertificationQuestions(certId),
         ]);
+        if (cancelled) return;
         setCerts(certData);
         setQuestions(questionData);
       } catch (e) {
+        if (cancelled) return;
         setError(e instanceof Error ? e.message : "Failed to load data");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     loadData();
+
+    return () => { cancelled = true; };
   }, [certId]);
 
   if (loading) {
@@ -178,6 +187,8 @@ const handleNext = () => {
           </Button>
         </div>
       )}
+
+      <h1 className="sr-only">{cert.name} Quiz</h1>
 
       <div className="flex items-center justify-between mb-6">
         <div className="h-1.5 flex-1 bg-[var(--color-bg-subtle)] rounded-full overflow-hidden mr-4">

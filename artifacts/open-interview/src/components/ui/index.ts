@@ -42,7 +42,6 @@ export * from './sheet';
 export * from './sidebar';
 export * from './skeleton';
 export * from './slider';
-export { Toaster as SonnerToaster } from './sonner';
 export * from './toast';
 export * from './toggle';
 export * from './toggle-group';

@@ -1,4 +1,3 @@
-import { useState, useEffect, useCallback } from "react";
 import { useProgressStore } from "../store/progress.store";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
@@ -6,42 +5,17 @@ import { Bookmark, BookmarkCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIFFICULTY_COLORS } from "../lib/constants";
 import { ValidatedQuestion, validateQuestions } from "../lib/data-validator";
+import { useFetchJson } from "../hooks/use-fetch-json";
 
 export interface Question extends ValidatedQuestion {}
 
-function useQuestionFetcher(url: string) {
-  const [data, setData] = useState<Question[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchData = useCallback(() => {
-    setIsLoading(true);
-    setError(null);
-    fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to fetch ${url}`);
-        return res.json();
-      })
-      .then((json) => {
-        setData(validateQuestions(json));
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Failed to load data');
-        setIsLoading(false);
-      });
-  }, [url]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  return { data, isLoading, error, retry: fetchData };
-}
-
 export function BookmarksPage() {
   const { bookmarks, toggleBookmark } = useProgressStore();
-  const { data: allQuestions, isLoading, error, retry } = useQuestionFetcher(`${import.meta.env.BASE_URL || ''}/data/questions/all.json`);
+  const base = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+  const { data: allQuestions, isLoading, error, retry } = useFetchJson<Question>({
+    url: `${base}/data/questions/all.json`,
+    validate: validateQuestions,
+  });
 
   const bookmarkedQuestions = allQuestions?.filter(q => bookmarks.includes(q.id)) ?? [];
 

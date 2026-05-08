@@ -31,15 +31,15 @@ jobs:
         run: node scripts/build-data.ts
 
       - name: Vite build
-        run: pnpm exec vite build
+        run: pnpm --filter @workspace/open-interview run build
 
       - name: Build search index
-        run: pnpm exec pagefind --site dist
+        run: pnpm exec pagefind --site artifacts/open-interview/dist/public
 
       - uses: actions/configure-pages@v4
 
       - uses: actions/upload-pages-artifact@v3
-        with: { path: dist }
+        with: { path: artifacts/open-interview/dist/public }
 
   deploy:
     needs: build
@@ -61,3 +61,5 @@ jobs:
           URL="${{ needs.deploy.outputs.page_url || steps.deploy.outputs.page_url }}"
           curl -f "$URL"
           curl -f "$URL/data/meta/channels.json"
+          curl -f "$URL/data/questions/all.json"
+          curl -f "$URL/data/flashcards/all.json"

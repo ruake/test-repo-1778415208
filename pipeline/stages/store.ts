@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from 'fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 
@@ -10,19 +10,33 @@ function readJSON(path: string): unknown[] {
   try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return [] }
 }
 
+function isTmpFile(path: string): boolean {
+  return path.startsWith(tmpdir())
+}
+
+let pendingTmpFiles: string[] = []
+
 function atomicWriteJSON(path: string, data: unknown) {
   const dir = path.split('/').slice(0, -1).join('/')
   if (dir) mkdirSync(dir, { recursive: true })
 
-  // Atomic write: write to tmp file, then rename
   const tmpPath = join(tmpdir(), `opencode-${Date.now()}-${Math.random().toString(36).slice(2)}.json`)
-  try {
-    writeFileSync(tmpPath, JSON.stringify(data, null, 2))
-    renameSync(tmpPath, path)
-  } catch (err) {
-    // Clean up tmp file on failure
-    try { writeFileSync(path, JSON.stringify(data, null, 2)) } catch { /* ignore */ }
+  pendingTmpFiles.push(tmpPath)
+  writeFileSync(tmpPath, JSON.stringify(data, null, 2))
+  renameSync(tmpPath, path)
+  pendingTmpFiles = pendingTmpFiles.filter(p => p !== tmpPath)
+}
+
+export function cleanupTmpFiles() {
+  for (const p of pendingTmpFiles) {
+    try { unlinkSync(p) } catch { /* ignore */ }
   }
+  pendingTmpFiles = []
+}
+
+export async function isAlreadyRun(promptHash: string): Promise<boolean> {
+  const manifest = readJSON(MANIFEST_PATH) as Array<{ promptHash: string }>
+  return manifest.some(m => m.promptHash === promptHash)
 }
 
 export async function isAlreadyRun(promptHash: string): Promise<boolean> {

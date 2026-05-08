@@ -5,9 +5,12 @@ import { QuestionCard } from "../components/domain/QuestionCard";
 import { SessionTimer } from "../components/domain/SessionTimer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Play, Focus, Timer, Mic, Flame } from "lucide-react";
+import { Play, Focus, Timer, Mic, Flame, Share2, X } from "lucide-react";
 import { DIFFICULTY_STYLES } from "../lib/constants";
 import { trackEvent } from "@/lib/analytics";
+import { useFetchJson } from "../hooks/use-fetch-json";
+import { useProgressStore } from "../store/progress.store";
+import { filterByInterestedChannels } from "../hooks/use-channel-filter";
 
 interface Question {
   id: string;
@@ -118,122 +121,6 @@ function ScoreRing({ correct, total }: { correct: number; total: number }) {
   );
 }
 
-function ResumeSessionDialog({
-  session,
-  onResume,
-  onDiscard,
-}: {
-  session: SavedSession;
-  onResume: () => void;
-  onDiscard: () => void;
-}) {
-  const progress = session.queue.length > 0
-    ? Math.round((session.currentIndex / session.queue.length) * 100)
-    : 0;
-  const answered = Object.keys(session.responses).length;
-  const timeLeft = session.examStartTime && session.examDurationSecs > 0
-    ? Math.max(0, Math.floor(session.examDurationSecs - (Date.now() - session.examStartTime) / 1000))
-    : null;
-
-  return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" aria-modal="true" aria-label="Resume session">
-      <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
-        <h2 className="text-2xl font-bold text-[var(--color-text-primary)] mb-2">Resume Session?</h2>
-        <p className="text-[var(--color-text-secondary)] mb-6">
-          You have an unfinished {session.mode} practice session.
-        </p>
-        <div className="bg-[var(--color-bg-subtle)] rounded-lg p-4 mb-6 space-y-2">
-          <div className="flex justify-between text-sm">
-            <span className="text-[var(--color-text-secondary)]">Progress</span>
-            <span className="font-mono text-[var(--color-text-primary)]">{session.currentIndex} / {session.queue.length} questions</span>
-          </div>
-          <div className="w-full bg-[var(--color-bg-elevated)] rounded-full h-2">
-            <div className="bg-[var(--color-brand)] h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[var(--color-text-secondary)]">Answered</span>
-            <span className="font-mono text-[var(--color-text-primary)]">{answered}</span>
-          </div>
-          {timeLeft !== null && (
-            <div className="flex justify-between text-sm">
-              <span className="text-[var(--color-text-secondary)]">Time Left</span>
-              <span className="font-mono text-[var(--color-text-primary)]">{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span>
-            </div>
-          )}
-        </div>
-        <div className="flex gap-3">
-          <Button onClick={onDiscard} variant="outline" className="flex-1 border-[var(--color-border-strong)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] px-4 py-3">
-            Start Fresh
-          </Button>
-          <Button onClick={onResume} className="flex-1 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white px-4 py-3">
-            Resume
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function useQuestionFetcher(url: string) {
-  const [data, setData] = useState<Question[] | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    const fetchData = async () => {
-      setIsLoading(true);
-      setError(null);
-      const maxRetries = 3;
-      const baseDelayMs = 1000;
-
-      for (let attempt = 0; attempt < maxRetries; attempt++) {
-        if (cancelled) return;
-        try {
-          const res = await fetch(url);
-          if (res.ok) {
-            const json = await res.json();
-            if (!cancelled) {
-              setData(Array.isArray(json) ? json : []);
-              setIsLoading(false);
-            }
-            return;
-          }
-          // Handle 404 for due.json gracefully (no SRS data yet)
-          if (res.status === 404 && url.includes('due.json')) {
-            if (!cancelled) {
-              setData([]);
-              setIsLoading(false);
-            }
-            return;
-          }
-          if (res.status === 404) throw new Error(`Not found: ${url}`);
-          // Retry on server errors
-          if (attempt < maxRetries - 1) {
-            await new Promise(resolve => setTimeout(resolve, baseDelayMs * (attempt + 1)));
-          }
-        } catch (err) {
-          if (attempt === maxRetries - 1) {
-            if (!cancelled) {
-              setError(err instanceof Error ? err : new Error(String(err)));
-              setIsLoading(false);
-            }
-            return;
-          }
-          await new Promise(resolve => setTimeout(resolve, baseDelayMs * (attempt + 1)));
-        }
-      }
-    };
-
-    fetchData();
-    return () => { cancelled = true; };
-  }, [url, retryCount]);
-
-  const retry = () => setRetryCount(prev => prev + 1);
-  return { data, isLoading, error, retry };
-}
-
 export function PracticePage() {
   const [, setLocation] = useLocation();
   const params = useParams();
@@ -241,43 +128,83 @@ export function PracticePage() {
   const deepLinkId = params?.id;
   const [showConfetti, setShowConfetti] = useState(false);
   const [urlModeStarted, setUrlModeStarted] = useState(false);
-  const [savedSession, setSavedSession] = useState<SavedSession | null>(null);
-  const [showResumeDialog, setShowResumeDialog] = useState(false);
+  const [showChannelPicker, setShowChannelPicker] = useState(false);
+  const interestedChannels = useProgressStore(s => s.interestedChannels);
+
+  const handleFocusedClick = () => {
+    if (channels.length === 0) return;
+    if (channels.length === 1) {
+      const ch = channels[0]!;
+      const ids = rawAll.filter(q => q.channel === ch.name).map(q => q.id);
+      trackEvent('practice_start', { mode: 'focused', channel: ch.name, question_count: ids.length });
+      startSession('focused', ids);
+      return;
+    }
+    setShowChannelPicker(true);
+  };
+
+  const handleChannelSelect = (channel: string) => {
+    setShowChannelPicker(false);
+    const ids = rawAll.filter(q => q.channel === channel).map(q => q.id);
+    trackEvent('practice_start', { mode: 'focused', channel, question_count: ids.length });
+    startSession('focused', ids);
+  };
+
+  const fetchBase = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
 
   const urlMode = new URLSearchParams(search).get('mode') as 'quick' | 'exam' | 'voice' | 'focused' | null;
 
+  const [selectedMode, setSelectedMode] = useState<PracticeMode | null>(() => {
+    if (urlMode && ['quick', 'focused', 'exam', 'voice'].includes(urlMode)) {
+      return urlMode as PracticeMode;
+    }
+    return null;
+  });
+
   const { mode, queue, currentIndex, examDurationSecs, startSession, endSession, nextQuestion, responses, revealed, revealAnswer } = usePracticeStore();
 
-  const { data: dueQuestions, isLoading: loadingDue, error: dueError, retry: retryDue } = useQuestionFetcher(`${import.meta.env.BASE_URL || ''}/data/questions/due.json`);
-  const { data: allQuestions, isLoading: loadingAll, error: allError, retry: retryAll } = useQuestionFetcher(`${import.meta.env.BASE_URL || ''}/data/questions/all.json`);
+  const { data: dueQuestions, isLoading: loadingDue, error: dueError, retry: retryDue } = useFetchJson<Question>({ url: `${fetchBase}/data/questions/due.json`, graceful404: true });
+  const { data: allQuestions, isLoading: loadingAll, error: allError, retry: retryAll } = useFetchJson<Question>({ url: `${fetchBase}/data/questions/all.json` });
 
-  const rawDue = dueQuestions ?? [];
-  const rawAll = allQuestions ?? [];
+  const rawDue_unfiltered = dueQuestions ?? [];
+  const rawDue = useMemo(
+    () => filterByInterestedChannels(rawDue_unfiltered, interestedChannels),
+    [rawDue_unfiltered, interestedChannels]
+  );
+  const rawAll_unfiltered = allQuestions ?? [];
+  const rawAll = useMemo(
+    () => filterByInterestedChannels(rawAll_unfiltered, interestedChannels),
+    [rawAll_unfiltered, interestedChannels]
+  );
+
+  const channels = useMemo(() => {
+    const raw = interestedChannels && interestedChannels.length > 0
+      ? rawAll.filter(q => interestedChannels.includes(q.channel))
+      : rawAll;
+    const seen = new Set<string>();
+    return raw.filter(q => {
+      if (seen.has(q.channel)) return false;
+      seen.add(q.channel);
+      return true;
+    }).map(q => ({ name: q.channel, count: rawAll_unfiltered.filter(x => x.channel === q.channel).length }));
+  }, [rawAll, rawAll_unfiltered, interestedChannels]);
 
   // Derive questions from already-loaded allQuestions
    const deepLinkQ = deepLinkId && rawAll.length > 0 ? rawAll.find(q => q.id === deepLinkId) ?? null : null;
    const currentQuestionData = mode && rawAll.length > 0 && queue[currentIndex] ? rawAll.find(q => q.id === queue[currentIndex]) ?? null : null;
 
-  const [selectedDifficulties, setSelectedDifficulties] = useState<string[]>(() => {
-    try {
-      const stored = localStorage.getItem('openinterview:difficultyFilter');
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem('openinterview:difficultyFilter', JSON.stringify(selectedDifficulties));
-  }, [selectedDifficulties]);
+  const selectedDifficulties = useProgressStore(s => s.difficultyFilter);
+  const setDifficultyFilter = useProgressStore(s => s.setDifficultyFilter);
 
   const toggleDifficulty = (difficulty: string) => {
-    setSelectedDifficulties(prev =>
-      prev.includes(difficulty) ? prev.filter(d => d !== difficulty) : [...prev, difficulty]
+    setDifficultyFilter(
+      selectedDifficulties.includes(difficulty)
+        ? selectedDifficulties.filter(d => d !== difficulty)
+        : [...selectedDifficulties, difficulty]
     );
   };
 
-  const clearDifficultyFilter = () => setSelectedDifficulties([]);
+  const clearDifficultyFilter = () => setDifficultyFilter([]);
 
   const filteredDue = useMemo(() => {
     if (selectedDifficulties.length === 0) return rawDue;
@@ -298,30 +225,29 @@ export function PracticePage() {
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
         return;
       }
-      setSavedSession(parsed);
-      setShowResumeDialog(true);
     } catch {
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
     }
   }, []);
 
   useEffect(() => {
-    if (!mode || !queue.length) return;
+    if (!mode) return;
     const handleBeforeUnload = () => {
+      const state = usePracticeStore.getState();
       const session: SavedSession = {
-        mode,
-        queue,
-        currentIndex,
-        responses,
-        examDurationSecs,
-        examStartTime: savedSession?.examStartTime ?? (mode === 'exam' ? Date.now() : null),
+        mode: state.mode!,
+        queue: state.queue,
+        currentIndex: state.currentIndex,
+        responses: state.responses,
+        examDurationSecs: state.examDurationSecs,
+        examStartTime: state.examStartTime,
         savedAt: Date.now(),
       };
       sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [mode, queue, currentIndex, responses, examDurationSecs, savedSession?.examStartTime]);
+  }, [mode]);
 
   const isLoading = loadingDue || loadingAll;
   const hasError = dueError || allError;
@@ -346,10 +272,13 @@ export function PracticePage() {
     } else if (urlMode === 'voice') {
       const voiceIds = ids.slice(0, 10);
       startSession('voice', voiceIds);
+    } else if (urlMode === 'focused') {
+      startSession('focused', ids);
     }
   }, [urlMode, mode, urlModeStarted, loadingAll, loadingDue, filteredAll, filteredDue, rawAll, startSession]);
 
   const handleStartQuick = () => {
+    setSelectedMode('quick');
     const ids = filteredDue.length > 0 ? filteredDue.map(q => q.id) : filteredAll.map(q => q.id);
     if (ids.length > 0) {
       trackEvent('practice_start', { mode: 'quick', question_count: ids.length });
@@ -358,6 +287,7 @@ export function PracticePage() {
   };
 
   const handleStartExam = () => {
+    setSelectedMode('exam');
     const ids = filteredAll.map(q => q.id);
     if (ids.length > 0) {
       trackEvent('practice_start', { mode: 'exam', question_count: 10 });
@@ -366,6 +296,7 @@ export function PracticePage() {
   };
 
   const handleStartVoice = () => {
+    setSelectedMode('voice');
     const ids = filteredAll.filter(q => q.voiceSuitable !== false).map(q => q.id);
     if (ids.length > 0) {
       trackEvent('practice_start', { mode: 'voice', question_count: Math.min(ids.length, 10) });
@@ -380,29 +311,17 @@ export function PracticePage() {
     if (deepLinkId) setLocation('/practice');
   };
 
-  const handleResumeSession = () => {
-    if (!savedSession) return;
-    usePracticeStore.setState({
-      mode: savedSession.mode,
-      queue: savedSession.queue,
-      currentIndex: savedSession.currentIndex,
-      revealed: false,
-      responses: savedSession.responses,
-      examDurationSecs: savedSession.examDurationSecs,
-    });
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    setShowResumeDialog(false);
-    setSavedSession(null);
-  };
-
-  const handleDiscardSession = () => {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    setShowResumeDialog(false);
-    setSavedSession(null);
-  };
-
   const handleExamExpire = () => {
     endSession();
+  };
+
+  const handleShare = async () => {
+    const text = `Open Interview Practice Results\nScore: ${correctCount}/${queue.length} (${queue.length > 0 ? Math.round((correctCount / queue.length) * 100) : 0}%)\nMode: ${mode}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Open Interview Practice', text }); } catch {}
+    } else {
+      try { await navigator.clipboard.writeText(text); } catch {}
+    }
   };
 
   const isComplete = mode && currentIndex >= queue.length;
@@ -523,17 +442,27 @@ export function PracticePage() {
             <button
               data-testid="mode-quick"
               type="button"
-              className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-brand)] transition-colors cursor-pointer group text-left w-full appearance-none"
+              className={`bg-[var(--color-bg-elevated)] border rounded-xl p-4 md:p-8 hover:border-[var(--color-brand)] transition-all cursor-pointer group text-left w-full appearance-none ${
+                selectedMode === 'quick'
+                  ? 'ring-2 ring-[var(--color-brand)] border-transparent scale-[1.02]'
+                  : 'border-[var(--color-border-default)]'
+              }`}
               onClick={handleStartQuick}
             >
-              <div className="bg-[var(--color-brand-subtle)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Play className="w-6 h-6 text-[var(--color-brand)]" aria-hidden="true" />
+              <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform ${
+                selectedMode === 'quick' ? 'bg-[var(--color-brand)]' : 'bg-[var(--color-brand-subtle)]'
+              }`}>
+                <Play className={`w-6 h-6 ${selectedMode === 'quick' ? 'text-white' : 'text-[var(--color-brand)]'}`} aria-hidden="true" />
               </div>
               <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Quick Review</h2>
               <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
                 Review your due SRS cards. If none are due, practice random questions.
               </p>
-              <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-brand)] group-hover:text-white transition-colors text-sm font-medium">
+              <span className={`block w-full text-center py-2 rounded-md transition-colors text-sm font-medium ${
+                selectedMode === 'quick'
+                  ? 'bg-[var(--color-brand)] text-white'
+                  : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-brand)] group-hover:text-white'
+              }`}>
                 Start Session ({dueCount} due)
               </span>
             </button>
@@ -541,17 +470,27 @@ export function PracticePage() {
             <button
               data-testid="mode-focused"
               type="button"
-              className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-info-text)] transition-colors cursor-pointer group text-left w-full appearance-none"
-              onClick={() => setLocation('/channels')}
+              className={`bg-[var(--color-bg-elevated)] border rounded-xl p-4 md:p-8 hover:border-[var(--color-info-text)] transition-all cursor-pointer group text-left w-full appearance-none ${
+                selectedMode === 'focused'
+                  ? 'ring-2 ring-[var(--color-info-text)] border-transparent scale-[1.02]'
+                  : 'border-[var(--color-border-default)]'
+              }`}
+              onClick={handleFocusedClick}
             >
-              <div className="bg-[var(--color-info-bg)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Focus className="w-6 h-6 text-[var(--color-info-text)]" aria-hidden="true" />
+              <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform ${
+                selectedMode === 'focused' ? 'bg-[var(--color-info-text)]' : 'bg-[var(--color-info-bg)]'
+              }`}>
+                <Focus className={`w-6 h-6 ${selectedMode === 'focused' ? 'text-white' : 'text-[var(--color-info-text)]'}`} aria-hidden="true" />
               </div>
               <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Focused Practice</h2>
               <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
                 Select specific channels, topics, or difficulty levels to focus your study.
               </p>
-              <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-info-text)] group-hover:text-white transition-colors text-sm font-medium">
+              <span className={`block w-full text-center py-2 rounded-md transition-colors text-sm font-medium ${
+                selectedMode === 'focused'
+                  ? 'bg-[var(--color-info-text)] text-white'
+                  : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-info-text)] group-hover:text-white'
+              }`}>
                 Browse Channels
               </span>
             </button>
@@ -559,17 +498,27 @@ export function PracticePage() {
             <button
               data-testid="mode-exam"
               type="button"
-              className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-warning-text)] transition-colors cursor-pointer group text-left w-full appearance-none"
+              className={`bg-[var(--color-bg-elevated)] border rounded-xl p-4 md:p-8 hover:border-[var(--color-warning-text)] transition-all cursor-pointer group text-left w-full appearance-none ${
+                selectedMode === 'exam'
+                  ? 'ring-2 ring-[var(--color-warning-text)] border-transparent scale-[1.02]'
+                  : 'border-[var(--color-border-default)]'
+              }`}
               onClick={handleStartExam}
             >
-              <div className="bg-[var(--color-warning-bg)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Timer className="w-6 h-6 text-[var(--color-warning-text)]" aria-hidden="true" />
+              <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform ${
+                selectedMode === 'exam' ? 'bg-[var(--color-warning-text)]' : 'bg-[var(--color-warning-bg)]'
+              }`}>
+                <Timer className={`w-6 h-6 ${selectedMode === 'exam' ? 'text-white' : 'text-[var(--color-warning-text)]'}`} aria-hidden="true" />
               </div>
               <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Exam Mode</h2>
               <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
                 Timed 10-question mock exam. No peeking — rate each answer under time pressure.
               </p>
-              <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-warning-text)] group-hover:text-white transition-colors text-sm font-medium">
+              <span className={`block w-full text-center py-2 rounded-md transition-colors text-sm font-medium ${
+                selectedMode === 'exam'
+                  ? 'bg-[var(--color-warning-text)] text-white'
+                  : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-warning-text)] group-hover:text-white'
+              }`}>
                 Start 15-min Exam
               </span>
             </button>
@@ -577,21 +526,58 @@ export function PracticePage() {
             <button
               data-testid="mode-voice"
               type="button"
-              className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 md:p-8 hover:border-[var(--color-success-text)] transition-colors cursor-pointer group text-left w-full appearance-none"
+              className={`bg-[var(--color-bg-elevated)] border rounded-xl p-4 md:p-8 hover:border-[var(--color-success-text)] transition-all cursor-pointer group text-left w-full appearance-none ${
+                selectedMode === 'voice'
+                  ? 'ring-2 ring-[var(--color-success-text)] border-transparent scale-[1.02]'
+                  : 'border-[var(--color-border-default)]'
+              }`}
               onClick={handleStartVoice}
             >
-              <div className="bg-[var(--color-success-bg)] w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Mic className="w-6 h-6 text-[var(--color-success-text)]" aria-hidden="true" />
+              <div className={`w-12 h-12 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform ${
+                selectedMode === 'voice' ? 'bg-[var(--color-success-text)]' : 'bg-[var(--color-success-bg)]'
+              }`}>
+                <Mic className={`w-6 h-6 ${selectedMode === 'voice' ? 'text-white' : 'text-[var(--color-success-text)]'}`} aria-hidden="true" />
               </div>
               <h2 className="text-xl font-semibold text-[var(--color-text-primary)] mb-2">Voice Practice</h2>
               <p className="text-[var(--color-text-secondary)] mb-6 text-sm leading-relaxed">
                 Speak your answers aloud — voice-suitable questions only. Great for interview simulation.
               </p>
-              <span className="block w-full text-center py-2 rounded-md bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-success-text)] group-hover:text-white transition-colors text-sm font-medium">
+              <span className={`block w-full text-center py-2 rounded-md transition-colors text-sm font-medium ${
+                selectedMode === 'voice'
+                  ? 'bg-[var(--color-success-text)] text-white'
+                  : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-success-text)] group-hover:text-white'
+              }`}>
                 Start Voice Session
               </span>
             </button>
         </div>
+
+        {showChannelPicker && (
+          <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-200">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">Select a Channel</h3>
+              <button
+                onClick={() => setShowChannelPicker(false)}
+                className="p-1 rounded-md hover:bg-[var(--color-bg-subtle)] transition-colors text-[var(--color-text-secondary)]"
+                aria-label="Close channel picker"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {channels.map(({ name, count }) => (
+                <button
+                  key={name}
+                  onClick={() => handleChannelSelect(name)}
+                  className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 hover:border-[var(--color-info-text)] hover:bg-[var(--color-bg-subtle)] transition-all cursor-pointer text-left"
+                >
+                  <div className="text-sm font-semibold text-[var(--color-text-primary)] capitalize">{name.replace(/-/g, ' ')}</div>
+                  <div className="text-xs text-[var(--color-text-tertiary)] mt-1">{count} questions</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -610,7 +596,7 @@ export function PracticePage() {
         {showConfetti && <Confetti />}
         <div data-testid="practice-complete" className="flex flex-col h-full items-center justify-center p-6 text-center animate-in fade-in zoom-in duration-500">
           <ScoreRing correct={correctCount} total={queue.length} />
-          <h2 className="text-3xl font-bold text-[var(--color-text-primary)] mt-6 mb-2 tracking-tight">Session Complete</h2>
+          <h1 className="text-3xl font-bold text-[var(--color-text-primary)] mt-6 mb-2 tracking-tight">Session Complete</h1>
           <div data-testid="xp-earned" className="text-lg text-[var(--color-brand)] font-semibold">+{correctCount * 8} XP Earned</div>
           <p className="text-[var(--color-text-secondary)] mb-2 max-w-md">
             You reviewed <span className="font-semibold text-[var(--color-text-primary)]">{queue.length}</span> questions.
@@ -621,11 +607,19 @@ export function PracticePage() {
           </p>
           <div className="flex gap-3">
             <Button
-              onClick={() => { endSession(); startSession('quick', queue); }}
+              onClick={() => startSession('quick', queue)}
               variant="outline"
               className="border-[var(--color-border-strong)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)] px-6 py-3"
             >
               Practice Again
+            </Button>
+            <Button
+              onClick={handleShare}
+              variant="outline"
+              className="border-[var(--color-border-strong)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)] px-6 py-3"
+            >
+              <Share2 className="w-4 h-4 mr-2" />
+              Share Results
             </Button>
             <Button
               onClick={handleEnd}

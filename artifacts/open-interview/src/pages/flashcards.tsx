@@ -1,10 +1,12 @@
 import { useSearch, useLocation } from "wouter";
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChevronLeft, ChevronRight, RotateCcw, AlertCircle, Check, X, Filter } from "lucide-react";
 import { motion } from "framer-motion";
+import { useProgressStore } from "../store/progress.store";
+import { filterByInterestedChannels } from "../hooks/use-channel-filter";
 
 interface Flashcard {
   id: string;
@@ -14,9 +16,9 @@ interface Flashcard {
   tags?: string[];
 }
 
-const BOX_INTERVALS_DAYS = [0, 1, 2, 4, 9, 14];
-const BOX_LABELS = ["", "Box 1 (Daily)", "Box 2 (Every 2 days)", "Box 3 (Every 4 days)", "Box 4 (Every 9 days)", "Box 5 (Every 14 days)"];
-const BOX_COLORS = ["", "#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6"];
+const BOX_INTERVALS_DAYS: Record<number, number> = { 1: 1, 2: 2, 3: 4, 4: 9, 5: 14 }; // box → days interval
+const BOX_LABELS: Record<number, string> = { 1: "Box 1 (Daily)", 2: "Box 2 (Every 2 days)", 3: "Box 3 (Every 4 days)", 4: "Box 4 (Every 9 days)", 5: "Box 5 (Every 14 days)" };
+const BOX_COLORS: Record<number, string> = { 1: "#ef4444", 2: "#f97316", 3: "#eab308", 4: "#22c55e", 5: "#3b82f6" };
 const STORAGE_KEY = "flashcard-leitner-state";
 
 interface CardState {
@@ -31,7 +33,12 @@ interface LeitnerState {
 function loadLeitnerState(): LeitnerState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && typeof parsed.cardStates === 'object') {
+        return parsed;
+      }
+    }
   } catch {}
   return { cardStates: {} };
 }
@@ -43,10 +50,12 @@ function saveLeitnerState(state: LeitnerState) {
 function isDue(cardState: CardState): boolean {
   if (!cardState.lastReviewed) return true;
   const last = new Date(cardState.lastReviewed);
+  last.setHours(0, 0, 0, 0);
   const now = new Date();
+  now.setHours(0, 0, 0, 0);
   const daysSince = (now.getTime() - last.getTime()) / (1000 * 60 * 60 * 24);
-  const interval = BOX_INTERVALS_DAYS[cardState.box];
-  return interval !== undefined && daysSince >= interval;
+  const interval = BOX_INTERVALS_DAYS[cardState.box] ?? 1;
+  return daysSince >= interval;
 }
 
 function getCardKey(card: Flashcard): string {
@@ -69,18 +78,24 @@ export function FlashcardsPage() {
   const [leitnerState, setLeitnerState] = useState<LeitnerState>(loadLeitnerState);
   const [activeBoxFilter, setActiveBoxFilter] = useState<number | null>(null);
   const [showBoxBar, setShowBoxBar] = useState(true);
+  const cancelledRef = useRef(false);
+  const fetchBase = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
 
   const loadFlashcards = useCallback(async (retries = 3) => {
+    if (cancelledRef.current) return;
     setIsLoading(true);
     setError(null);
     let lastError: Error | null = null;
     for (let attempt = 0; attempt < retries; attempt++) {
+      if (cancelledRef.current) return;
       try {
-        const res = await fetch(`${import.meta.env.BASE_URL || ''}/data/flashcards/all.json`);
+        const res = await fetch(`${fetchBase}/data/flashcards/all.json`);
+        if (cancelledRef.current) return;
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}: Failed to load flashcards`);
         }
         const data = await res.json();
+        if (cancelledRef.current) return;
         const validated: Flashcard[] = Array.isArray(data)
           ? data.map((item: Record<string, unknown>) => ({
               id: typeof item.id === "string" ? item.id : `fc_${String(item.front).slice(0, 20).replace(/\s+/g, '_')}`,
@@ -90,22 +105,27 @@ export function FlashcardsPage() {
               tags: Array.isArray(item.tags) ? item.tags.filter((t): t is string => typeof t === "string") : undefined,
             }))
           : [];
+        if (cancelledRef.current) return;
         setFlashcards(validated);
         setIsLoading(false);
         return;
       } catch (err) {
+        if (cancelledRef.current) return;
         lastError = err instanceof Error ? err : new Error('Failed to load flashcards');
         if (attempt < retries - 1) {
           await new Promise(resolve => setTimeout(resolve, 500 * Math.pow(2, attempt)));
         }
       }
     }
+    if (cancelledRef.current) return;
     setError(lastError?.message || 'Failed to load flashcards after multiple retries');
     setIsLoading(false);
   }, []);
 
   useEffect(() => {
+    cancelledRef.current = false;
     loadFlashcards();
+    return () => { cancelledRef.current = true; };
   }, [loadFlashcards]);
 
   useEffect(() => {
@@ -117,7 +137,11 @@ export function FlashcardsPage() {
     return leitnerState.cardStates[key] || { box: 1, lastReviewed: null };
   }, [leitnerState]);
 
-  const allCards = flashcards;
+  const interestedChannels = useProgressStore(s => s.interestedChannels);
+  const allCards = useMemo(
+    () => filterByInterestedChannels(flashcards, interestedChannels),
+    [flashcards, interestedChannels]
+  );
   const cards = useMemo(() =>
     channel === "all"
       ? allCards
@@ -165,7 +189,7 @@ export function FlashcardsPage() {
 
   const advanceCard = () => {
     const newIndex = Math.min(clampedIndex + 1, filteredCards.length - 1);
-    updateSearch({ index: newIndex.toString() });
+    updateSearch({ index: newIndex.toString(), flipped: null });
   };
 
   const handleCorrect = () => {
@@ -206,7 +230,7 @@ export function FlashcardsPage() {
     updateSearch({ flipped: null });
     setTimeout(() => {
       const newIndex = Math.min(clampedIndex + 1, filteredCards.length - 1);
-      updateSearch({ index: newIndex.toString() });
+      updateSearch({ index: newIndex.toString(), flipped: null });
     }, 150);
   };
 
@@ -214,7 +238,7 @@ export function FlashcardsPage() {
     updateSearch({ flipped: null });
     setTimeout(() => {
       const newIndex = Math.max(clampedIndex - 1, 0);
-      updateSearch({ index: newIndex.toString() });
+      updateSearch({ index: newIndex.toString(), flipped: null });
     }, 150);
   };
 

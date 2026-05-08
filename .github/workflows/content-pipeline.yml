@@ -21,6 +21,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: content-pipeline-${{ github.schedule || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   generate:
     runs-on: ubuntu-latest
@@ -71,7 +75,9 @@ jobs:
           for FILE in pipeline/db/dumps/${TYPE}.sql.gz \
                       pipeline/db/dumps/content_tags.sql.gz \
                       pipeline/db/dumps/content_companies.sql.gz; do
-            [ -f "$FILE" ] && gunzip -c "$FILE" | psql $DATABASE_URL && echo "Restored $FILE"
+            if [ -f "$FILE" ]; then
+              gunzip -c "$FILE" | psql $DATABASE_URL && echo "Restored $FILE" || echo "WARNING: Failed to restore $FILE"
+            fi
           done
 
       - name: Run generation
@@ -81,8 +87,8 @@ jobs:
           elif [ "$SCHEDULE" = "0 */4 * * *" ]; then node pipeline/jobs/daily-questions.ts --count 5
           else
             ARGS="--type ${{ inputs.type || 'question' }} --count ${{ inputs.count || '10' }}"
-            ${{ inputs.channel && format('--channel {0}', inputs.channel) || '' }}
-            node pipeline/cli.ts $ARGS
+            CHANNEL_ARG="${{ inputs.channel && format('--channel {0}', inputs.channel) || '' }}"
+            node pipeline/cli.ts $ARGS $CHANNEL_ARG
           fi
 
       - name: Export to JSON
@@ -99,11 +105,17 @@ jobs:
           fi
           mkdir -p pipeline/db/dumps
           pg_dump $DATABASE_URL --table=content --data-only \
-            --where="type='${TYPE}'" | gzip > pipeline/db/dumps/${TYPE}.sql.gz
+            --where="type='${TYPE}'" | gzip > pipeline/db/dumps/${TYPE}.sql.gz.tmp \
+            && mv pipeline/db/dumps/${TYPE}.sql.gz.tmp pipeline/db/dumps/${TYPE}.sql.gz \
+            || echo "WARNING: Failed to dump ${TYPE}"
           pg_dump $DATABASE_URL --table=content_tags --data-only \
-            | gzip > pipeline/db/dumps/content_tags.sql.gz
+            | gzip > pipeline/db/dumps/content_tags.sql.gz.tmp \
+            && mv pipeline/db/dumps/content_tags.sql.gz.tmp pipeline/db/dumps/content_tags.sql.gz \
+            || echo "WARNING: Failed to dump content_tags"
           pg_dump $DATABASE_URL --table=content_companies --data-only \
-            | gzip > pipeline/db/dumps/content_companies.sql.gz
+            | gzip > pipeline/db/dumps/content_companies.sql.gz.tmp \
+            && mv pipeline/db/dumps/content_companies.sql.gz.tmp pipeline/db/dumps/content_companies.sql.gz \
+            || echo "WARNING: Failed to dump content_companies"
 
       - name: Upload quality report
         uses: actions/upload-artifact@v4

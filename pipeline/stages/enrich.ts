@@ -1,5 +1,5 @@
 import { validateMermaidDiagram } from '../utils/mermaid-validator.js'
-import { getDb } from '../db/client.js'
+import { db as dbClient } from '../db/client.js'
 import { fetchWithTimeout } from '../utils/http.js'
 
 export async function enrich(item: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -21,14 +21,13 @@ export async function enrich(item: Record<string, unknown>): Promise<Record<stri
   // 2. Find 5 related question IDs via vector similarity (non-blocking)
   if (enriched.type === 'question' && enriched.id) {
     try {
-      const db = await getDb()
-      const related = await db.query(`
+      const related = await dbClient.pool.query(`
         SELECT id FROM content
         WHERE type = 'question' AND id != $1
         ORDER BY embedding <=> (SELECT embedding FROM content WHERE id = $1)
         LIMIT 5
       `, [enriched.id as string])
-      enriched.relatedIds = related.rows.map(r => r.id)
+      enriched.relatedIds = related.rows.map(r => r.id as string)
     } catch {
       enriched.relatedIds = []
     }

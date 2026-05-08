@@ -5,19 +5,12 @@ import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 export default defineConfig(async () => {
-  const rawPort = process.env.PORT;
-  if (!rawPort) {
-    throw new Error("PORT environment variable is required but was not provided.");
-  }
-  const port = Number(rawPort);
+  const port = Number(process.env.PORT || 3000);
   if (Number.isNaN(port) || port <= 0) {
-    throw new Error(`Invalid PORT value: "${rawPort}"`);
+    throw new Error(`Invalid PORT value: "${process.env.PORT}"`);
   }
 
-  const base = process.env.BASE_URL;
-  if (!base) {
-    throw new Error("BASE_URL environment variable is required but was not provided.");
-  }
+  const base = process.env.BASE_URL || process.env.BASE_PATH || '/';
 
   const plugins = [
     react(),
@@ -54,38 +47,27 @@ export default defineConfig(async () => {
       emptyOutDir: true,
       rollupOptions: {
         output: {
-          manualChunks: {
-            'vendor-zustand': ['zustand'],
-            'vendor-recharts': ['recharts'],
-            'vendor-radix': [
-              '@radix-ui/react-accordion',
-              '@radix-ui/react-alert-dialog',
-              '@radix-ui/react-aspect-ratio',
-              '@radix-ui/react-avatar',
-              '@radix-ui/react-checkbox',
-              '@radix-ui/react-collapsible',
-              '@radix-ui/react-context-menu',
-              '@radix-ui/react-dialog',
-              '@radix-ui/react-dropdown-menu',
-              '@radix-ui/react-hover-card',
-              '@radix-ui/react-label',
-              '@radix-ui/react-menubar',
-              '@radix-ui/react-navigation-menu',
-              '@radix-ui/react-popover',
-              '@radix-ui/react-progress',
-              '@radix-ui/react-radio-group',
-              '@radix-ui/react-scroll-area',
-              '@radix-ui/react-select',
-              '@radix-ui/react-separator',
-              '@radix-ui/react-slider',
-              '@radix-ui/react-slot',
-              '@radix-ui/react-switch',
-              '@radix-ui/react-tabs',
-              '@radix-ui/react-toast',
-              '@radix-ui/react-toggle',
-              '@radix-ui/react-toggle-group',
-              '@radix-ui/react-tooltip',
-            ],
+          manualChunks(id) {
+            // Radix UI primitives - must not include zustand
+            if (id.includes('@radix-ui')) {
+              return 'vendor-radix';
+            }
+            // zustand - must not include radix
+            if (id.includes('zustand')) {
+              return 'vendor-zustand';
+            }
+            // recharts and its internal dependencies
+            if (id.includes('recharts') || id.includes('d3-') || id.includes('internmap') || id.includes('delimiter')) {
+              return 'vendor-recharts';
+            }
+            // framer-motion
+            if (id.includes('framer-motion')) {
+              return 'vendor-framer';
+            }
+            // lucide-react
+            if (id.includes('lucide-react')) {
+              return 'vendor-lucide';
+            }
           },
         },
       },

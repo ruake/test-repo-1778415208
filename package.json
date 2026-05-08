@@ -8,6 +8,7 @@
     "build": "node --experimental-strip-types scripts/build-data.ts && pnpm --filter client build",
     "preview": "pnpm --filter client preview",
     "test": "pnpm --filter client test",
+    "test:pipeline": "vitest run --config pipeline/vitest.config.ts",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit && pnpm --filter client exec tsc --noEmit",
     "lint": "eslint . --max-warnings 0"
@@ -20,7 +21,13 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "typescript": "^5.5.0",
-    "typescript-eslint": "^8.59.2"
+    "typescript-eslint": "^8.59.2",
+    "vitest": "^1.6.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "lodash": ">=4.18.0"
+    }
   },
   "engines": {
     "node": ">=20.0.0",

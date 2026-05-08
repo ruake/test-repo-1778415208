@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { DialogTitle } from "@/components/ui/dialog";
-import { Hash, FileQuestion, Loader2 } from "lucide-react";
+import { Hash, FileQuestion, Loader2, Clock } from "lucide-react";
 import { useUIStore } from "../../store/ui.store";
 
 interface Channel {
@@ -21,7 +21,61 @@ interface Question {
   tags: string[];
 }
 
-const BASE_URL = import.meta.env.BASE_URL || "";
+interface RecentSearch {
+  query: string;
+  timestamp: number;
+}
+
+const BASE_URL = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+const RECENT_SEARCHES_KEY = "open-interview-recent-searches";
+const MAX_RECENT_SEARCHES = 5;
+
+function fuzzyScore(text: string, query: string): number {
+  const textLower = text.toLowerCase();
+  const queryLower = query.toLowerCase();
+
+  if (!queryLower) return 0;
+
+  if (textLower === queryLower) return 100;
+  if (textLower.startsWith(queryLower)) return 80;
+
+  const index = textLower.indexOf(queryLower);
+  if (index !== -1) return 60 - index;
+
+  let score = 0;
+  let textIdx = 0;
+  for (let i = 0; i < queryLower.length; i++) {
+    const char = queryLower[i];
+    if (char === undefined) return -1;
+    const charIdx = textLower.indexOf(char, textIdx);
+    if (charIdx === -1) return -1;
+    score += charIdx === textIdx ? 2 : 1;
+    textIdx = charIdx + 1;
+  }
+  return score;
+}
+
+function isValidRecentSearch(item: unknown): item is RecentSearch {
+  return typeof item === "object" && item !== null && typeof (item as RecentSearch).query === "string" && typeof (item as RecentSearch).timestamp === "number";
+}
+
+function loadRecentSearches(): RecentSearch[] {
+  try {
+    const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidRecentSearch);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSearches(searches: RecentSearch[]) {
+  try {
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(searches));
+  } catch { /* ignore */ }
+}
 
 export function SearchCommand() {
   const [, setLocation] = useLocation();
@@ -31,6 +85,13 @@ export function SearchCommand() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
+
+  useEffect(() => {
+    if (searchOpen) {
+      setRecentSearches(loadRecentSearches());
+    }
+  }, [searchOpen]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -60,13 +121,43 @@ export function SearchCommand() {
     });
   }, [searchOpen]);
 
-  const filteredChannels = channels.filter(c =>
-    c.name.toLowerCase().includes(query.toLowerCase()) ||
-    c.description.toLowerCase().includes(query.toLowerCase())
-  );
-  const filteredQuestions = questions.filter(q =>
-    q.question.toLowerCase().includes(query.toLowerCase())
-  );
+  const addToRecentSearches = useCallback((searchQuery: string) => {
+    if (!searchQuery.trim()) return;
+    setRecentSearches(prev => {
+      const filtered = prev.filter(s => s.query !== searchQuery);
+      const updated = [{ query: searchQuery, timestamp: Date.now() }, ...filtered].slice(0, MAX_RECENT_SEARCHES);
+      saveRecentSearches(updated);
+      return updated;
+    });
+  }, []);
+
+  const filteredChannels = query
+    ? channels
+        .map(c => ({
+          channel: c,
+          score: Math.max(fuzzyScore(c.name, query), fuzzyScore(c.description, query)),
+        }))
+        .filter(({ score }) => score >= 0)
+        .sort((a, b) => b.score - a.score)
+        .map(({ channel }) => channel)
+    : [];
+
+  const filteredQuestions = query
+    ? questions
+        .map(q => ({
+          question: q,
+          score: fuzzyScore(q.question, query),
+        }))
+        .filter(({ score }) => score >= 0)
+        .sort((a, b) => b.score - a.score)
+        .map(({ question }) => question)
+    : [];
+
+  const handleSelect = useCallback((path: string, searchQuery?: string) => {
+    if (searchQuery) addToRecentSearches(searchQuery);
+    setLocation(path);
+    closeSearch();
+  }, [addToRecentSearches, setLocation, closeSearch]);
 
   return (
     <CommandDialog open={searchOpen} onOpenChange={closeSearch}>
@@ -91,6 +182,21 @@ export function SearchCommand() {
           </div>
         )}
 
+        {!loading && !error && query === "" && recentSearches.length > 0 && (
+          <CommandGroup heading="Recent Searches" className="text-[var(--color-text-tertiary)]">
+            {recentSearches.map((item) => (
+              <CommandItem
+                key={item.query}
+                onSelect={() => setQuery(item.query)}
+                className="flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] data-[selected=true]:bg-[var(--color-bg-subtle)] data-[selected=true]:text-[var(--color-text-primary)]"
+              >
+                <Clock className="h-4 w-4 text-[var(--color-text-tertiary)]" aria-hidden="true" />
+                <span>{item.query}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+
         {!loading && !error && (
           <CommandEmpty className="py-6 text-center text-sm text-[var(--color-text-secondary)]">
             No results found.
@@ -98,14 +204,11 @@ export function SearchCommand() {
         )}
 
         {!loading && !error && filteredChannels.length > 0 && (
-          <CommandGroup heading="Channels" className="text-[var(--color-text-tertiary)]">
+          <CommandGroup heading={`Channels (${filteredChannels.length})`} className="text-[var(--color-text-tertiary)]">
             {filteredChannels.slice(0, 5).map(channel => (
               <CommandItem
                 key={channel.id}
-                onSelect={() => {
-                  setLocation(`/channels/${channel.id}`);
-                  closeSearch();
-                }}
+                onSelect={() => handleSelect(`/channels/${channel.id}`, channel.name)}
                 className="flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] data-[selected=true]:bg-[var(--color-bg-subtle)] data-[selected=true]:text-[var(--color-text-primary)]"
               >
                 <Hash className="h-4 w-4 text-[var(--color-text-tertiary)]" aria-hidden="true" />
@@ -116,14 +219,11 @@ export function SearchCommand() {
         )}
 
         {!loading && !error && filteredQuestions.length > 0 && (
-          <CommandGroup heading="Questions" className="text-[var(--color-text-tertiary)]">
+          <CommandGroup heading={`Questions (${filteredQuestions.length})`} className="text-[var(--color-text-tertiary)]">
             {filteredQuestions.slice(0, 5).map(question => (
               <CommandItem
                 key={question.id}
-                onSelect={() => {
-                  setLocation(`/practice/${question.id}`);
-                  closeSearch();
-                }}
+                onSelect={() => handleSelect(`/practice/${question.id}`, question.question)}
                 className="flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] data-[selected=true]:bg-[var(--color-bg-subtle)] data-[selected=true]:text-[var(--color-text-primary)]"
               >
                 <FileQuestion className="h-4 w-4 text-[var(--color-text-tertiary)]" aria-hidden="true" />

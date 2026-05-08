@@ -81,7 +81,6 @@ function callOpencodeOnce(prompt: string, model: string): Promise<string> {
       timeout: 300_000,
     })
     proc.stdout.on('data', (d: Buffer) => { out += d.toString() })
-    proc.stderr.on('data', (d: Buffer) => { out += d.toString() })
     proc.on('close', code => out ? resolve(out) : reject(new Error(`opencode exited ${code}`)))
     proc.on('error', reject)
   })

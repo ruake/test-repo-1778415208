@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout/Layout";
+import { PageErrorBoundary } from "@/components/layout/PageErrorBoundary";
+import { Spinner } from "@/components/ui/spinner";
 import { lazy, Suspense, useEffect, Component, type ReactNode } from "react";
 import { useRenderTiming, startTiming, trackPageLoad } from "@/lib/performance";
 import { trackPageView } from "@/lib/analytics";
@@ -24,28 +26,63 @@ const NotFoundPage      = lazy(() => import("@/pages/not-found"));
 
 function ScrollToTop() {
   const [location] = useLocation();
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // Focus management: move focus to main content for screen readers
+    const main = document.getElementById("main-content") || document.querySelector("main");
+    if (main) {
+      main.setAttribute("tabindex", "-1");
+      main.focus();
+    }
   }, [location]);
+
+  // Handle hash-only changes (wouter's useLocation doesn't fire for hash changes)
+  useEffect(() => {
+    const onHashChange = () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      const main = document.getElementById("main-content") || document.querySelector("main");
+      if (main) {
+        main.setAttribute("tabindex", "-1");
+        main.focus();
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
   return null;
 }
 
-function Spinner() {
+function LoadingSpinner() {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "200px" }}>
-      <div style={{ width: 32, height: 32, border: "3px solid var(--border)", borderTopColor: "var(--brand)", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+    <div className="flex items-center justify-center min-h-[200px]">
+      <Spinner className="size-8 text-[var(--color-brand)]" />
     </div>
   );
 }
 
-interface ErrorBoundaryProps { children: ReactNode }
+interface ErrorBoundaryProps { children: ReactNode; resetKey?: string }
 interface ErrorBoundaryState { hasError: boolean; error: Error | null }
 
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { hasError: false, error: null };
+
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { hasError: true, error };
   }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("App ErrorBoundary caught error:", error, errorInfo);
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   render() {
     if (this.state.hasError) {
       return (
@@ -81,39 +118,48 @@ function Router() {
   return (
     <Layout>
       <ScrollToTop />
-      <Suspense fallback={<Spinner />}>
-        <Switch>
-          <Route path="/" component={HomePage} />
-          <Route path="/practice" component={PracticePage} />
-          <Route path="/practice/:id" component={PracticePage} />
-          <Route path="/channels" component={ChannelsPage} />
-          <Route path="/channels/:id" component={ChannelDetailPage} />
-          <Route path="/learn" component={LearnPage} />
-          <Route path="/learn/paths/:id" component={LearningPathPage} />
-          <Route path="/learn/certs/:id" component={CertificationPage} />
-          <Route path="/flashcards" component={FlashcardsPage} />
-          <Route path="/blog" component={BlogPage} />
-          <Route path="/blog/:slug" component={BlogPostPage} />
-          <Route path="/profile" component={ProfilePage} />
-          <Route path="/history" component={HistoryPage} />
-          <Route path="/bookmarks" component={BookmarksPage} />
-          <Route component={NotFoundPage} />
-        </Switch>
-      </Suspense>
+      <PageErrorBoundary resetKey={location}>
+        <Suspense fallback={<LoadingSpinner />}>
+          <Switch>
+            <Route path="/" component={HomePage} />
+            <Route path="/practice" component={PracticePage} />
+            <Route path="/practice/:id" component={PracticePage} />
+            <Route path="/channels" component={ChannelsPage} />
+            <Route path="/channels/:id" component={ChannelDetailPage} />
+            <Route path="/learn" component={LearnPage} />
+            <Route path="/learn/paths/:id" component={LearningPathPage} />
+            <Route path="/learn/certs/:id" component={CertificationPage} />
+            <Route path="/flashcards" component={FlashcardsPage} />
+            <Route path="/blog" component={BlogPage} />
+            <Route path="/blog/:slug" component={BlogPostPage} />
+            <Route path="/profile" component={ProfilePage} />
+            <Route path="/history" component={HistoryPage} />
+            <Route path="/bookmarks" component={BookmarksPage} />
+            <Route component={NotFoundPage} />
+          </Switch>
+        </Suspense>
+      </PageErrorBoundary>
     </Layout>
   );
 }
 
-function App() {
+function AppWithRouter() {
+  const [location] = useLocation();
   useRenderTiming("App");
+  return (
+    <ErrorBoundary resetKey={location}>
+      <Router />
+    </ErrorBoundary>
+  );
+}
+
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <ErrorBoundary>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-        </ErrorBoundary>
+        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+          <AppWithRouter />
+        </WouterRouter>
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DailyGoalRing } from "../components/domain/DailyGoalRing";
 import { StreakBadge } from "../components/domain/StreakBadge";
-import { Play, Award } from "lucide-react";
+import { Filter, Play, Award } from "lucide-react";
+import { useInterestedChannels } from "../hooks/use-channel-filter";
 
 interface DashboardStats {
   dueReviewCount: number;
@@ -15,35 +16,67 @@ interface DashboardStats {
   totalBlogPosts: number;
 }
 
-const STATIC_STATS: DashboardStats = {
-  dueReviewCount: 0,
-  totalQuestions: 12,
-  totalChannels: 4,
-  totalFlashcards: 48,
-  totalBlogPosts: 3,
-};
-
 export function HomePage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { xp, level, streak, dailyCount, dailyGoal, totalAnswered } = useProgressStore();
+  const { interestedChannels } = useInterestedChannels();
 
   useEffect(() => {
+    let cancelled = false;
     const fetchStats = async () => {
       try {
         setIsLoading(true);
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        setStats(STATIC_STATS);
+        const base = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+
+        const [questionsRes, channelsRes, flashcardsRes, blogRes] = await Promise.all([
+          fetch(`${base}/data/questions/all.json`),
+          fetch(`${base}/data/meta/channels.json`),
+          fetch(`${base}/data/flashcards/all.json`),
+          fetch(`${base}/data/blog-posts.json`),
+        ]);
+
+        if (cancelled) return;
+        const questions = questionsRes.ok ? await questionsRes.json() : [];
+        const channels = channelsRes.ok ? await channelsRes.json() : [];
+        const flashcards = flashcardsRes.ok ? await flashcardsRes.json() : [];
+        const blogPosts = blogRes.ok ? await blogRes.json() : [];
+
+        if (cancelled) return;
+
+        const interested = useProgressStore.getState().interestedChannels;
+
+        const filteredQuestions = interested && interested.length > 0
+          ? (Array.isArray(questions) ? questions.filter((q: { channel: string }) => interested.includes(q.channel)) : [])
+          : (Array.isArray(questions) ? questions : []);
+
+        const filteredChannels = interested && interested.length > 0
+          ? (Array.isArray(channels) ? channels.filter((c: { id: string }) => interested.includes(c.id)) : [])
+          : (Array.isArray(channels) ? channels : []);
+
+        const filteredBlog = interested && interested.length > 0
+          ? (Array.isArray(blogPosts) ? blogPosts.filter((p: { channel?: string }) => p.channel ? interested.includes(p.channel) : true) : [])
+          : (Array.isArray(blogPosts) ? blogPosts : []);
+
+        const dueCards = useProgressStore.getState().getSRSQueue();
+
+        setStats({
+          dueReviewCount: dueCards.length,
+          totalQuestions: filteredQuestions.length,
+          totalChannels: filteredChannels.length,
+          totalFlashcards: Array.isArray(flashcards) ? flashcards.length : 0,
+          totalBlogPosts: filteredBlog.length,
+        });
       } catch {
-        setError("Failed to load dashboard stats");
+        if (!cancelled) setError("Failed to load dashboard stats");
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
     fetchStats();
+    return () => { cancelled = true; };
   }, []);
-
-  const { xp, level, streak, dailyCount, dailyGoal } = useProgressStore();
 
   const xpIntoLevel = xp % 200;
   const xpToNext = 200 - xpIntoLevel;
@@ -52,8 +85,12 @@ export function HomePage() {
     <div data-testid="home-page" className="p-6 md:p-10 max-w-6xl mx-auto w-full">
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
         <div>
-          <h1 data-testid="home-heading" className="text-3xl font-bold text-[var(--color-text-primary)] mb-2 tracking-tight">Welcome back</h1>
-          <p className="text-[var(--color-text-secondary)]">Ready to sharpen your skills?</p>
+          <h1 data-testid="home-heading" className="text-3xl font-bold text-[var(--color-text-primary)] mb-2 tracking-tight">
+            {totalAnswered > 0 ? 'Welcome back' : 'Welcome to Open Interview'}
+          </h1>
+          <p className="text-[var(--color-text-secondary)]">
+            {totalAnswered > 0 ? 'Ready to sharpen your skills?' : 'Start practicing to unlock your potential'}
+          </p>
         </div>
 
         <div className="flex gap-4 items-center">
@@ -119,6 +156,12 @@ export function HomePage() {
 
       <div className="mb-6 flex justify-between items-center">
         <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Library Overview</h2>
+        {interestedChannels && interestedChannels.length > 0 && (
+          <Link href="/profile" className="flex items-center gap-1.5 text-xs text-[var(--color-brand)] hover:text-[var(--color-brand-hover)] transition-colors">
+            <Filter className="w-3 h-3" aria-hidden="true" />
+            {interestedChannels.length} channels
+          </Link>
+        )}
       </div>
 
       {isLoading ? (
@@ -131,22 +174,22 @@ export function HomePage() {
         <div className="text-center py-8 text-[var(--color-text-tertiary)]">No data available</div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
+          <Link href="/practice" className="block bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5 hover:border-[var(--color-brand)] transition-colors">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Total Questions</div>
             <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalQuestions}</div>
-          </div>
-          <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
+          </Link>
+          <Link href="/channels" className="block bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5 hover:border-[var(--color-brand)] transition-colors">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Channels</div>
             <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalChannels}</div>
-          </div>
-          <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
+          </Link>
+          <Link href="/flashcards" className="block bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5 hover:border-[var(--color-brand)] transition-colors">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Flashcards</div>
             <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalFlashcards}</div>
-          </div>
-          <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5">
+          </Link>
+          <Link href="/blog" className="block bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-lg p-5 hover:border-[var(--color-brand)] transition-colors">
             <div className="text-[var(--color-text-tertiary)] text-xs uppercase tracking-wider font-medium mb-1">Blog Posts</div>
             <div className="text-2xl font-mono font-bold text-[var(--color-text-primary)]">{stats.totalBlogPosts}</div>
-          </div>
+          </Link>
         </div>
       )}
     </div>

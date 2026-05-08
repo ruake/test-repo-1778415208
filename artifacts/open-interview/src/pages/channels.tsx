@@ -16,28 +16,53 @@ export function ChannelsPage() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
-  const fetchChannels = () => {
+  useEffect(() => {
+    let cancelled = false;
     setIsLoading(true);
     setError(null);
-    fetch(`${import.meta.env.BASE_URL || ''}/data/meta/channels.json`)
-      .then((r) => {
+    const base = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+
+    Promise.all([
+      fetch(`${base}/data/meta/channels.json`).then((r) => {
         if (!r.ok) throw new Error('Failed to fetch channels');
         return r.json();
-      })
-      .then((data) => {
-        setChannels(Array.isArray(data) ? data : []);
+      }),
+      fetch(`${base}/data/questions/all.json`).then((r) => {
+        if (!r.ok) throw new Error('Failed to fetch questions');
+        return r.json();
+      }),
+    ])
+      .then(([channelsData, questionsData]) => {
+        if (cancelled) return;
+        const channelList = Array.isArray(channelsData) ? channelsData : [];
+
+        const questionCounts: Record<string, number> = {};
+        if (Array.isArray(questionsData)) {
+          for (const q of questionsData) {
+            const channelId: string = q.channel;
+            if (channelId) {
+              questionCounts[channelId] = (questionCounts[channelId] || 0) + 1;
+            }
+          }
+        }
+
+        setChannels(
+          channelList.map((ch: Channel) => ({
+            ...ch,
+            questionCount: questionCounts[ch.id] || 0,
+          }))
+        );
         setIsLoading(false);
       })
       .catch((err) => {
+        if (cancelled) return;
         setError(err);
         setIsLoading(false);
       });
-  };
-
-  useEffect(() => {
-    fetchChannels();
-  }, []);
+    return () => { cancelled = true; };
+  }, [retryCount]);
 
   if (isLoading) {
     return (
@@ -59,7 +84,7 @@ export function ChannelsPage() {
         <div className="text-center py-12">
           <p className="text-[var(--color-text-secondary)] mb-4">Unable to load channel data.</p>
           <button
-            onClick={fetchChannels}
+            onClick={() => setRetryCount(r => r + 1)}
             className="mt-2 px-4 py-2 bg-[var(--color-brand)] text-white rounded-lg hover:opacity-90 transition-opacity"
           >
             Retry

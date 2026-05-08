@@ -144,6 +144,7 @@
   --sidebar-accent: 240 10% 12%;
   --sidebar-accent-border: 240 10% 12%;
   --sidebar-ring: 262 80% 50%;
+  --sidebar-foreground: 240 10% 95%;
 
   /* Missing dark theme variables */
   --primary-border: 262 80% 45%;
@@ -160,41 +161,12 @@
   --sidebar: 240 10% 6%;
   --sidebar-border: 240 10% 12%;
   --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent-foreground: 240 10% 95%;
   --elevate-1: rgba(255,255,255,0.05);
   --elevate-2: rgba(255,255,255,0.1);
 }
 
-.dark {
-  --background: 240 10% 4%;
-  --foreground: 240 10% 95%;
 
-  --card: 240 10% 6%;
-  --card-foreground: 240 10% 95%;
-  --card-border: 240 10% 12%;
-
-  --popover: 240 10% 6%;
-  --popover-foreground: 240 10% 95%;
-  --popover-border: 240 10% 12%;
-
-  --primary: 262 80% 50%;
-  --primary-foreground: 0 0% 100%;
-
-  --secondary: 240 10% 12%;
-  --secondary-foreground: 240 10% 95%;
-
-  --muted: 240 10% 12%;
-  --muted-foreground: 240 10% 70%;
-
-  --accent: 240 10% 12%;
-  --accent-foreground: 240 10% 95%;
-
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
-
-  --border: 240 10% 12%;
-  --input: 240 10% 12%;
-  --ring: 262 80% 50%;
-}
 
 /* ═══════════════════════════════════════════
    LIGHT MODE
@@ -259,6 +231,8 @@
 
   /* Missing light theme variables */
   --primary: 262 80% 50%;
+  --secondary: 240 5% 92%;
+  --destructive: 0 84% 60%;
   --chart-1: 262 80% 50%;
   --chart-2: 0 84% 60%;
   --chart-3: 240 5% 40%;
@@ -266,6 +240,8 @@
   --chart-5: 142 76% 36%;
   --muted-border: 240 5% 88%;
   --accent-border: 240 5% 88%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent-foreground: 240 10% 6%;
   --elevate-1: rgba(0,0,0,0.05);
   --elevate-2: rgba(0,0,0,0.1);
 }
@@ -426,10 +402,10 @@
   }
 
   /* If there's a 1px border, adjust the inset so that it covers that parent's border */
-  .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
-  .border.active-elevate:not(.no-active-interaction-elevate)::after,
-  .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
-  .border.active-elevate-2:not(.no-active-interaction-elevate)::after {
+  .border.hover-elevate:not(.no-default-hover-elevate)::after,
+  .border.active-elevate:not(.no-default-active-elevate)::after,
+  .border.hover-elevate-2:not(.no-default-hover-elevate)::after,
+  .border.active-elevate-2:not(.no-default-active-elevate)::after {
     inset: -1px;
   }
 }

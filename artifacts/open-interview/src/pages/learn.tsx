@@ -5,13 +5,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+interface Milestone {
+  title: string;
+  questionIds: string[];
+}
+
 interface LearningPath {
   id: string;
   title: string;
   description: string;
   difficulty: string;
   estimatedHours: number;
-  channels: string[];
+  milestones: Milestone[];
 }
 
 interface Certification {
@@ -47,10 +52,10 @@ export function LearnPage() {
       throw new Error('All retries failed');
     };
 
-    const base = import.meta.env.BASE_URL || '';
+    const base = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
     Promise.all([
-      fetchWithRetry(`${base}data/learning-paths.json`),
-      fetchWithRetry(`${base}data/certifications.json`)
+      fetchWithRetry(`${base}/data/learning-paths.json`),
+      fetchWithRetry(`${base}/data/certifications.json`)
     ])
       .then(([pathsData, certsData]) => {
         if (!cancelled) {
@@ -121,7 +126,7 @@ export function LearnPage() {
                           <Clock className="h-4 w-4" aria-hidden="true" />
                           {path.estimatedHours}h
                         </div>
-                        <div>{path.channels.length} channels</div>
+                        <div>{path.milestones.length} milestones</div>
                       </div>
                       <ArrowRight className="h-5 w-5 text-[var(--color-text-tertiary)] group-hover:text-[var(--color-brand)] transition-transform group-hover:translate-x-1" aria-hidden="true" />
                     </div>

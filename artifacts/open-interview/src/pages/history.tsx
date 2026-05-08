@@ -4,80 +4,92 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { ClockIcon, Trash2 } from "lucide-react";
 import { DIFFICULTY_COLORS } from "../lib/constants";
-import { clearHistory } from "../lib/indexeddb";
-import { ReviewCard } from "../lib/sm2";
+import { clearHistory, getAnswerHistory } from "../lib/indexeddb";
+import { ValidatedQuestion, validateQuestions } from "../lib/data-validator";
+import { useFetchJson } from "../hooks/use-fetch-json";
 
-interface QuestionMeta {
+interface HistoryItem {
   id: string;
   question: string;
   channel: string;
-  difficulty: string;
-}
-
-const QUESTION_CACHE_KEY = 'open-interview-question-cache';
-
-function getQuestionCache(): Record<string, QuestionMeta> {
-  try {
-    const cached = localStorage.getItem(QUESTION_CACHE_KEY);
-    return cached ? JSON.parse(cached) : {};
-  } catch {
-    return {};
-  }
-}
-
-function setQuestionCache(questions: QuestionMeta[]): void {
-  const cache = getQuestionCache();
-  for (const q of questions) {
-    cache[q.id] = q;
-  }
-  localStorage.setItem(QUESTION_CACHE_KEY, JSON.stringify(cache));
+  difficulty: "easy" | "medium" | "hard" | "expert";
+  lastReview: string;
+  dueDate: string;
+  interval: number;
+  answerCount: number;
 }
 
 export function HistoryPage() {
   const { srsCards, resetProgress } = useProgressStore();
-  const [isLoading, setIsLoading] = useState(true);
+  const fetchBase = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+  const { data: allQuestions, isLoading: loadingQuestions, error: fetchError, retry } = useFetchJson<ValidatedQuestion>({
+    url: `${fetchBase}/data/questions/all.json`,
+    validate: validateQuestions,
+  });
+  const [answerCounts, setAnswerCounts] = useState<Record<string, number>>({});
+  const [isClearing, setIsClearing] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 300);
-    return () => clearTimeout(timer);
+    getAnswerHistory().then(entries => {
+      const counts: Record<string, number> = {};
+      for (const e of entries) {
+        counts[e.questionId] = (counts[e.questionId] || 0) + 1;
+      }
+      setAnswerCounts(counts);
+    });
   }, []);
+
+  const answeredIds = Object.keys(srsCards);
+
+  const history: HistoryItem[] = answeredIds
+    .map(id => {
+      const card = srsCards[id];
+      if (!card) return null;
+      const q = allQuestions?.find(q => q.id === id);
+      if (!q) return null;
+      return {
+        id,
+        question: q.question,
+        channel: q.channel,
+        difficulty: q.difficulty,
+        lastReview: card.lastReview,
+        dueDate: card.dueDate,
+        interval: card.interval,
+        answerCount: answerCounts[id] || 0,
+      };
+    })
+    .filter((item): item is HistoryItem => item !== null)
+    .sort((a, b) => b.lastReview.localeCompare(a.lastReview));
 
   const handleClearHistory = async () => {
     if (!window.confirm("Clear all answer history? This cannot be undone.")) return;
-    await clearHistory();
-    resetProgress();
-    localStorage.removeItem(QUESTION_CACHE_KEY);
+    setIsClearing(true);
+    try {
+      await clearHistory();
+      resetProgress();
+      setAnswerCounts({});
+    } finally {
+      setIsClearing(false);
+    }
   };
 
-  const answeredIds = Object.keys(srsCards);
-  const questionCache = getQuestionCache();
-  const history: (QuestionMeta & ReviewCard)[] = answeredIds
-    .map(id => {
-      const meta = questionCache[id];
-      const card = srsCards[id];
-      if (!meta || !card) return null;
-      return { ...meta, lastReview: card.lastReview, dueDate: card.dueDate, interval: card.interval } as QuestionMeta & ReviewCard;
-    })
-    .filter((item): item is QuestionMeta & ReviewCard => item !== null)
-    .sort((a, b) => b.lastReview.localeCompare(a.lastReview));
-
-  useEffect(() => {
-    if (history.length > 0) {
-      setQuestionCache(history.map(h => ({
-        id: h.id,
-        question: h.question,
-        channel: h.channel,
-        difficulty: h.difficulty,
-      })));
-    }
-  }, []);
-
-  if (isLoading) {
+  if (loadingQuestions) {
     return (
       <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
         <Skeleton className="h-8 w-32 mb-8 bg-[var(--color-bg-elevated)]" />
         <div className="space-y-3">
           {[1, 2, 3].map(i => <Skeleton key={i} className="h-16 w-full rounded-xl bg-[var(--color-bg-elevated)]" />)}
+        </div>
+      </div>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <div className="p-6 md:p-10 max-w-4xl mx-auto w-full">
+        <div className="text-center py-12">
+          <p className="text-red-400 mb-4">Failed to load questions: {fetchError}</p>
+          <button onClick={retry} className="text-sm text-[var(--color-text-secondary)] hover:text-white underline">Retry</button>
         </div>
       </div>
     );
@@ -93,11 +105,12 @@ export function HistoryPage() {
         {history.length > 0 && (
           <button
             onClick={handleClearHistory}
-            className="flex items-center gap-1.5 text-xs text-[var(--color-text-tertiary)] hover:text-red-400 transition-colors px-3 py-1.5 rounded-md hover:bg-[var(--color-bg-subtle)]"
+            disabled={isClearing}
+            className="flex items-center gap-1.5 text-xs text-[var(--color-text-tertiary)] hover:text-red-400 transition-colors px-3 py-1.5 rounded-md hover:bg-[var(--color-bg-subtle)] disabled:opacity-50"
             aria-label="Clear all history"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-            Clear History
+            {isClearing ? 'Clearing...' : 'Clear History'}
           </button>
         )}
       </div>
@@ -110,7 +123,7 @@ export function HistoryPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {history.map(item => item && (
+          {history.map(item => (
             <Link href={`/practice/${item.id}`} key={item.id}>
               <div className="group flex items-start sm:items-center gap-4 bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-4 hover:border-[var(--color-border-strong)] transition-colors cursor-pointer">
                 <div className="flex-1 min-w-0">
@@ -124,6 +137,9 @@ export function HistoryPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                  {item.answerCount > 0 && (
+                    <span className="text-xs text-[var(--color-text-tertiary)] tabular-nums">{item.answerCount}x</span>
+                  )}
                   <span className={`text-xs font-medium px-2.5 py-1 rounded-full capitalize ${DIFFICULTY_COLORS[item.difficulty] ?? "text-[var(--color-text-tertiary)] bg-[var(--color-bg-subtle)]"}`}>
                     {item.difficulty}
                   </span>

@@ -10,12 +10,13 @@ interface BlogPostMeta {
   id: string
   title: string
   slug: string
-  summary: string
+  excerpt: string
   channel: string
   tags: string[]
-  readingTime: number
-  generatedAt: string
+  readingTimeMinutes: number
+  publishedAt: string
   qualityScore?: number
+  body: string
 }
 
 /**
@@ -41,12 +42,13 @@ export async function serveBlogPosts(): Promise<BlogPostMeta[]> {
         id: (post.id as string) ?? file.replace('.json', ''),
         title: (post.title as string) ?? '',
         slug: (post.slug as string) ?? file.replace('.json', ''),
-        summary: (post.summary as string) ?? '',
+        excerpt: (post.excerpt as string) ?? (post.summary as string) ?? '',
         channel: (post.channel as string) ?? '',
         tags: (post.tags as string[]) ?? [],
-        readingTime: (post.readingTime as number) ?? 1,
-        generatedAt: (post.generatedAt as string) ?? new Date().toISOString(),
+        readingTimeMinutes: (post.readingTimeMinutes as number) ?? (post.readingTime as number) ?? 1,
+        publishedAt: (post.publishedAt as string) ?? (post.generatedAt as string) ?? new Date().toISOString(),
         qualityScore: post.qualityScore as number | undefined,
+        body: (post.body as string) ?? '',
       })
     } catch {
       console.warn(`Skipping invalid blog post file: ${file}`)
@@ -57,7 +59,7 @@ export async function serveBlogPosts(): Promise<BlogPostMeta[]> {
   posts.sort((a, b) => {
     const scoreDiff = (b.qualityScore ?? 0) - (a.qualityScore ?? 0)
     if (scoreDiff !== 0) return scoreDiff
-    return new Date(b.generatedAt).getTime() - new Date(a.generatedAt).getTime()
+    return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
   })
 
   writeJSON(BLOG_POSTS_PATH, posts)

@@ -1,8 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, ArrowRight, AlertCircle } from "lucide-react";
 import { CHANNEL_COLORS } from "../lib/constants";
+import { useProgressStore } from "../store/progress.store";
+import { filterByInterestedChannels } from "../hooks/use-channel-filter";
 
 interface BlogPost {
   slug: string;
@@ -14,19 +16,32 @@ interface BlogPost {
   tags?: string[];
 }
 
+function channelLabel(channel: string): string {
+  return channel.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
 export function BlogPage() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [channelFilter, setChannelFilter] = useState("");
+  const interestedChannels = useProgressStore(s => s.interestedChannels);
+
+  const filteredPostsByInterest = useMemo(
+    () => filterByInterestedChannels(posts, interestedChannels),
+    [posts, interestedChannels]
+  );
+
+  const channels = [...new Set(filteredPostsByInterest.map(p => p.channel))].sort();
 
   const fetchPosts = useCallback(async (retries = 3) => {
     setIsLoading(true);
     setError(null);
     for (let attempt = 0; attempt < retries; attempt++) {
       try {
-        const response = await fetch(`${import.meta.env.BASE_URL || ''}/data/blog-posts.json`);
+        const fetchBase = (import.meta.env.BASE_URL || '').replace(/\/$/, '');
+        const response = await fetch(`${fetchBase}/data/blog-posts.json`);
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}: Failed to load blog posts`);
         }
@@ -52,14 +67,14 @@ export function BlogPage() {
     fetchPosts();
   }, [fetchPosts]);
 
-  const filteredPosts = posts.filter(post => {
+  const filteredPosts = useMemo(() => filteredPostsByInterest.filter(post => {
     const matchesSearch = !searchQuery ||
       post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       post.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
       post.tags?.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesChannel = !channelFilter || post.channel === channelFilter;
     return matchesSearch && matchesChannel;
-  });
+  }), [filteredPostsByInterest, searchQuery, channelFilter]);
 
   if (isLoading) {
     return (
@@ -106,18 +121,17 @@ export function BlogPage() {
            onChange={e => setSearchQuery(e.target.value)}
            className="flex-1 px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)]"
          />
-         <select
-           data-testid="blog-filter"
-           value={channelFilter}
-           onChange={e => setChannelFilter(e.target.value)}
-           className="px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)]"
-         >
-           <option value="">All Channels</option>
-           <option value="system-design">System Design</option>
-           <option value="backend">Backend</option>
-           <option value="frontend">Frontend</option>
-           <option value="kubernetes">Kubernetes</option>
-         </select>
+          <select
+            data-testid="blog-filter"
+            value={channelFilter}
+            onChange={e => setChannelFilter(e.target.value)}
+            className="px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)]"
+          >
+            <option value="">All Channels</option>
+            {channels.map(ch => (
+              <option key={ch} value={ch}>{channelLabel(ch)}</option>
+            ))}
+           </select>
        </div>
 
        {filteredPosts.length === 0 ? (
@@ -133,9 +147,9 @@ export function BlogPage() {
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-3">
-                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${CHANNEL_COLORS[post.channel] ?? "bg-[var(--color-bg-subtle)] text-[var(--color-text-tertiary)]"}`}>
-                        {post.channel}
-                      </span>
+                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${CHANNEL_COLORS[post.channel] ?? "bg-[var(--color-bg-subtle)] text-[var(--color-text-tertiary)]"}`}>
+                         {channelLabel(post.channel)}
+                       </span>
                       <span className="flex items-center gap-1 text-xs text-[var(--color-text-tertiary)]">
                         <Clock className="w-3 h-3" aria-hidden="true" /> {post.readingTimeMinutes} min read
                       </span>

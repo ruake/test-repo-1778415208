@@ -1,9 +1,10 @@
-import { ReactNode } from "react";
+import { ReactNode, lazy } from "react";
 import { Sidebar } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 import { SearchCommand } from "./SearchCommand";
-import { XPToast } from "../domain/XPToast";
 import { useGlobalKeyboardShortcuts } from "../../hooks/use-keyboard-shortcuts";
+
+const XPToast = lazy(() => import("../domain/XPToast").then(m => ({ default: m.XPToast })));
 
 interface LayoutProps {
   children: ReactNode;

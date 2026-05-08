@@ -66,7 +66,7 @@ export async function runPipeline(opts: PipelineOpts) {
       const score = scoreContent(parsed.data as Record<string, unknown>, opts.type)
       if (score < THRESHOLDS[opts.type]) { stats.failed++; return }
 
-      const enriched = await enrich({ ...parsed.data as Record<string, unknown>, qualityScore: score })
+      const enriched = await enrich({ ...parsed.data as Record<string, unknown>, qualityScore: score, sourcePromptHash: hash })
 
       if (!opts.dryRun) {
         await storeContent(enriched, hash)

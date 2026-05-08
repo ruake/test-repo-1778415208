@@ -100,7 +100,7 @@ export function VoiceRecorder({ onRecordingComplete, isActive = false, className
       };
 
       if (audioContext.state === "suspended") {
-        audioContext.resume().then(updateLevel);
+        audioContext.resume().then(updateLevel).catch(() => audioContext.close());
       } else {
         updateLevel();
       }
@@ -230,11 +230,29 @@ export function VoiceRecorder({ onRecordingComplete, isActive = false, className
       };
 
       mediaRecorder.onerror = () => {
+        if (animationFrameRef.current) {
+          cancelAnimationFrame(animationFrameRef.current);
+          animationFrameRef.current = null;
+        }
+        if (audioContextRef.current && audioContextRef.current.state !== "closed") {
+          audioContextRef.current.close();
+          audioContextRef.current = null;
+        }
+        analyserRef.current = null;
+        if (timerIntervalRef.current) {
+          clearInterval(timerIntervalRef.current);
+          timerIntervalRef.current = null;
+        }
+        if (speechRecognitionRef.current) {
+          speechRecognitionRef.current.stop();
+          speechRecognitionRef.current = null;
+        }
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
         if (isMountedRef.current) {
           setError("Recording error occurred. Please try again.");
           setRecorderState("error");
         }
-        stream.getTracks().forEach((track) => track.stop());
       };
 
       mediaRecorder.start(100);

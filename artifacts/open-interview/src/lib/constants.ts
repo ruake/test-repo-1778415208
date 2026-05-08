@@ -19,6 +19,7 @@ export const CHANNEL_COLORS: Record<string, string> = {
   "backend": "bg-[var(--color-info-bg)] text-[var(--color-info-text)]",
   "frontend": "bg-[var(--color-success-bg)] text-[var(--color-success-text)]",
   "kubernetes": "bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]",
+  "interview-tips": "bg-[var(--color-brand-subtle)] text-[var(--color-brand)]",
 };
 
 export const NAV_ITEMS = [
@@ -34,7 +35,7 @@ export const MOBILE_NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/practice", label: "Practice", icon: Play },
   { href: "/channels", label: "Channels", icon: Layers },
-  { href: "/learn", label: "Learn", icon: BookOpen },
+  { href: "/flashcards", label: "Cards", icon: Library },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
