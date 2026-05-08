@@ -1,1 +1,50 @@
-[]
+[
+  {
+    "id": "designing-rate-limiters-at-scale",
+    "title": "Designing Rate Limiters at Scale",
+    "slug": "designing-rate-limiters-at-scale",
+    "excerpt": "Explore the most common rate limiting algorithms — token bucket, leaky bucket, fixed window, and sliding window — and learn when to use each.",
+    "channel": "system-design",
+    "tags": ["system-design", "rate-limiting", "scalability", "redis"],
+    "readingTimeMinutes": 8,
+    "publishedAt": "Feb 20, 2025",
+    "qualityScore": 95,
+    "body": "# Designing Rate Limiters at Scale\n\nRate limiting protects your services from abuse and ensures fair resource usage. Choosing the right algorithm matters.\n\n## Token Bucket\n\nTokens accumulate at a fixed rate up to a maximum capacity. Each request consumes one token.\n\n- **Pros**: allows bursting up to bucket capacity\n- **Cons**: requires per-user state\n\n## Leaky Bucket\n\nRequests enter a queue and are processed at a fixed rate, smoothing out bursts.\n\n- **Pros**: consistent output rate\n- **Cons**: can drop requests under heavy load\n\n## Fixed Window Counter\n\nCount requests in fixed time windows (e.g., 100 req/min).\n\n- **Pros**: simple to implement\n- **Cons**: boundary spikes — 200 requests can slip through at window edges\n\n## Sliding Window Log\n\nTrack timestamps of each request and count those within the rolling window.\n\n- **Pros**: accurate\n- **Cons**: high memory usage for high-traffic services\n\n## Distributed Rate Limiting\n\nUse Redis with atomic Lua scripts or the `INCR` + `EXPIRE` pattern to share state across instances.\n\n```lua\nlocal current = redis.call('INCR', KEYS[1])\nif current == 1 then\n  redis.call('EXPIRE', KEYS[1], ARGV[1])\nend\nreturn current\n```\n\n## Recommendation\n\nFor most APIs, a sliding window counter backed by Redis strikes the best balance of accuracy and performance."
+  },
+  {
+    "id": "kubernetes-pod-scheduling-deep-dive",
+    "title": "Kubernetes Pod Scheduling Deep Dive",
+    "slug": "kubernetes-pod-scheduling-deep-dive",
+    "excerpt": "Understand how the Kubernetes scheduler assigns pods to nodes, including affinity rules, taints, tolerations, and priority classes.",
+    "channel": "kubernetes",
+    "tags": ["kubernetes", "scheduling", "devops", "containers"],
+    "readingTimeMinutes": 7,
+    "publishedAt": "Mar 10, 2025",
+    "qualityScore": 92,
+    "body": "# Kubernetes Pod Scheduling Deep Dive\n\nThe Kubernetes scheduler is responsible for assigning pods to nodes. Understanding how it works is essential for building reliable, performant clusters.\n\n## How the Scheduler Works\n\nThe scheduler follows a two-phase process:\n\n1. **Filtering** — eliminates nodes that don't satisfy the pod's requirements\n2. **Scoring** — ranks remaining nodes and picks the best one\n\n## Node Affinity\n\nNode affinity lets you constrain which nodes a pod can be scheduled on based on node labels.\n\n```yaml\naffinity:\n  nodeAffinity:\n    requiredDuringSchedulingIgnoredDuringExecution:\n      nodeSelectorTerms:\n      - matchExpressions:\n        - key: topology.kubernetes.io/zone\n          operator: In\n          values:\n          - us-east-1a\n```\n\n## Taints and Tolerations\n\nTaints repel pods from nodes unless the pod has a matching toleration.\n\n```bash\nkubectl taint nodes node1 key=value:NoSchedule\n```\n\n## Priority Classes\n\nPriority classes determine which pods get scheduled first when resources are scarce.\n\n```yaml\napiVersion: scheduling.k8s.io/v1\nkind: PriorityClass\nmetadata:\n  name: high-priority\nvalue: 1000000\n```\n\n## Key Takeaways\n\n- Use node affinity for soft and hard placement constraints\n- Taints protect dedicated nodes from general workloads\n- Priority classes ensure critical pods are scheduled first"
+  },
+  {
+    "id": "aws-iam-least-privilege-patterns",
+    "title": "AWS IAM Least Privilege Patterns",
+    "slug": "aws-iam-least-privilege-patterns",
+    "excerpt": "Learn practical patterns for implementing least-privilege IAM policies in AWS, including permission boundaries, SCPs, and role chaining.",
+    "channel": "aws",
+    "tags": ["aws", "iam", "security", "cloud"],
+    "readingTimeMinutes": 6,
+    "publishedAt": "Jan 28, 2025",
+    "qualityScore": 90,
+    "body": "# AWS IAM Least Privilege Patterns\n\nOver-permissioned IAM roles are one of the most common security risks in AWS environments. Here's how to fix that.\n\n## Start with AWS Managed Policies, Then Restrict\n\nBegin with a managed policy and use IAM Access Analyzer to identify unused permissions over 90 days.\n\n## Permission Boundaries\n\nPermission boundaries cap the maximum permissions a role can have, even if its policy grants more.\n\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": [\"s3:GetObject\", \"s3:PutObject\"],\n    \"Resource\": \"arn:aws:s3:::my-bucket/*\"\n  }]\n}\n```\n\n## Service Control Policies (SCPs)\n\nSCPs apply at the AWS Organizations level and restrict what member accounts can do, regardless of their IAM policies.\n\n## Role Chaining\n\nUse role chaining to grant cross-account access with minimal permissions. Each hop can further restrict what the caller can do.\n\n## IAM Access Analyzer\n\nEnable IAM Access Analyzer to detect:\n- External access to your resources\n- Unused access (roles, users, permissions)\n- Policy validation findings\n\n## Key Principle\n\nGrant only the permissions needed for the task at hand. Review and prune regularly."
+  },
+  {
+    "id": "react-performance-patterns-2025",
+    "title": "React Performance Patterns in 2025",
+    "slug": "react-performance-patterns-2025",
+    "excerpt": "A practical guide to the most impactful React performance optimizations: memoization, code splitting, concurrent features, and avoiding common pitfalls.",
+    "channel": "frontend",
+    "tags": ["react", "performance", "javascript", "frontend"],
+    "readingTimeMinutes": 9,
+    "publishedAt": "Apr 05, 2025",
+    "qualityScore": 88,
+    "body": "# React Performance Patterns in 2025\n\nReact apps can get slow fast. Here are the patterns that actually move the needle.\n\n## 1. Memoization — Use Sparingly\n\n`useMemo` and `useCallback` have overhead. Only apply them when:\n- The computation is genuinely expensive\n- The reference identity matters for a child component\n\n```tsx\nconst sorted = useMemo(() => items.sort(compareFn), [items])\n```\n\n## 2. Code Splitting with React.lazy\n\nSplit large routes and heavy components to reduce initial bundle size.\n\n```tsx\nconst Dashboard = lazy(() => import('./Dashboard'))\n```\n\n## 3. Virtualize Long Lists\n\nDon't render 10,000 rows. Use `@tanstack/react-virtual` to render only visible items.\n\n## 4. Avoid Anonymous Functions in JSX\n\nAnonymous functions create new references on every render, breaking `React.memo`.\n\n```tsx\n// Bad\n<Button onClick={() => handleClick(id)} />\n\n// Better\nconst handleItemClick = useCallback(() => handleClick(id), [id])\n<Button onClick={handleItemClick} />\n```\n\n## 5. Use Transitions for Non-Urgent Updates\n\n```tsx\nstartTransition(() => {\n  setSearchQuery(value)\n})\n```\n\nThis keeps the UI responsive while expensive re-renders happen in the background.\n\n## Summary\n\nProfile first with React DevTools, then optimize. Premature optimization wastes time."
+  }
+]

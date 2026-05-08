@@ -39,11 +39,6 @@ export async function isAlreadyRun(promptHash: string): Promise<boolean> {
   return manifest.some(m => m.promptHash === promptHash)
 }
 
-export async function isAlreadyRun(promptHash: string): Promise<boolean> {
-  const manifest = readJSON(MANIFEST_PATH) as Array<{ promptHash: string }>
-  return manifest.some(m => m.promptHash === promptHash)
-}
-
 export async function storeContent(item: Record<string, unknown>, promptHash: string): Promise<void> {
   const type = item.type as string
   const channel = item.channel as string | undefined

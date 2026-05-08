@@ -66,6 +66,26 @@ export function isDuplicate(item: Record<string, unknown>, type: string): boolea
   return false
 }
 
+/**
+ * Returns uniqueness score 0-100 (100 = completely unique, 0 = exact duplicate).
+ * Uses minimum cosine distance to any same-type corpus entry.
+ * Read-only: does not add the item to the corpus.
+ */
+export function uniquenessScore(item: Record<string, unknown>, type: string): number {
+  const text = extractText(item, type)
+  const vec  = embed(text)
+
+  let minDist = 1  // max possible cosine distance (corpus empty → fully unique)
+  for (const entry of corpus) {
+    if (entry.type !== type) continue
+    const dist = cosineDistance(vec, entry.vec)
+    if (dist < minDist) minDist = dist
+  }
+
+  // Map distance [0, 1] → score [0, 100]; distance 0 = duplicate (score 0), distance 1 = unique (score 100)
+  return Math.round(Math.min(minDist, 1) * 100)
+}
+
 export function buildCorpus(items: Array<Record<string, unknown>>, type: string): void {
   for (const item of items) {
     const text = extractText(item, type)

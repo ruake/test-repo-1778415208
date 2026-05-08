@@ -1,5 +1,7 @@
 // 4-dimension quality score: structure 30% + depth 25% + accuracy 25% + uniqueness 20%
 
+import { uniquenessScore } from './duplicate.js'
+
 const REQUIRED_FIELDS: Record<string, string[]> = {
   question:         ['question', 'answer', 'tldr', 'eli5', 'channel', 'difficulty', 'tags'],
   flashcard:        ['front', 'back', 'channel', 'difficulty'],
@@ -49,7 +51,7 @@ export function scoreContent(item: Record<string, unknown>, type: string): numbe
   const structure  = checkStructure(item, type)
   const depth      = checkDepth(item, type)
   const accuracy   = checkAccuracy(item, type)
-  const uniqueness = 80 // default; overridden after duplicate check
+  const uniqueness = uniquenessScore(item, type)
 
   return Math.round(structure * 0.30 + depth * 0.25 + accuracy * 0.25 + uniqueness * 0.20)
 }

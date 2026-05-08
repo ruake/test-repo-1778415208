@@ -5,6 +5,7 @@ import { THRESHOLDS } from './quality/thresholds.js'
 import { isDuplicate } from './quality/duplicate.js'
 import { storeContent, isAlreadyRun } from './stages/store.js'
 import { enrich } from './stages/enrich.js'
+import { db } from './db/client.js'
 import { createHash } from 'crypto'
 
 class Semaphore {
@@ -28,6 +29,7 @@ export async function runPipeline(opts: PipelineOpts) {
   const sem = new Semaphore(3)
   const stats = { generated: 0, stored: 0, failed: 0, skipped: 0 }
 
+  try {
   await Promise.all(Array.from({ length: opts.count }, async () => {
     await sem.acquire()
     try {
@@ -82,6 +84,10 @@ export async function runPipeline(opts: PipelineOpts) {
       sem.release()
     }
   }))
+
+  } finally {
+    await db.pool.end()
+  }
 
   return stats
 }
