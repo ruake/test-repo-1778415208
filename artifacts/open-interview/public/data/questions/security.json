@@ -1,0 +1,38 @@
+[
+  {
+    "type": "question",
+    "question": "Your team needs to build a secure session management system for a hybrid SSR and SPA web app that requires instant cross-device logout, session revocation, and protection against session hijacking. What single design choice would best prevent race conditions during concurrent session updates without adding significant latency?",
+    "answer": "Use a distributed, versioned session store with optimistic locking and atomic compare-and-swap operations for all session updates. Each session record includes a version counter; updates only succeed if the submitted version matches the current store value. This prevents overwrites from concurrent requests, avoids full write locks that add latency, and integrates with revocation by invalidating all versions for a user on logout.",
+    "tldr": "Use versioned session stores with atomic compare-and-swap to prevent race conditions during concurrent updates.",
+    "eli5": "Imagine you and a friend both try to update the same shared notebook page at the same time. If you both just write over it, one person's changes get erased. Instead, you add a version number to the page, and only allow updates if the writer's version matches the current one, then bump the number. That way no changes get lost.",
+    "channel": "security",
+    "difficulty": "hard",
+    "tags": [
+      "session-management",
+      "distributed-systems",
+      "race-conditions",
+      "web-security",
+      "atomic-operations"
+    ],
+    "companies": [
+      "Google",
+      "Meta",
+      "Amazon",
+      "Microsoft"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "compare-and-swap",
+      "optimistic locking",
+      "versioned session store",
+      "race conditions",
+      "atomic operations",
+      "session revocation",
+      "cross-device logout"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "861364296779d0ccdceb60468590a6c9e57965863c3131abdcdc0ce8b3c57392"
+  }
+]

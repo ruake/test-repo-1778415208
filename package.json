@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter client dev",
+    "generate": "pipeline/node_modules/.bin/tsx pipeline/generate.ts",
+    "generate:build": "pipeline/node_modules/.bin/tsx pipeline/generate.ts && node --experimental-strip-types scripts/build-data.ts",
     "build": "node --experimental-strip-types scripts/build-data.ts && pnpm --filter client build",
     "preview": "pnpm --filter client preview",
     "test": "pnpm --filter client test",

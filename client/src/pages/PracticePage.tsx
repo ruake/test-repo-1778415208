@@ -12,8 +12,6 @@ export function PracticePage() {
   const search = useSearch()
   const params = new URLSearchParams(search)
   const urlChannel = params.get('channel')
-  const _urlCert = params.get('cert')
-
   const [mode, setMode] = useState<Mode | null>(null)
   const [channel, setChannel] = useState<string | null>(urlChannel)
   const [done, setDone] = useState(false)

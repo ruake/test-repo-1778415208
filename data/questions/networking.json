@@ -1,1 +1,79 @@
-[]
+[
+  {
+    "type": "question",
+    "question": "A system is experiencing intermittent packet loss on a high-latency, high-bandwidth link used for bulk data transfers, but TCP throughput stays well below the link's capacity even after loss events end. What is the most likely root cause, and how would you verify and fix it?",
+    "answer": "The most likely root cause is using a TCP congestion control algorithm like Reno that is not optimized for high-bandwidth, high-latency long fat networks. These algorithms sharply reduce the congestion window on loss and recover slowly, failing to utilize the link's bandwidth-delay product. Verify by measuring cwnd during transfers against the link's BDP. Fix by switching to BBR or CUBIC.",
+    "tldr": "Diagnose TCP congestion control mismatch for high-latency, high-bandwidth links and apply optimized algorithms.",
+    "eli5": "Imagine a highway that is really long and wide, but the traffic cops are used to small local roads. When there is a small accident, they close too many lanes and reopen them very slowly, so the highway never fills up. You need traffic cops trained for big highways.",
+    "channel": "networking",
+    "difficulty": "hard",
+    "tags": [
+      "TCP",
+      "congestion control",
+      "long fat networks",
+      "bandwidth-delay product",
+      "network performance",
+      "CUBIC",
+      "BBR"
+    ],
+    "companies": [
+      "Google",
+      "Meta",
+      "Amazon",
+      "Microsoft"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "congestion control",
+      "bandwidth-delay product",
+      "long fat networks",
+      "CUBIC",
+      "BBR",
+      "cwnd",
+      "Reno",
+      "throughput"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "f20c3febb6f0da9a0c2e9dc36fa5225627e6a8e768ac05e79ee946ae237a85e0"
+  },
+  {
+    "type": "question",
+    "question": "A system is experiencing intermittent connection drops for long-lived TCP sessions traversing a stateful firewall with per-flow NAT, even though underlying network links are stable. What is the most likely root cause, and how would you verify and resolve it?",
+    "answer": "The most likely root cause is the stateful firewall’s per-flow NAT/state timeout being shorter than the TCP keepalive interval on endpoints. Idle sessions have their state purged from the firewall, so when traffic resumes, packets are dropped as no matching state exists. Verify by comparing firewall state timeout values to endpoint TCP keepalive settings. Fix by increasing firewall state timeout to exceed keepalive intervals, or setting endpoints to send keepalives more frequently.",
+    "tldr": "Adjust firewall state timeouts or endpoint TCP keepalive intervals to prevent idle session state purging.",
+    "eli5": "Imagine a security guard who forgets about people who haven’t moved for 10 minutes, even if they’re still in the building. When someone tries to leave after 15 minutes, the guard doesn’t recognize them and turns them away. We fix this by making the guard remember people longer, or having people wave every 5 minutes to stay on the guard’s list.",
+    "channel": "networking",
+    "difficulty": "medium",
+    "tags": [
+      "tcp",
+      "stateful-firewall",
+      "nat",
+      "network-troubleshooting",
+      "tcp-keepalive",
+      "session-timeout",
+      "firewall-configuration"
+    ],
+    "companies": [
+      "Google",
+      "Amazon",
+      "Meta",
+      "Microsoft"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "stateful firewall",
+      "NAT timeout",
+      "TCP keepalive",
+      "state purging",
+      "session drops",
+      "keepalive interval",
+      "firewall state table"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "f20c3febb6f0da9a0c2e9dc36fa5225627e6a8e768ac05e79ee946ae237a85e0"
+  }
+]

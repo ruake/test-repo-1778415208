@@ -1,0 +1,333 @@
+{
+  "createdAt": "2026-05-08T11:20:27.461Z",
+  "totalRequested": 36,
+  "totalCompleted": 16,
+  "totalFailed": 20,
+  "items": [
+    {
+      "id": "flashcard-system-design-0",
+      "type": "flashcard",
+      "channel": "system-design",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:08.110Z"
+    },
+    {
+      "id": "flashcard-system-design-1",
+      "type": "flashcard",
+      "channel": "system-design",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:08.203Z"
+    },
+    {
+      "id": "flashcard-algorithms-0",
+      "type": "flashcard",
+      "channel": "algorithms",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:07.884Z"
+    },
+    {
+      "id": "flashcard-algorithms-1",
+      "type": "flashcard",
+      "channel": "algorithms",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:07.887Z"
+    },
+    {
+      "id": "flashcard-frontend-0",
+      "type": "flashcard",
+      "channel": "frontend",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:15.210Z"
+    },
+    {
+      "id": "flashcard-frontend-1",
+      "type": "flashcard",
+      "channel": "frontend",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-backend-0",
+      "type": "flashcard",
+      "channel": "backend",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-backend-1",
+      "type": "flashcard",
+      "channel": "backend",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:07.206Z"
+    },
+    {
+      "id": "flashcard-database-0",
+      "type": "flashcard",
+      "channel": "database",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:29.296Z"
+    },
+    {
+      "id": "flashcard-database-1",
+      "type": "flashcard",
+      "channel": "database",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:14.413Z"
+    },
+    {
+      "id": "flashcard-devops-0",
+      "type": "flashcard",
+      "channel": "devops",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:15.921Z"
+    },
+    {
+      "id": "flashcard-devops-1",
+      "type": "flashcard",
+      "channel": "devops",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-kubernetes-0",
+      "type": "flashcard",
+      "channel": "kubernetes",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:19.139Z"
+    },
+    {
+      "id": "flashcard-kubernetes-1",
+      "type": "flashcard",
+      "channel": "kubernetes",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:07.881Z"
+    },
+    {
+      "id": "flashcard-aws-0",
+      "type": "flashcard",
+      "channel": "aws",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:08.578Z"
+    },
+    {
+      "id": "flashcard-aws-1",
+      "type": "flashcard",
+      "channel": "aws",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:08.455Z"
+    },
+    {
+      "id": "flashcard-terraform-0",
+      "type": "flashcard",
+      "channel": "terraform",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:16.006Z"
+    },
+    {
+      "id": "flashcard-terraform-1",
+      "type": "flashcard",
+      "channel": "terraform",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:14.747Z"
+    },
+    {
+      "id": "flashcard-security-0",
+      "type": "flashcard",
+      "channel": "security",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "completedAt": "2026-05-08T11:26:14.285Z"
+    },
+    {
+      "id": "flashcard-security-1",
+      "type": "flashcard",
+      "channel": "security",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-sre-0",
+      "type": "flashcard",
+      "channel": "sre",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-sre-1",
+      "type": "flashcard",
+      "channel": "sre",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-ml-ai-0",
+      "type": "flashcard",
+      "channel": "ml-ai",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-ml-ai-1",
+      "type": "flashcard",
+      "channel": "ml-ai",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-networking-0",
+      "type": "flashcard",
+      "channel": "networking",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-networking-1",
+      "type": "flashcard",
+      "channel": "networking",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-linux-0",
+      "type": "flashcard",
+      "channel": "linux",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-linux-1",
+      "type": "flashcard",
+      "channel": "linux",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-docker-0",
+      "type": "flashcard",
+      "channel": "docker",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-docker-1",
+      "type": "flashcard",
+      "channel": "docker",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-python-0",
+      "type": "flashcard",
+      "channel": "python",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-python-1",
+      "type": "flashcard",
+      "channel": "python",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-data-engineering-0",
+      "type": "flashcard",
+      "channel": "data-engineering",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-data-engineering-1",
+      "type": "flashcard",
+      "channel": "data-engineering",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-behavioral-0",
+      "type": "flashcard",
+      "channel": "behavioral",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    },
+    {
+      "id": "flashcard-behavioral-1",
+      "type": "flashcard",
+      "channel": "behavioral",
+      "status": "failed",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:20:27.462Z",
+      "error": "Generation failed"
+    }
+  ],
+  "completedAt": "2026-05-08T11:26:29.297Z"
+}

@@ -2,145 +2,96 @@
   {
     "id": "algorithms",
     "name": "Algorithms",
-    "description": "Data structures, sorting, searching, complexity analysis, and algorithmic problem solving.",
-    "icon": "algorithm",
-    "color": "#6366f1",
-    "questionCount": 0
+    "questionCount": 2
   },
   {
     "id": "aws",
-    "name": "AWS",
-    "description": "Amazon Web Services including EC2, S3, Lambda, RDS, and cloud architecture patterns.",
-    "icon": "cloud",
-    "color": "#f59e0b",
-    "questionCount": 0
+    "name": "Aws",
+    "questionCount": 2
   },
   {
     "id": "backend",
     "name": "Backend",
-    "description": "Server-side development, API design, authentication, and backend frameworks.",
-    "icon": "server",
-    "color": "#10b981",
-    "questionCount": 0
+    "questionCount": 1
   },
   {
     "id": "behavioral",
     "name": "Behavioral",
-    "description": "Soft skills, STAR method, conflict resolution, and leadership interview questions.",
-    "icon": "people",
-    "color": "#ec4899",
-    "questionCount": 0
-  },
-  {
-    "id": "database",
-    "name": "Database",
-    "description": "SQL, NoSQL, indexing, transactions, normalization, and query optimization.",
-    "icon": "database",
-    "color": "#3b82f6",
-    "questionCount": 0
-  },
-  {
-    "id": "devops",
-    "name": "DevOps",
-    "description": "CI/CD pipelines, infrastructure automation, monitoring, and deployment strategies.",
-    "icon": "tools",
-    "color": "#8b5cf6",
-    "questionCount": 0
-  },
-  {
-    "id": "docker",
-    "name": "Docker",
-    "description": "Containerization, Dockerfiles, Docker Compose, image optimization, and container networking.",
-    "icon": "container",
-    "color": "#0ea5e9",
-    "questionCount": 0
-  },
-  {
-    "id": "frontend",
-    "name": "Frontend",
-    "description": "HTML, CSS, JavaScript, React, performance optimization, and responsive design.",
-    "icon": "browser",
-    "color": "#14b8a6",
-    "questionCount": 0
-  },
-  {
-    "id": "kubernetes",
-    "name": "Kubernetes",
-    "description": "Pods, services, deployments, Helm charts, and cluster management.",
-    "icon": "cluster",
-    "color": "#6366f1",
-    "questionCount": 0
-  },
-  {
-    "id": "linux",
-    "name": "Linux",
-    "description": "Shell scripting, file permissions, process management, and system administration.",
-    "icon": "terminal",
-    "color": "#f97316",
-    "questionCount": 0
-  },
-  {
-    "id": "ml-ai",
-    "name": "ML & AI",
-    "description": "Machine learning algorithms, neural networks, NLP, model evaluation, and AI concepts.",
-    "icon": "brain",
-    "color": "#a855f7",
-    "questionCount": 0
-  },
-  {
-    "id": "networking",
-    "name": "Networking",
-    "description": "TCP/IP, DNS, HTTP/HTTPS, load balancing, and network protocols.",
-    "icon": "network",
-    "color": "#06b6d4",
-    "questionCount": 0
-  },
-  {
-    "id": "python",
-    "name": "Python",
-    "description": "Core Python, decorators, generators, async/await, and popular frameworks.",
-    "icon": "code",
-    "color": "#eab308",
-    "questionCount": 0
-  },
-  {
-    "id": "security",
-    "name": "Security",
-    "description": "OWASP top 10, encryption, authentication, authorization, and secure coding practices.",
-    "icon": "shield",
-    "color": "#ef4444",
-    "questionCount": 0
-  },
-  {
-    "id": "sre",
-    "name": "SRE",
-    "description": "Site reliability engineering, SLIs/SLOs/SLAs, incident response, and error budgets.",
-    "icon": "pulse",
-    "color": "#22c55e",
-    "questionCount": 0
-  },
-  {
-    "id": "system-design",
-    "name": "System Design",
-    "description": "Scalability, distributed systems, caching, load balancing, and architectural patterns.",
-    "icon": "design",
-    "color": "#8b5cf6",
-    "questionCount": 0
-  },
-  {
-    "id": "terraform",
-    "name": "Terraform",
-    "description": "Infrastructure as code, providers, modules, state management, and HCL syntax.",
-    "icon": "terraform",
-    "color": "#7c3aed",
-    "questionCount": 0
+    "questionCount": 2
   },
   {
     "id": "data-engineering",
     "name": "Data Engineering",
-    "description": "ETL pipelines, data warehouses, Apache Spark, Kafka, and data modeling.",
-    "icon": "pipeline",
-    "color": "#0891b2",
-    "questionCount": 0
+    "questionCount": 1
+  },
+  {
+    "id": "database",
+    "name": "Database",
+    "questionCount": 1
+  },
+  {
+    "id": "devops",
+    "name": "Devops",
+    "questionCount": 2
+  },
+  {
+    "id": "docker",
+    "name": "Docker",
+    "questionCount": 2
+  },
+  {
+    "id": "due",
+    "name": "Due",
+    "questionCount": 5
+  },
+  {
+    "id": "frontend",
+    "name": "Frontend",
+    "questionCount": 2
+  },
+  {
+    "id": "kubernetes",
+    "name": "Kubernetes",
+    "questionCount": 2
+  },
+  {
+    "id": "linux",
+    "name": "Linux",
+    "questionCount": 2
+  },
+  {
+    "id": "ml-ai",
+    "name": "Ml Ai",
+    "questionCount": 2
+  },
+  {
+    "id": "networking",
+    "name": "Networking",
+    "questionCount": 2
+  },
+  {
+    "id": "python",
+    "name": "Python",
+    "questionCount": 2
+  },
+  {
+    "id": "security",
+    "name": "Security",
+    "questionCount": 1
+  },
+  {
+    "id": "sre",
+    "name": "Sre",
+    "questionCount": 2
+  },
+  {
+    "id": "system-design",
+    "name": "System Design",
+    "questionCount": 2
+  },
+  {
+    "id": "terraform",
+    "name": "Terraform",
+    "questionCount": 2
   }
 ]

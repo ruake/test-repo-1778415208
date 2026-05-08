@@ -2,7 +2,7 @@
 // Resumable worker queue for distributed content generation
 // Persists state to disk and can be resumed after interruption
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'fs'
 import { join } from 'path'
 
 export interface WorkItem {
@@ -174,7 +174,7 @@ export class WorkerQueue {
   static listQueues(): string[] {
     ensureQueueDir()
     if (!existsSync(QUEUE_DIR)) return []
-    return require('fs').readdirSync(QUEUE_DIR)
+    return readdirSync(QUEUE_DIR)
       .filter((f: string) => f.endsWith('.json'))
       .map((f: string) => f.replace('.json', ''))
   }

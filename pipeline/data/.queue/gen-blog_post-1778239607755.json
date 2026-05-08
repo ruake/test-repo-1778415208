@@ -1,0 +1,47 @@
+{
+  "createdAt": "2026-05-08T11:26:47.755Z",
+  "totalRequested": 4,
+  "totalCompleted": 4,
+  "totalFailed": 0,
+  "items": [
+    {
+      "id": "blog_post-system-design-0",
+      "type": "blog_post",
+      "channel": "system-design",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:26:47.755Z",
+      "completedAt": "2026-05-08T11:32:44.464Z"
+    },
+    {
+      "id": "blog_post-kubernetes-0",
+      "type": "blog_post",
+      "channel": "kubernetes",
+      "status": "done",
+      "attemptCount": 2,
+      "createdAt": "2026-05-08T11:26:47.755Z",
+      "error": "Generation failed",
+      "completedAt": "2026-05-08T11:40:13.623Z"
+    },
+    {
+      "id": "blog_post-aws-0",
+      "type": "blog_post",
+      "channel": "aws",
+      "status": "done",
+      "attemptCount": 3,
+      "createdAt": "2026-05-08T11:26:47.755Z",
+      "error": "Generation failed",
+      "completedAt": "2026-05-08T11:46:59.409Z"
+    },
+    {
+      "id": "blog_post-ml-ai-0",
+      "type": "blog_post",
+      "channel": "ml-ai",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T11:26:47.755Z",
+      "completedAt": "2026-05-08T11:33:47.504Z"
+    }
+  ],
+  "completedAt": "2026-05-08T11:46:59.409Z"
+}

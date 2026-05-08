@@ -1,50 +1,215 @@
 [
   {
     "id": "designing-rate-limiters-at-scale",
-    "title": "Designing Rate Limiters at Scale",
     "slug": "designing-rate-limiters-at-scale",
+    "title": "Designing Rate Limiters at Scale",
     "excerpt": "Explore the most common rate limiting algorithms — token bucket, leaky bucket, fixed window, and sliding window — and learn when to use each.",
     "channel": "system-design",
-    "tags": ["system-design", "rate-limiting", "scalability", "redis"],
+    "tags": [
+      "system-design",
+      "rate-limiting",
+      "scalability",
+      "redis"
+    ],
     "readingTimeMinutes": 8,
     "publishedAt": "Feb 20, 2025",
-    "qualityScore": 95,
-    "body": "# Designing Rate Limiters at Scale\n\nRate limiting protects your services from abuse and ensures fair resource usage. Choosing the right algorithm matters.\n\n## Token Bucket\n\nTokens accumulate at a fixed rate up to a maximum capacity. Each request consumes one token.\n\n- **Pros**: allows bursting up to bucket capacity\n- **Cons**: requires per-user state\n\n## Leaky Bucket\n\nRequests enter a queue and are processed at a fixed rate, smoothing out bursts.\n\n- **Pros**: consistent output rate\n- **Cons**: can drop requests under heavy load\n\n## Fixed Window Counter\n\nCount requests in fixed time windows (e.g., 100 req/min).\n\n- **Pros**: simple to implement\n- **Cons**: boundary spikes — 200 requests can slip through at window edges\n\n## Sliding Window Log\n\nTrack timestamps of each request and count those within the rolling window.\n\n- **Pros**: accurate\n- **Cons**: high memory usage for high-traffic services\n\n## Distributed Rate Limiting\n\nUse Redis with atomic Lua scripts or the `INCR` + `EXPIRE` pattern to share state across instances.\n\n```lua\nlocal current = redis.call('INCR', KEYS[1])\nif current == 1 then\n  redis.call('EXPIRE', KEYS[1], ARGV[1])\nend\nreturn current\n```\n\n## Recommendation\n\nFor most APIs, a sliding window counter backed by Redis strikes the best balance of accuracy and performance."
+    "qualityScore": 95
   },
   {
     "id": "kubernetes-pod-scheduling-deep-dive",
-    "title": "Kubernetes Pod Scheduling Deep Dive",
     "slug": "kubernetes-pod-scheduling-deep-dive",
+    "title": "Kubernetes Pod Scheduling Deep Dive",
     "excerpt": "Understand how the Kubernetes scheduler assigns pods to nodes, including affinity rules, taints, tolerations, and priority classes.",
     "channel": "kubernetes",
-    "tags": ["kubernetes", "scheduling", "devops", "containers"],
+    "tags": [
+      "kubernetes",
+      "scheduling",
+      "devops",
+      "containers"
+    ],
     "readingTimeMinutes": 7,
     "publishedAt": "Mar 10, 2025",
-    "qualityScore": 92,
-    "body": "# Kubernetes Pod Scheduling Deep Dive\n\nThe Kubernetes scheduler is responsible for assigning pods to nodes. Understanding how it works is essential for building reliable, performant clusters.\n\n## How the Scheduler Works\n\nThe scheduler follows a two-phase process:\n\n1. **Filtering** — eliminates nodes that don't satisfy the pod's requirements\n2. **Scoring** — ranks remaining nodes and picks the best one\n\n## Node Affinity\n\nNode affinity lets you constrain which nodes a pod can be scheduled on based on node labels.\n\n```yaml\naffinity:\n  nodeAffinity:\n    requiredDuringSchedulingIgnoredDuringExecution:\n      nodeSelectorTerms:\n      - matchExpressions:\n        - key: topology.kubernetes.io/zone\n          operator: In\n          values:\n          - us-east-1a\n```\n\n## Taints and Tolerations\n\nTaints repel pods from nodes unless the pod has a matching toleration.\n\n```bash\nkubectl taint nodes node1 key=value:NoSchedule\n```\n\n## Priority Classes\n\nPriority classes determine which pods get scheduled first when resources are scarce.\n\n```yaml\napiVersion: scheduling.k8s.io/v1\nkind: PriorityClass\nmetadata:\n  name: high-priority\nvalue: 1000000\n```\n\n## Key Takeaways\n\n- Use node affinity for soft and hard placement constraints\n- Taints protect dedicated nodes from general workloads\n- Priority classes ensure critical pods are scheduled first"
+    "qualityScore": 92
   },
   {
     "id": "aws-iam-least-privilege-patterns",
-    "title": "AWS IAM Least Privilege Patterns",
     "slug": "aws-iam-least-privilege-patterns",
+    "title": "AWS IAM Least Privilege Patterns",
     "excerpt": "Learn practical patterns for implementing least-privilege IAM policies in AWS, including permission boundaries, SCPs, and role chaining.",
     "channel": "aws",
-    "tags": ["aws", "iam", "security", "cloud"],
+    "tags": [
+      "aws",
+      "iam",
+      "security",
+      "cloud"
+    ],
     "readingTimeMinutes": 6,
     "publishedAt": "Jan 28, 2025",
-    "qualityScore": 90,
-    "body": "# AWS IAM Least Privilege Patterns\n\nOver-permissioned IAM roles are one of the most common security risks in AWS environments. Here's how to fix that.\n\n## Start with AWS Managed Policies, Then Restrict\n\nBegin with a managed policy and use IAM Access Analyzer to identify unused permissions over 90 days.\n\n## Permission Boundaries\n\nPermission boundaries cap the maximum permissions a role can have, even if its policy grants more.\n\n```json\n{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": [\"s3:GetObject\", \"s3:PutObject\"],\n    \"Resource\": \"arn:aws:s3:::my-bucket/*\"\n  }]\n}\n```\n\n## Service Control Policies (SCPs)\n\nSCPs apply at the AWS Organizations level and restrict what member accounts can do, regardless of their IAM policies.\n\n## Role Chaining\n\nUse role chaining to grant cross-account access with minimal permissions. Each hop can further restrict what the caller can do.\n\n## IAM Access Analyzer\n\nEnable IAM Access Analyzer to detect:\n- External access to your resources\n- Unused access (roles, users, permissions)\n- Policy validation findings\n\n## Key Principle\n\nGrant only the permissions needed for the task at hand. Review and prune regularly."
+    "qualityScore": 90
   },
   {
     "id": "react-performance-patterns-2025",
-    "title": "React Performance Patterns in 2025",
     "slug": "react-performance-patterns-2025",
+    "title": "React Performance Patterns in 2025",
     "excerpt": "A practical guide to the most impactful React performance optimizations: memoization, code splitting, concurrent features, and avoiding common pitfalls.",
     "channel": "frontend",
-    "tags": ["react", "performance", "javascript", "frontend"],
+    "tags": [
+      "react",
+      "performance",
+      "javascript",
+      "frontend"
+    ],
     "readingTimeMinutes": 9,
     "publishedAt": "Apr 05, 2025",
-    "qualityScore": 88,
-    "body": "# React Performance Patterns in 2025\n\nReact apps can get slow fast. Here are the patterns that actually move the needle.\n\n## 1. Memoization — Use Sparingly\n\n`useMemo` and `useCallback` have overhead. Only apply them when:\n- The computation is genuinely expensive\n- The reference identity matters for a child component\n\n```tsx\nconst sorted = useMemo(() => items.sort(compareFn), [items])\n```\n\n## 2. Code Splitting with React.lazy\n\nSplit large routes and heavy components to reduce initial bundle size.\n\n```tsx\nconst Dashboard = lazy(() => import('./Dashboard'))\n```\n\n## 3. Virtualize Long Lists\n\nDon't render 10,000 rows. Use `@tanstack/react-virtual` to render only visible items.\n\n## 4. Avoid Anonymous Functions in JSX\n\nAnonymous functions create new references on every render, breaking `React.memo`.\n\n```tsx\n// Bad\n<Button onClick={() => handleClick(id)} />\n\n// Better\nconst handleItemClick = useCallback(() => handleClick(id), [id])\n<Button onClick={handleItemClick} />\n```\n\n## 5. Use Transitions for Non-Urgent Updates\n\n```tsx\nstartTransition(() => {\n  setSearchQuery(value)\n})\n```\n\nThis keeps the UI responsive while expensive re-renders happen in the background.\n\n## Summary\n\nProfile first with React DevTools, then optimize. Premature optimization wastes time."
+    "qualityScore": 88
+  },
+  {
+    "type": "blog_post",
+    "title": "Disaggregated Prefill-Decode Architecture for LLM Serving: Implementation and Performance Tradeoffs",
+    "slug": "disaggregated-prefill-decode-llm-serving-implementation-tradeoffs",
+    "summary": "Learn how splitting LLM inference into separate prefill and decode stages improves throughput and latency, with real-world deployment lessons from Meta's Llama 3 stack, Mermaid architecture diagrams, and benchmark data.",
+    "channel": "ml-ai",
+    "tags": [
+      "llm-serving",
+      "inference-optimization",
+      "prefill-decode",
+      "disaggregated-architecture",
+      "llama-3",
+      "vllm"
+    ],
+    "readingTime": 5,
+    "sources": [
+      {
+        "url": "https://arxiv.org/abs/2308.16369",
+        "title": "Disaggregated Inference for Large Language Models"
+      },
+      {
+        "url": "https://www.anyscale.com/blog/disaggregating-prefill-and-decode-for-faster-llm-inference",
+        "title": "Disaggregating Prefill and Decode for Faster LLM Inference"
+      },
+      {
+        "url": "https://engineering.fb.com/2024/04/18/ml-ai/serving-llama-3-at-scale-lessons-from-metas-inference-stack/",
+        "title": "Serving Llama 3 at Scale: Lessons from Meta's Inference Stack",
+        "reachable": false
+      },
+      {
+        "url": "https://docs.vllm.ai/en/stable/design/prefill_decode_disaggregation.html",
+        "title": "vLLM Prefill-Decode Disaggregation Design Docs"
+      }
+    ],
+    "qualityScore": 78,
+    "sourcePromptHash": "58c02a18e89f880ddc8790ec59779371b8ea69d8298e9d716f54ad29d16260fa"
+  },
+  {
+    "type": "blog_post",
+    "title": "Idempotent Cross-Region Order Processing with AWS Step Functions and SQS FIFO: A DoorDash Case Study",
+    "slug": "idempotent-cross-region-order-processing-aws-step-functions-sqs-fifo-doordash-case-study",
+    "summary": "Learn how DoorDash eliminated duplicate order charges and reduced cross-region failover time to <30s using AWS Step Functions, SQS FIFO queues, and EventBridge for resilient order processing pipelines.",
+    "channel": "aws",
+    "tags": [
+      "aws-step-functions",
+      "sqs-fifo",
+      "disaster-recovery",
+      "order-processing",
+      "idempotency",
+      "distributed-systems"
+    ],
+    "readingTime": 6,
+    "sources": [
+      {
+        "url": "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html",
+        "title": "AWS Step Functions Developer Guide"
+      },
+      {
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues.html",
+        "title": "Amazon SQS FIFO Queues Developer Guide"
+      },
+      {
+        "url": "https://doordash.engineering/2023/08/08/how-doordash-handles-peak-order-volumes/",
+        "title": "How DoorDash Handles Peak Order Volumes",
+        "reachable": false
+      },
+      {
+        "url": "https://aws.amazon.com/blogs/compute/building-distributed-applications-with-aws-step-functions/",
+        "title": "Building Distributed Applications with AWS Step Functions",
+        "reachable": false
+      }
+    ],
+    "qualityScore": 78,
+    "sourcePromptHash": "fa496d0475f8b68136030f970f973e7dd80635d05e913bf0ebed58fe14cb838e"
+  },
+  {
+    "type": "blog_post",
+    "title": "Kubernetes Pod Disruption Budgets: A Practical Guide to Zero-Downtime Node Upgrades",
+    "slug": "kubernetes-pod-disruption-budgets-zero-downtime-node-upgrades",
+    "summary": "Learn how to use Kubernetes Pod Disruption Budgets (PDBs) to prevent unplanned downtime during node maintenance, cluster upgrades, and voluntary disruptions, with real-world examples from Zalando and configuration best practices.",
+    "channel": "kubernetes",
+    "tags": [
+      "kubernetes",
+      "pod-disruption-budgets",
+      "node-maintenance",
+      "high-availability",
+      "sre",
+      "cluster-upgrades"
+    ],
+    "readingTime": 5,
+    "sources": [
+      {
+        "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/",
+        "title": "Kubernetes: Pod Disruptions"
+      },
+      {
+        "url": "https://kubernetes.io/docs/tasks/run-application/configure-pdb/",
+        "title": "Configure Pod Disruption Budgets"
+      },
+      {
+        "url": "https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md#how-does-cluster-autoscaler-respect-pod-disruption-budgets-pdbs",
+        "title": "Cluster Autoscaler FAQ: PDB Respect"
+      },
+      {
+        "url": "https://engineering.zalando.com/post/197084390130/kubernetes-at-zalando-2018-edition",
+        "title": "Kubernetes at Zalando: 2018 Edition"
+      }
+    ],
+    "qualityScore": 78,
+    "sourcePromptHash": "c20008b822e259556b47cadbd1329d6dc03cd49579f0a7317c0cfbe5e7ac24be"
+  },
+  {
+    "type": "blog_post",
+    "title": "Scaling Real-Time User Presence at Discord: Ephemeral State, CRDTs, and Last-Writer-Wins",
+    "slug": "scaling-real-time-presence-discord-crdts-lww",
+    "summary": "Learn how Discord scales real-time user presence for 150M+ MAU using ephemeral in-memory stores, CRDTs with Last-Writer-Wins semantics, and gossip replication to avoid consistency bottlenecks.",
+    "channel": "system-design",
+    "tags": [
+      "system-design",
+      "real-time-systems",
+      "crdt",
+      "discord",
+      "distributed-systems",
+      "presence-tracking"
+    ],
+    "readingTime": 6,
+    "sources": [
+      {
+        "url": "https://discord.com/blog/how-discord-handles-150-million-users",
+        "title": "How Discord Handles 150 Million Users"
+      },
+      {
+        "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/lww.html",
+        "title": "Last-Writer-Wins Register Pattern",
+        "reachable": false
+      },
+      {
+        "url": "https://arxiv.org/abs/1904.01698",
+        "title": "A Survey of Conflict-Free Replicated Data Types (CRDTs)"
+      },
+      {
+        "url": "https://www.cs.cornell.edu/home/rvr/papers/Gossip.pdf",
+        "title": "Gossip Protocols for Large-Scale Distributed Systems",
+        "reachable": false
+      }
+    ],
+    "qualityScore": 78,
+    "sourcePromptHash": "723504cd25875345015b410508bd43853d4dfafb29e9a64484f44e2c7fd8b262"
   }
 ]

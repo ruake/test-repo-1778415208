@@ -1,0 +1,75 @@
+[
+  {
+    "type": "question",
+    "question": "Your team needs to design a storage solution for 10PB of media assets requiring immediate retrieval for the first 30 days, infrequent access for the next 90 days, then 7 years in Glacier Deep Archive, plus immutable audit logs of all access. Which AWS services and configurations would you use?",
+    "answer": "Use S3 buckets with lifecycle policies to transition objects from S3 Standard to S3 Standard-IA after 30 days, then to Glacier Deep Archive after 120 days total. Enable S3 Object Lock for compliance retention, turn on S3 Server Access Logging to a dedicated S3 bucket, replicate logs to CloudWatch Logs for centralized audit trails. Apply least privilege IAM policies to restrict access, enable S3 Versioning to prevent accidental deletions.",
+    "tldr": "Configure S3 lifecycle policies, Object Lock, access logging, and IAM controls for compliant tiered storage.",
+    "eli5": "Imagine you have a giant toy box. For the first month, you keep toys on the top shelf for quick access. Next three months, move them to a less used middle shelf. After that, store them in a locked basement for 7 years. You keep a notebook listing everyone who touched each toy, and lock the toys so no one can throw them away by mistake.",
+    "channel": "aws",
+    "difficulty": "medium",
+    "tags": [
+      "s3",
+      "s3-lifecycle-policies",
+      "s3-object-lock",
+      "cloudwatch-logs",
+      "iam",
+      "storage-tiering"
+    ],
+    "companies": [
+      "Amazon",
+      "Netflix",
+      "Disney",
+      "AWS"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "S3 lifecycle policies",
+      "S3 Object Lock",
+      "S3 Server Access Logging",
+      "Glacier Deep Archive",
+      "least privilege IAM",
+      "S3 Versioning"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
+  },
+  {
+    "type": "question",
+    "question": "You are designing a real-time log processing system for a SaaS application that generates 20,000 log entries per second. Logs must be available for live querying for 14 days, then moved to low-cost storage for 60 days for audit compliance, then permanently deleted. Which AWS services would you use and how would you manage storage transitions?",
+    "answer": "Use Amazon Kinesis Data Firehose to ingest and deliver logs to an S3 bucket configured with S3 Intelligent-Tiering for the first 14 days. Set an S3 Lifecycle Policy to transition objects to S3 Glacier Flexible Retrieval after 14 days, then expire them 60 days later. Use Amazon Athena for live querying of recent logs, and enable S3 Object Lock if audit immutability is required.",
+    "tldr": "Use Kinesis Firehose for ingestion, S3 lifecycle policies for tier transitions, and Glacier for cold storage compliance.",
+    "eli5": "Think of your logs like lunch leftovers: you keep them in the fridge for two weeks to eat anytime, then move them to the deep freezer for two months just in case you need to check them, then throw them away. AWS has tools that do this automatically for digital files so you don't have to remember.",
+    "channel": "aws",
+    "difficulty": "medium",
+    "tags": [
+      "kinesis-data-firehose",
+      "s3-lifecycle-policies",
+      "amazon-s3",
+      "amazon-glacier",
+      "aws-athena",
+      "log-processing"
+    ],
+    "companies": [
+      "Amazon",
+      "Netflix",
+      "Uber",
+      "Airbnb"
+    ],
+    "diagram": "graph LR A[Kinesis Data Firehose] --> B[S3 Standard/Intelligent-Tiering] B -->|14 days| C[S3 Glacier Flexible Retrieval] C -->|60 days| D[Object Expiration]",
+    "voiceKeywords": [
+      "Kinesis Data Firehose",
+      "S3 Lifecycle Policy",
+      "S3 Glacier Flexible Retrieval",
+      "Amazon Athena",
+      "tier transition",
+      "log ingestion",
+      "audit compliance"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
+  }
+]

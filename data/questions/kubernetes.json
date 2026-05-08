@@ -1,1 +1,77 @@
-[]
+[
+  {
+    "type": "question",
+    "question": "Your team needs to drain and upgrade all worker nodes in a production Kubernetes cluster running critical workloads. Pod Disruption Budgets are configured, but during testing, you notice that 'kubectl drain' hangs indefinitely on some nodes. What's happening under the hood, and how would you resolve this?",
+    "answer": "When kubectl drain runs, it uses the Eviction API which respects Pod Disruption Budgets. If evicting a pod would bring available replicas below the PDB threshold, the eviction is denied and drain hangs. This commonly happens with single-replica deployments or when all replicas sit on the same node. To resolve, either temporarily remove the PDB, force drain with appropriate flags, or scale up replicas before draining.",
+    "tldr": "Understand how Pod Disruption Budgets block evictions during node drain and use workarounds like scaling replicas or temporarily removing PDBs.",
+    "eli5": "Think of Pod Disruption Budgets like a rule that says 'we need at least 3 cashiers at the grocery store.' When the manager tries to send a cashier home (drain the node), the system checks: 'will we still have 3 cashiers?' If the answer is no, the cashier stays. The drain hangs because the system is waiting for permission that won't come.",
+    "channel": "kubernetes",
+    "difficulty": "hard",
+    "tags": [
+      "kubernetes",
+      "pod-disruption-budget",
+      "node-drain",
+      "eviction-api",
+      "scheduling",
+      "high-availability"
+    ],
+    "companies": [
+      "Google",
+      "Meta",
+      "Netflix",
+      "Uber",
+      "Airbnb"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "Pod Disruption Budget",
+      "eviction API",
+      "kubectl drain",
+      "minAvailable",
+      "node drain",
+      "eviction denied",
+      "scale up",
+      "force drain"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "0a2436086c386c8d2fed35a22185053de54d56ae1b8f4a133870eba00606bee0"
+  },
+  {
+    "type": "question",
+    "question": "Your team needs to deploy a stateful workload requiring low-latency local NVMe storage, but your cluster has nodes with mixed storage types (NVMe and HDD). How do you guarantee the workload only lands on NVMe nodes and preserves data across pod restarts?",
+    "answer": "First, label NVMe nodes with a custom label like storage-type=nvme. Create a StorageClass for local NVMe volumes with volumeBindingMode: WaitForFirstConsumer to delay binding until pod scheduling. Add node affinity rules to the workload's pod spec matching the storage-type=nvme label. Use a PVC backed by the NVMe StorageClass, and set persistentVolumeReclaimPolicy to Retain to preserve data across restarts.",
+    "tldr": "Label NVMe nodes, use node affinity to restrict scheduling, and configure NVMe-backed persistent storage with delayed binding.",
+    "eli5": "Imagine you have delivery trucks, some with refrigerated compartments (NVMe) and some without (HDD). You need to send ice cream (your workload) only with refrigerated trucks, and keep the ice cream in the truck when the driver takes a break (pod restart). You put stickers on refrigerated trucks, tell dispatchers to only assign ice cream to them, and use locked containers that stay with the truck.",
+    "channel": "kubernetes",
+    "difficulty": "hard",
+    "tags": [
+      "kubernetes",
+      "statefulset",
+      "node-affinity",
+      "local-storage",
+      "storage-class",
+      "pod-scheduling"
+    ],
+    "companies": [
+      "Google",
+      "Meta",
+      "Amazon"
+    ],
+    "diagram": "graph TD\n    A[Label NVMe nodes with storage-type=nvme] --> B[Create StorageClass with volumeBindingMode: WaitForFirstConsumer]\n    B --> C[Add nodeAffinity to pod spec targeting storage-type=nvme]\n    C --> D[Create PVC backed by NVMe StorageClass]\n    D --> E[Deploy workload, data persists across restarts]",
+    "voiceKeywords": [
+      "node affinity",
+      "storage class",
+      "WaitForFirstConsumer",
+      "persistent volume claim",
+      "local storage",
+      "node labeling",
+      "volume binding mode"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "0a2436086c386c8d2fed35a22185053de54d56ae1b8f4a133870eba00606bee0"
+  }
+]

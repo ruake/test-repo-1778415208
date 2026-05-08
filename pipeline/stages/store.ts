@@ -1,8 +1,8 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, unlinkSync } from 'fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, unlinkSync, copyFileSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 
-const DATA_DIR = 'data'
+const DATA_DIR = process.env.DATA_DIR ?? join(process.cwd(), 'data')
 const MANIFEST_PATH = join(DATA_DIR, 'pipeline-manifest.json')
 
 function readJSON(path: string): unknown[] {
@@ -23,7 +23,19 @@ function atomicWriteJSON(path: string, data: unknown) {
   const tmpPath = join(tmpdir(), `opencode-${Date.now()}-${Math.random().toString(36).slice(2)}.json`)
   pendingTmpFiles.push(tmpPath)
   writeFileSync(tmpPath, JSON.stringify(data, null, 2))
-  renameSync(tmpPath, path)
+  
+  try {
+    renameSync(tmpPath, path)  // Fast path: same filesystem
+  } catch (err: any) {
+    if (err.code === 'EXDEV') {
+      // Cross-device link: copy then delete
+      copyFileSync(tmpPath, path)
+      unlinkSync(tmpPath)
+    } else {
+      throw err
+    }
+  }
+  
   pendingTmpFiles = pendingTmpFiles.filter(p => p !== tmpPath)
 }
 

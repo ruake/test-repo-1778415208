@@ -1,0 +1,38 @@
+[
+  {
+    "type": "question",
+    "question": "Your team needs to build an inventory reservation system for a flash sale handling 100k requests per second, ensuring no overselling while keeping p99 latency under 50ms. Which database concurrency control approach would you use and why?",
+    "answer": "Use SELECT FOR UPDATE with SKIP LOCKED on inventory rows plus short transaction timeouts. This acquires exclusive row locks only for available stock, skips already locked rows to cut contention, and atomically deducts inventory. Optimistic locking fails here: high contention causes retry storms, and app-level checks can't ensure consistency under 100k RPS load.",
+    "tldr": "Apply row-level pessimistic locking with SKIP LOCKED to avoid contention during high-traffic inventory updates.",
+    "eli5": "Imagine a store with 10 widgets. 1000 people rush to buy them at once. Instead of letting everyone grab at the same time and ending up with 15 people holding the last widget, the store clerk locks the shelf when one person is checking out, skips anyone who tries to grab while it's locked, and only unlocks it when the sale is done. That way only 10 people get widgets total.",
+    "channel": "database",
+    "difficulty": "hard",
+    "tags": [
+      "concurrency control",
+      "relational databases",
+      "inventory management",
+      "transaction isolation",
+      "row-level locking",
+      "flash sales"
+    ],
+    "companies": [
+      "Amazon",
+      "Alibaba",
+      "Shopify"
+    ],
+    "diagram": "sequenceDiagram\n    participant Client\n    participant DB\n    Client->>DB: BEGIN TRANSACTION\n    Client->>DB: SELECT stock FROM inventory WHERE id=1 FOR UPDATE SKIP LOCKED\n    alt Row not locked\n        DB->>Client: Return stock=5\n        Client->>DB: UPDATE inventory SET stock=4 WHERE id=1\n        Client->>DB: COMMIT\n    else Row locked\n        DB->>Client: Skip (no rows returned)\n        Client->>DB: ROLLBACK\n    end",
+    "voiceKeywords": [
+      "SELECT FOR UPDATE",
+      "SKIP LOCKED",
+      "row-level locking",
+      "pessimistic locking",
+      "transaction timeout",
+      "contention",
+      "retry storm"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "16080b26fbae6391ac8936e49ac0b0f478b114f14776ee29d22b3b5585aa55e9"
+  }
+]

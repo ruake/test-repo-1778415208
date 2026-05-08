@@ -1,1 +1,76 @@
-[]
+[
+  {
+    "type": "question",
+    "question": "A system is experiencing sporadic 502 errors during peak hours, but staging cannot replicate the issue, and the service's error budget has been depleted twice in the prior quarter. What is your approach to resolve this and prevent future occurrences?",
+    "answer": "First, review real-time and historical metrics (latency, request rates, backend health) across all tiers during peak periods. Check for resource exhaustion (CPU, memory, connection limits) on load balancers and backend services. Correlate with recent deploys, config changes, or traffic spikes. Validate findings with canary tests in production with limited traffic, then apply targeted fixes, update runbooks, and adjust SLO thresholds if misaligned with actual user experience.",
+    "tldr": "Diagnose peak-hour 502 errors by correlating metrics, config changes, and traffic patterns, then apply fixes and update SLOs/runbooks.",
+    "eli5": "Imagine a restaurant that gets slammed at dinner time, and sometimes the kitchen can't keep up so the host has to turn people away. The manager checks the kitchen's busy times, sees if the stove ran out of gas or the chefs were short-staffed, fixes the problem, then writes down what to do next time so it doesn't happen again.",
+    "channel": "sre",
+    "difficulty": "hard",
+    "tags": [
+      "slo",
+      "error-budget",
+      "incident-response",
+      "load-balancer",
+      "canary-testing",
+      "metrics-analysis"
+    ],
+    "companies": [
+      "Google",
+      "Meta",
+      "Netflix",
+      "Amazon"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "error budget",
+      "SLO",
+      "canary testing",
+      "metrics correlation",
+      "runbook",
+      "peak traffic",
+      "502 errors"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "645e368ce1f1d459fe714ab1ecbb1b8b3b188494645e83fce3ad8df8adda11c6"
+  },
+  {
+    "type": "question",
+    "question": "Your team needs to implement a reliable alerting strategy for a microservices-based e-commerce platform that sees 5x traffic spikes during holiday sales, where current alerts fire 300+ false positives daily and miss 10% of actual outages. How do you redesign the alerting pipeline to reduce noise and improve detection accuracy?",
+    "answer": "First, audit all existing alerts to map each to a specific SLI/SLO breach or user-impacting failure. Eliminate alerts not tied to user pain or SLOs. Implement multi-window, multi-burn-rate alerting for SLOs to catch slow and fast burns. Add context enrichment to alerts with links to dashboards, runbooks, and past incident data. Tune thresholds using historical traffic and incident data, then run game days to validate accuracy before full rollout.",
+    "tldr": "Redesign alerting by aligning alerts to SLOs, using multi-burn-rate rules, and validating with game days.",
+    "eli5": "Imagine your home smoke alarm going off every time you make toast, but staying silent during a real fire. You fix it by only triggering it for actual smoke, adding a note about where the extinguisher is, and testing it to be sure it works. That's how we fix noisy, missing system alerts.",
+    "channel": "sre",
+    "difficulty": "hard",
+    "tags": [
+      "alerting",
+      "slo",
+      "sli",
+      "observability",
+      "incident-management",
+      "microservices"
+    ],
+    "companies": [
+      "Google",
+      "Meta",
+      "Amazon",
+      "Netflix"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "SLI",
+      "SLO",
+      "multi-burn-rate",
+      "alert fatigue",
+      "game days",
+      "context enrichment",
+      "false positives"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "645e368ce1f1d459fe714ab1ecbb1b8b3b188494645e83fce3ad8df8adda11c6"
+  }
+]

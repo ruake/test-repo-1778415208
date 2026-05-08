@@ -37,7 +37,7 @@ async function buildPrompt(item: WorkItem): Promise<string> {
     case 'certification':
       return buildCertPrompt(item.certId ?? 'aws-saa', item.domain ?? 'General')
     case 'flashcard':
-      return buildFlashcardPrompt(item.channel ?? 'system-design')
+      return buildFlashcardPrompt() // no questionId — generate general flashcard
     case 'coding_challenge':
       return buildChallengePrompt(item.channel ?? 'Arrays & Hashing')
     default:

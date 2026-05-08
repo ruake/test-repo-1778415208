@@ -1,67 +1,186 @@
 [
   {
-    "id": "q-001",
-    "question": "What is the time complexity of binary search?",
-    "answer": "Binary search has O(log n) time complexity. It works by repeatedly dividing the sorted array in half, eliminating half of the remaining elements with each comparison.",
-    "tldr": "O(log n) - divides search space in half each iteration",
-    "eli5": "Like finding a word in a dictionary by opening to the middle, then deciding which half to check next",
+    "type": "question",
+    "question": "Your team needs to build a system that processes a continuous stream of timestamped user activity events, where each event has a user ID and a timestamp. You must return the number of unique active users in any sliding 5-minute window, but the system can only use O(k) memory where k is the number of unique users in the current window (not the total events processed). How would you implement this efficiently?",
+    "answer": "Use a hash map to store each active user's latest timestamp in the current window, paired with a min-heap (priority queue) ordered by timestamp. For each new event, first remove all heap entries with timestamps older than 5 minutes from the window. Then update the user's timestamp in the map; if the user was just evicted, add their new entry to the heap. The heap size matches the number of unique users in the window, keeping memory at O(k) as required.",
+    "tldr": "Track active users with a hash map and min-heap to enforce sliding window memory constraints.",
+    "eli5": "Imagine you're counting how many friends are at a party that lasts 5 minutes. Every time a friend arrives, you write down when they came. If someone hasn't been seen for 5 minutes, you cross them off your list. You only keep track of people who are still at the party, so your list never gets too big even if 1000 people came earlier.",
     "channel": "algorithms",
-    "difficulty": "easy",
-    "tags": ["searching", "complexity", "binary-search"],
-    "companies": ["google", "amazon", "meta"],
-    "voiceSuitable": true,
-    "voiceKeywords": ["log n", "divide", "half", "sorted"]
-  },
-  {
-    "id": "q-003",
-    "question": "What is a closure in programming?",
-    "answer": "A closure is a function that has access to variables from its outer (enclosing) scope even after the outer function has returned. This occurs when a function is defined inside another function and references the outer function's variables. Closures enable data encapsulation, currying, and function factories.",
-    "tldr": "A function that remembers variables from its outer scope even after the outer function finishes",
-    "eli5": "Like keeping your lunchbox after school ends - you still have what was inside even though the school day (function) is over",
-    "channel": "javascript",
-    "difficulty": "medium",
-    "tags": ["functions", "scope", "advanced"],
-    "companies": ["google", "meta", "airbnb"],
-    "voiceSuitable": true,
-    "voiceKeywords": ["scope", "function", "remember"]
-  },
-  {
-    "id": "q-004",
-    "question": "What is the virtual DOM?",
-    "answer": "The virtual DOM is a lightweight JavaScript representation of the actual DOM. React uses it to minimize direct DOM manipulations. When state changes, React creates a new virtual DOM, compares it with the previous one (diffing), and only updates the actual DOM nodes that changed. This improves performance by reducing expensive DOM operations.",
-    "tldr": "A lightweight JS copy of the DOM that React uses to minimize real DOM updates through diffing",
-    "eli5": "Like a blueprint - you check the blueprint for changes before actually rebuilding the real house",
-    "channel": "react",
-    "difficulty": "medium",
-    "tags": ["performance", "rendering", "core"],
-    "companies": ["meta", "instagram", "airbnb"],
-    "voiceSuitable": true,
-    "voiceKeywords": ["diffing", "reconciliation", "state"]
-  },
-  {
-    "id": "q-011",
-    "question": "What is the event loop in JavaScript?",
-    "answer": "The event loop continuously monitors the call stack and callback queue. When the stack is empty, it moves callbacks from the queue to the stack. JavaScript is single-threaded but handles async via: macro tasks (setTimeout, I/O) go to task queue, micro tasks (Promises, mutations) go to microtask queue. Micro tasks run before next macro task.",
-    "tldr": "Single-threaded loop that processes async callbacks: macro tasks in task queue, micro tasks (Promises) get priority",
-    "eli5": "Like a manager - when the main worker finishes a task, they check the priority pile for what's next",
-    "channel": "javascript",
     "difficulty": "hard",
-    "tags": ["async", "execution", "internals"],
-    "companies": ["google", "meta", "node"],
+    "tags": [
+      "sliding-window",
+      "stream-processing",
+      "hash-map",
+      "priority-queue",
+      "algorithm-design",
+      "memory-optimization"
+    ],
+    "companies": [
+      "Google",
+      "Meta",
+      "Amazon",
+      "Netflix"
+    ],
+    "diagram": "graph TD\n    A[New event arrives] --> B[Remove expired entries from min-heap (timestamp < current - 5min)]\n    B --> C{User in hash map?}\n    C -->|Yes| D[Update user's latest timestamp in map and heap]\n    C -->|No| E[Add user to hash map and push to heap]\n    D --> F[Heap size = unique active users]\n    E --> F",
+    "voiceKeywords": [
+      "hash map",
+      "min-heap",
+      "priority queue",
+      "sliding window",
+      "O(k) memory",
+      "timestamp",
+      "eviction",
+      "unique users"
+    ],
     "voiceSuitable": true,
-    "voiceKeywords": ["callback", "stack", "queue"]
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163"
   },
   {
-    "id": "q-014",
-    "question": "Explain the CAP theorem",
-    "answer": "CAP theorem states a distributed system can provide only 2 of 3: Consistency (all nodes see same data), Availability (every request gets response), Partition tolerance (works despite network failures). In practice, during partitions you must choose: CP (sacrifice availability) or AP (sacrifice consistency). Most systems are eventually consistent.",
-    "tldr": "Distributed systems can only guarantee 2 of 3: Consistency, Availability, Partition tolerance",
-    "eli5": "Like a restaurant - you can have fast (available) or perfect (consistent) but not both when the phone line is down (partition)",
-    "channel": "databases",
-    "difficulty": "hard",
-    "tags": ["distributed", "consistency", "theory"],
-    "companies": ["amazon", "google", "dynamo"],
+    "type": "question",
+    "question": "You are designing a real-time log processing system for a SaaS application that generates 20,000 log entries per second. Logs must be available for live querying for 14 days, then moved to low-cost storage for 60 days for audit compliance, then permanently deleted. Which AWS services would you use and how would you manage storage transitions?",
+    "answer": "Use Amazon Kinesis Data Firehose to ingest and deliver logs to an S3 bucket configured with S3 Intelligent-Tiering for the first 14 days. Set an S3 Lifecycle Policy to transition objects to S3 Glacier Flexible Retrieval after 14 days, then expire them 60 days later. Use Amazon Athena for live querying of recent logs, and enable S3 Object Lock if audit immutability is required.",
+    "tldr": "Use Kinesis Firehose for ingestion, S3 lifecycle policies for tier transitions, and Glacier for cold storage compliance.",
+    "eli5": "Think of your logs like lunch leftovers: you keep them in the fridge for two weeks to eat anytime, then move them to the deep freezer for two months just in case you need to check them, then throw them away. AWS has tools that do this automatically for digital files so you don't have to remember.",
+    "channel": "aws",
+    "difficulty": "medium",
+    "tags": [
+      "kinesis-data-firehose",
+      "s3-lifecycle-policies",
+      "amazon-s3",
+      "amazon-glacier",
+      "aws-athena",
+      "log-processing"
+    ],
+    "companies": [
+      "Amazon",
+      "Netflix",
+      "Uber",
+      "Airbnb"
+    ],
+    "diagram": "graph LR A[Kinesis Data Firehose] --> B[S3 Standard/Intelligent-Tiering] B -->|14 days| C[S3 Glacier Flexible Retrieval] C -->|60 days| D[Object Expiration]",
+    "voiceKeywords": [
+      "Kinesis Data Firehose",
+      "S3 Lifecycle Policy",
+      "S3 Glacier Flexible Retrieval",
+      "Amazon Athena",
+      "tier transition",
+      "log ingestion",
+      "audit compliance"
+    ],
     "voiceSuitable": true,
-    "voiceKeywords": ["consistency", "availability", "partition"]
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
+  },
+  {
+    "type": "question",
+    "question": "Your team needs to build a distributed rate limiter for a high-traffic API gateway that serves 10k+ requests per second across 5 regional data centers. How do you ensure the rate limit is enforced consistently across all nodes without introducing single points of failure?",
+    "answer": "Use a token bucket algorithm with a distributed store like Redis Cluster for shared state, but add local in-memory caching with 100ms TTL to reduce cross-data center latency. Synchronize rate limit counters asynchronously via gossip protocol between nodes, use consistent hashing to map clients to primary write nodes with replicas for failover, and handle clock skew with logical timestamps to avoid incorrect limit enforcement.",
+    "tldr": "Implement distributed rate limiting with local caching and asynchronous counter sync to avoid single points of failure.",
+    "eli5": "Imagine a bouncer at a club checking IDs, but there are 5 clubs in different cities. Instead of calling the main office every time someone enters, each bouncer keeps a quick note of recent entries, shares updates with other bouncers every few seconds, and uses a map to know which bouncer is in charge of checking a specific group of people first.",
+    "channel": "backend",
+    "difficulty": "hard",
+    "tags": [
+      "distributed systems",
+      "rate limiting",
+      "redis",
+      "high availability",
+      "consistency",
+      "latency optimization"
+    ],
+    "companies": [
+      "Cloudflare",
+      "AWS",
+      "Stripe",
+      "Google"
+    ],
+    "diagram": "graph TD\n    C[Client Request] --> RG[Regional Gateway Node]\n    RG --> LC[Local In-Memory Cache]\n    LC -->|Miss| RC[Redis Cluster]\n    RG -->|Gossip Sync| OG[Other Gateway Nodes]\n    RC -->|Counter Update| OG",
+    "voiceKeywords": [
+      "token bucket",
+      "Redis Cluster",
+      "local caching",
+      "gossip protocol",
+      "consistent hashing",
+      "logical timestamps",
+      "clock skew"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "0b22edd0f8b47b438336ba8043392bcdce9e559023fded6cdbbb349e9fc32e13"
+  },
+  {
+    "type": "question",
+    "question": "Your team needs to deliver a compliance-critical feature before a strict regulatory deadline, but the lead engineer insists on a full refactor of legacy code that would push the launch three weeks late. How do you navigate this conflict to meet the deadline without compromising code quality or team trust?",
+    "answer": "First, I'd document the regulatory requirements and timeline constraints clearly, then hold a 1:1 with the lead to understand their quality concerns in detail. I'd propose a phased delivery approach: ship the minimum viable compliant feature by the deadline to meet regulatory needs, then schedule the full legacy refactor for the next sprint cycle. I'd align the PM and lead on this compromise, ensure the lead gets credit for flagging quality risks, and set up daily check-ins to track progress.",
+    "tldr": "Propose a phased delivery compromise to balance regulatory deadlines and code quality concerns.",
+    "eli5": "Imagine you must submit a school project by Friday, but your partner wants to redo the entire project perfectly, which would take until next week. You agree to submit the basic version that meets requirements on Friday, then improve it the following week so both of you get what you need.",
+    "channel": "behavioral",
+    "difficulty": "hard",
+    "tags": [
+      "conflict resolution",
+      "stakeholder management",
+      "engineering leadership",
+      "team dynamics",
+      "deadline management",
+      "behavioral interview"
+    ],
+    "companies": [
+      "Meta",
+      "Google",
+      "Amazon"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "phased delivery",
+      "stakeholder alignment",
+      "quality risks",
+      "compromise",
+      "1:1 sync",
+      "team morale",
+      "deadline management"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d"
+  },
+  {
+    "type": "question",
+    "question": "Your team needs to build a daily batch ETL pipeline that ingests data from 12 heterogeneous upstream sources, some of which occasionally delay updates by up to 3 days. How do you ensure downstream reports reflect accurate, up-to-date data without rerunning full historical loads every day?",
+    "answer": "Implement incremental loading with watermarking using max event timestamps per source to only process new or updated records. Add a daily reconciliation step that checks for missing data from delayed sources up to 3 days back, merging updates into the target table with upsert logic. Store watermarks in a metadata table to track progress, and set up alerts for sources that miss the 3-day delay window to trigger manual review.",
+    "tldr": "Use incremental watermarked loads with daily reconciliation to handle delayed upstream data updates.",
+    "eli5": "Imagine you get homework from 12 classmates, some turn it in late. Instead of redoing all homework every day, you only check for new or late work since yesterday, add it to your folder, and ask the teacher if someone is more than 3 days late.",
+    "channel": "data-engineering",
+    "difficulty": "medium",
+    "tags": [
+      "batch ETL",
+      "incremental loading",
+      "watermarking",
+      "data pipeline",
+      "upstream data delays",
+      "data quality"
+    ],
+    "companies": [
+      "Netflix",
+      "Uber",
+      "Airbnb"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "incremental loading",
+      "watermarking",
+      "upsert",
+      "reconciliation",
+      "metadata table",
+      "delayed sources",
+      "alerting"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "b54da6cc9b58600e9660811973ecf96c43481ecd4b6ba93cc7a43785ce3ec7c9"
   }
 ]

@@ -63,7 +63,6 @@ describe('progress.store', () => {
     })
 
     it('should increment streak on consecutive days', () => {
-      const _today = new Date().toISOString().split('T')[0]
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
       const yesterdayStr = yesterday.toISOString().split('T')[0]
@@ -74,7 +73,6 @@ describe('progress.store', () => {
     })
 
     it('should reset streak to 1 if gap > 1 day', () => {
-      const _today = new Date().toISOString().split('T')[0]
       const threeDaysAgo = new Date()
       threeDaysAgo.setDate(threeDaysAgo.getDate() - 3)
       const threeDaysAgoStr = threeDaysAgo.toISOString().split('T')[0]
@@ -92,7 +90,6 @@ describe('progress.store', () => {
     })
 
     it('should reset dailyCount on new day', () => {
-      const _today = new Date().toISOString().split('T')[0]
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
       const yesterdayStr = yesterday.toISOString().split('T')[0]

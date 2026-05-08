@@ -1,20 +1,97 @@
 [
-  {"id":"system-design","name":"System Design","description":"Distributed systems, scalability, architecture patterns","icon":"🏗️","questionCount":0,"category":"engineering"},
-  {"id":"algorithms","name":"Algorithms","description":"Data structures, complexity, problem solving","icon":"🧮","questionCount":0,"category":"engineering"},
-  {"id":"frontend","name":"Frontend","description":"React, TypeScript, CSS, browser APIs, performance","icon":"🎨","questionCount":0,"category":"engineering"},
-  {"id":"backend","name":"Backend","description":"APIs, microservices, databases, caching","icon":"⚙️","questionCount":0,"category":"engineering"},
-  {"id":"database","name":"Database","description":"SQL, NoSQL, indexing, query optimization","icon":"🗄️","questionCount":0,"category":"engineering"},
-  {"id":"devops","name":"DevOps","description":"CI/CD, infrastructure, monitoring, deployment","icon":"🚀","questionCount":0,"category":"engineering"},
-  {"id":"kubernetes","name":"Kubernetes","description":"Container orchestration, pods, services, networking","icon":"☸️","questionCount":0,"category":"cloud"},
-  {"id":"aws","name":"AWS","description":"Amazon Web Services cloud platform","icon":"☁️","questionCount":0,"category":"cloud"},
-  {"id":"terraform","name":"Terraform","description":"Infrastructure as code, state management, modules","icon":"🏔️","questionCount":0,"category":"cloud"},
-  {"id":"security","name":"Security","description":"AppSec, network security, cryptography, OWASP","icon":"🔒","questionCount":0,"category":"engineering"},
-  {"id":"sre","name":"SRE","description":"Site reliability, SLOs, incident response, observability","icon":"📊","questionCount":0,"category":"engineering"},
-  {"id":"ml-ai","name":"ML & AI","description":"Machine learning, deep learning, MLOps","icon":"🤖","questionCount":0,"category":"engineering"},
-  {"id":"networking","name":"Networking","description":"TCP/IP, DNS, HTTP, load balancing","icon":"🌐","questionCount":0,"category":"engineering"},
-  {"id":"linux","name":"Linux","description":"Shell, processes, file systems, performance","icon":"🐧","questionCount":0,"category":"engineering"},
-  {"id":"docker","name":"Docker","description":"Containers, images, compose, networking","icon":"🐳","questionCount":0,"category":"cloud"},
-  {"id":"python","name":"Python","description":"Language features, async, testing, packaging","icon":"🐍","questionCount":0,"category":"engineering"},
-  {"id":"data-engineering","name":"Data Engineering","description":"Pipelines, Spark, Kafka, data warehouses","icon":"📈","questionCount":0,"category":"engineering"},
-  {"id":"behavioral","name":"Behavioral","description":"Leadership, conflict resolution, project management","icon":"🤝","questionCount":0,"category":"soft-skills"}
+  {
+    "id": "algorithms",
+    "name": "Algorithms",
+    "questionCount": 2
+  },
+  {
+    "id": "aws",
+    "name": "Aws",
+    "questionCount": 2
+  },
+  {
+    "id": "backend",
+    "name": "Backend",
+    "questionCount": 1
+  },
+  {
+    "id": "behavioral",
+    "name": "Behavioral",
+    "questionCount": 2
+  },
+  {
+    "id": "data-engineering",
+    "name": "Data Engineering",
+    "questionCount": 1
+  },
+  {
+    "id": "database",
+    "name": "Database",
+    "questionCount": 1
+  },
+  {
+    "id": "devops",
+    "name": "Devops",
+    "questionCount": 2
+  },
+  {
+    "id": "docker",
+    "name": "Docker",
+    "questionCount": 2
+  },
+  {
+    "id": "due",
+    "name": "Due",
+    "questionCount": 5
+  },
+  {
+    "id": "frontend",
+    "name": "Frontend",
+    "questionCount": 2
+  },
+  {
+    "id": "kubernetes",
+    "name": "Kubernetes",
+    "questionCount": 2
+  },
+  {
+    "id": "linux",
+    "name": "Linux",
+    "questionCount": 2
+  },
+  {
+    "id": "ml-ai",
+    "name": "Ml Ai",
+    "questionCount": 2
+  },
+  {
+    "id": "networking",
+    "name": "Networking",
+    "questionCount": 2
+  },
+  {
+    "id": "python",
+    "name": "Python",
+    "questionCount": 2
+  },
+  {
+    "id": "security",
+    "name": "Security",
+    "questionCount": 1
+  },
+  {
+    "id": "sre",
+    "name": "Sre",
+    "questionCount": 2
+  },
+  {
+    "id": "system-design",
+    "name": "System Design",
+    "questionCount": 2
+  },
+  {
+    "id": "terraform",
+    "name": "Terraform",
+    "questionCount": 2
+  }
 ]
