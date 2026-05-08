@@ -1,0 +1,27 @@
+{
+  "createdAt": "2026-05-08T09:30:15.793Z",
+  "totalRequested": 2,
+  "totalCompleted": 2,
+  "totalFailed": 0,
+  "items": [
+    {
+      "id": "question-system-design-0",
+      "type": "question",
+      "channel": "system-design",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T09:30:15.793Z",
+      "completedAt": "2026-05-08T09:36:27.356Z"
+    },
+    {
+      "id": "question-algorithms-0",
+      "type": "question",
+      "channel": "algorithms",
+      "status": "done",
+      "attemptCount": 1,
+      "createdAt": "2026-05-08T09:30:15.793Z",
+      "completedAt": "2026-05-08T09:36:17.015Z"
+    }
+  ],
+  "completedAt": "2026-05-08T09:36:27.356Z"
+}

@@ -5,15 +5,8 @@ import { THRESHOLDS } from './quality/thresholds.js'
 import { isDuplicate } from './quality/duplicate.js'
 import { storeContent, isAlreadyRun } from './stages/store.js'
 import { enrich } from './stages/enrich.js'
-import { db } from './db/client.js'
 import { createHash } from 'crypto'
-
-class Semaphore {
-  private q: Array<() => void> = []
-  constructor(private n: number) {}
-  acquire() { return this.n > 0 ? (this.n--, Promise.resolve()) : new Promise<void>(r => this.q.push(r)) }
-  release() { this.n++; this.q.shift()?.() }
-}
+import { WorkerPool, type PoolConfig } from './workers/pool.js'
 
 export interface PipelineOpts {
   type: string
@@ -22,72 +15,123 @@ export interface PipelineOpts {
   certId?: string
   domain?: string
   dryRun?: boolean
-  _prompt?: string  // override prompt (used by flashcard job)
+  _prompt?: string
+  workers?: PoolConfig
+  onProgress?: (stats: PipelineStats) => void
 }
 
-export async function runPipeline(opts: PipelineOpts) {
-  const sem = new Semaphore(3)
-  const stats = { generated: 0, stored: 0, failed: 0, skipped: 0 }
+export interface PipelineStats {
+  type: string
+  generated: number
+  stored: number
+  failed: number
+  skipped: number
+  total: number
+  elapsed: number
+  throughput: number  // items/sec stored
+  eta: number         // seconds remaining
+  workerStats: ReturnType<WorkerPool['allStats']>
+}
 
-  try {
-  await Promise.all(Array.from({ length: opts.count }, async () => {
-    await sem.acquire()
-    try {
-      let prompt = opts._prompt ?? ''
-      if (!prompt) {
-        const { buildQuestionPrompt } = await import('./prompts/question.js')
-        const { buildBlogPrompt } = await import('./prompts/blog-post.js')
-        const { buildCertPrompt } = await import('./prompts/certification.js')
-        const { buildFlashcardPrompt } = await import('./prompts/flashcard.js')
-        const { buildChallengePrompt } = await import('./prompts/coding-challenge.js')
+async function buildPrompt(opts: PipelineOpts): Promise<string> {
+  if (opts._prompt) return opts._prompt
 
-        switch (opts.type) {
-          case 'question':      prompt = buildQuestionPrompt(opts.channel ?? 'system-design'); break
-          case 'blog_post':     prompt = buildBlogPrompt(opts.channel ?? 'system-design'); break
-          case 'certification': prompt = buildCertPrompt(opts.certId ?? 'aws-saa', opts.domain ?? 'General'); break
-          case 'flashcard':     prompt = buildFlashcardPrompt(opts.channel ?? 'system-design'); break
-          case 'coding_challenge': prompt = buildChallengePrompt(opts.channel ?? 'Arrays & Hashing'); break
-          default: stats.failed++; return
-        }
-      }
+  const { buildQuestionPrompt }   = await import('./prompts/question.js')
+  const { buildBlogPrompt }       = await import('./prompts/blog-post.js')
+  const { buildCertPrompt }       = await import('./prompts/certification.js')
+  const { buildFlashcardPrompt }  = await import('./prompts/flashcard.js')
+  const { buildChallengePrompt }  = await import('./prompts/coding-challenge.js')
 
-      const hash = createHash('sha256').update(prompt).digest('hex')
-      if (await isAlreadyRun(hash)) { stats.skipped++; return }
+  switch (opts.type) {
+    case 'question':         return buildQuestionPrompt(opts.channel ?? 'system-design')
+    case 'blog_post':        return buildBlogPrompt(opts.channel ?? 'system-design')
+    case 'certification':    return buildCertPrompt(opts.certId ?? 'aws-saa', opts.domain ?? 'General')
+    case 'flashcard':        return buildFlashcardPrompt(opts.channel ?? 'system-design')
+    case 'coding_challenge': return buildChallengePrompt(opts.channel ?? 'Arrays & Hashing')
+    default: throw new Error(`Unknown type: ${opts.type}`)
+  }
+}
 
-      const raw = await callOpencode(prompt)
-      const content = parseResponse(raw)
-      if (!content) { stats.failed++; return }
-      stats.generated++
-
-      const schema = getSchema(opts.type)
-      const parsed = schema.safeParse(content)
-      if (!parsed.success) { console.error('Validation failed:', parsed.error.issues); stats.failed++; return }
-
-      if (await isDuplicate(parsed.data as Record<string, unknown>, opts.type)) { stats.skipped++; return }
-
-      const score = scoreContent(parsed.data as Record<string, unknown>, opts.type)
-      if (score < THRESHOLDS[opts.type]) { stats.failed++; return }
-
-      const enriched = await enrich({ ...parsed.data as Record<string, unknown>, qualityScore: score, sourcePromptHash: hash })
-
-      if (!opts.dryRun) {
-        await storeContent(enriched, hash)
-        stats.stored++
-      } else {
-        console.log('DRY RUN:', JSON.stringify(enriched, null, 2).slice(0, 500))
-        stats.stored++
-      }
-    } catch (e) {
-      console.error('Pipeline error:', e)
-      stats.failed++
-    } finally {
-      sem.release()
-    }
-  }))
-
-  } finally {
-    await db.pool.end()
+export async function runPipeline(opts: PipelineOpts): Promise<PipelineStats> {
+  const pool = new WorkerPool(opts.workers)
+  const start = Date.now()
+  const stats: PipelineStats = {
+    type: opts.type, generated: 0, stored: 0, failed: 0, skipped: 0,
+    total: opts.count, elapsed: 0, throughput: 0, eta: 0,
+    workerStats: pool.allStats(),
   }
 
+  const report = () => {
+    stats.elapsed = (Date.now() - start) / 1000
+    stats.throughput = stats.elapsed > 0 ? stats.stored / stats.elapsed : 0
+    const done = stats.stored + stats.failed + stats.skipped
+    const remaining = opts.count - done
+    stats.eta = stats.throughput > 0 ? remaining / stats.throughput : 0
+    stats.workerStats = pool.allStats()
+    opts.onProgress?.(stats)
+  }
+
+    await Promise.all(Array.from({ length: opts.count }, async () => {
+      try {
+        // Stage 1: Prompter
+        const prompt = await pool.prompter.run(() => buildPrompt(opts))
+
+        const hash = createHash('sha256').update(prompt).digest('hex')
+        if (await isAlreadyRun(hash)) { stats.skipped++; report(); return }
+
+        // Stage 2: Generator (AI call — main bottleneck)
+        const raw = await pool.generator.run(() => callOpencode(prompt))
+        const content = parseResponse(raw)
+        if (!content) { stats.failed++; report(); return }
+        stats.generated++
+
+        // Stage 3: Validator
+        const parsed = await pool.validator.run(async () => {
+          const schema = getSchema(opts.type)
+          const augmented = { ...(content as object), type: opts.type, channel: opts.channel }
+          if (opts.certId) (augmented as Record<string, unknown>).certId = opts.certId
+          if (opts.domain) (augmented as Record<string, unknown>).domain = opts.domain
+          const result = schema.safeParse(augmented)
+          if (!result.success) throw Object.assign(new Error('Validation failed'), { issues: result.error.issues })
+          if (await isDuplicate(result.data as Record<string, unknown>, opts.type)) {
+            throw Object.assign(new Error('Duplicate'), { isDuplicate: true })
+          }
+          const score = scoreContent(result.data as Record<string, unknown>, opts.type)
+          const threshold = THRESHOLDS[opts.type] ?? 0
+          if (score < threshold) throw Object.assign(new Error('Low quality'), { score })
+          return { data: result.data as Record<string, unknown>, score }
+        })
+
+        // Stage 4: Enricher
+        const enriched = await pool.enricher.run(() =>
+          enrich({ ...parsed.data, qualityScore: parsed.score, sourcePromptHash: hash })
+        )
+
+        // Stage 5: Storer
+        await pool.storer.run(async () => {
+          if (!opts.dryRun) {
+            await storeContent(enriched, hash)
+          } else {
+            process.stdout.write(`DRY RUN [${opts.type}]: ${JSON.stringify(enriched).slice(0, 120)}\n`)
+          }
+        })
+        stats.stored++
+      } catch (e: unknown) {
+        const err = e as Record<string, unknown>
+        if (!err['isDuplicate']) {
+          if (err['issues']) console.error('Validation:', err['issues'])
+          else if (err['score'] !== undefined) { /* low quality — silent */ }
+          else console.error('Pipeline error:', e)
+        } else {
+          stats.skipped++
+          report()
+          return
+        }
+        stats.failed++
+      }
+      report()
+    }))
+
+  report()
   return stats
 }

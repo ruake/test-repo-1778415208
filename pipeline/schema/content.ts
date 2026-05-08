@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 const Meta = z.object({
-  id:               z.string(),
+  id:               z.string().optional(),
   type:             z.enum(['question', 'flashcard', 'blog_post', 'certification', 'coding_challenge']),
   sourcePromptHash: z.string().optional(),
-  generatedAt:      z.string().datetime(),
+  generatedAt:      z.string().datetime().optional(),
   qualityScore:     z.number().min(0).max(100).optional(),
 })
 

@@ -1,99 +1,158 @@
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'fs'
+/**
+ * pipeline/export.ts
+ * Queries the DB for all stored content and writes static JSON files
+ * consumed by the frontend. Run after every pipeline batch.
+ *
+ * Outputs:
+ *   data/questions/{channel}.json          — per-channel question arrays
+ *   data/flashcards/all.json               — all flashcards
+ *   data/blog/slugs/{slug}.json            — individual blog post files
+ *   data/blog-posts.json                   — blog index (no body)
+ *   data/coding-challenges.json            — all coding challenges
+ *   data/certifications/{certId}/questions.json — per-cert question arrays
+ *   data/meta/channels.json                — channel list with live questionCount
+ *   data/meta/certifications.json          — cert list with live questionCount
+ */
+
+import { mkdirSync, writeFileSync } from 'fs'
 import { join } from 'path'
+import { db } from './db/client.js'
 
-const CHANNEL_META: Record<string, { name: string; description: string; color: string; icon: string }> = {
-  'system-design': { name: 'System Design', description: 'Architecture, scaling, distributed systems', color: '#7C3AED', icon: 'Layout' },
-  'algorithms': { name: 'Algorithms', description: 'Data structures, complexity, problem-solving', color: '#06B6D4', icon: 'Code' },
-  'frontend': { name: 'Frontend', description: 'HTML, CSS, JavaScript, browser APIs', color: '#34D399', icon: 'Monitor' },
-  'backend': { name: 'Backend', description: 'Server-side, APIs, microservices', color: '#FBBF24', icon: 'Server' },
-  'database': { name: 'Database', description: 'SQL, NoSQL, query optimization, design', color: '#FB7185', icon: 'Database' },
-  'devops': { name: 'DevOps', description: 'CI/CD, infrastructure, monitoring', color: '#A78BFA', icon: 'Settings' },
-  'kubernetes': { name: 'Kubernetes', description: 'Container orchestration, K8s concepts', color: '#F97316', icon: 'Box' },
-  'aws': { name: 'AWS', description: 'Amazon Web Services cloud platform', color: '#FF9900', icon: 'Cloud' },
-  'terraform': { name: 'Terraform', description: 'Infrastructure as Code', color: '#7B42BC', icon: 'FileCode' },
-  'security': { name: 'Security', description: 'Cybersecurity, threat modeling, OWASP', color: '#EF4444', icon: 'Shield' },
-  'sre': { name: 'SRE', description: 'Site reliability, SLIs, SLOs, error budgets', color: '#14B8A6', icon: 'Activity' },
-  'ml-ai': { name: 'ML/AI', description: 'Machine learning, AI concepts, LLMs', color: '#EC4899', icon: 'Brain' },
-  'networking': { name: 'Networking', description: 'TCP/IP, DNS, HTTP, load balancing', color: '#3B82F6', icon: 'Network' },
-  'linux': { name: 'Linux', description: 'Linux administration, commands, internals', color: '#F59E0B', icon: 'Terminal' },
-  'docker': { name: 'Docker', description: 'Containerization, Dockerfiles, Compose', color: '#2496ED', icon: 'Container' },
-  'python': { name: 'Python', description: 'Python programming, idioms, patterns', color: '#3776AB', icon: 'FileText' },
-  'javascript': { name: 'JavaScript', description: 'JS fundamentals, async, ES6+', color: '#F7DF1E', icon: 'FileJs' },
-  'typescript': { name: 'TypeScript', description: 'Static types, generics, utility types', color: '#3178C6', icon: 'FileType' },
-  'react': { name: 'React', description: 'React, hooks, state management, rendering', color: '#61DAFB', icon: 'Atom' },
-  'behavioral': { name: 'Behavioral', description: 'STAR method, teamwork, leadership', color: '#A855F7', icon: 'Users' },
-  'data-engineering': { name: 'Data Engineering', description: 'Pipelines, ETL, data warehousing', color: '#0891B2', icon: 'BarChart' },
-}
+const DATA = 'data'
 
-const DATA_DIR = 'data'
-
-function readJSON(path: string): unknown[] {
-  if (!existsSync(path)) return []
-  try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return [] }
-}
-
-function writeJSON(path: string, data: unknown) {
+function write(path: string, data: unknown) {
   const dir = path.split('/').slice(0, -1).join('/')
   if (dir) mkdirSync(dir, { recursive: true })
   writeFileSync(path, JSON.stringify(data, null, 2))
 }
 
-async function exportChannelsMeta() {
-  const questionsDir = join(DATA_DIR, 'questions')
-  if (!existsSync(questionsDir)) return
-
-  const channels = readdirSync(questionsDir)
-    .filter(f => f.endsWith('.json'))
-    .map(f => {
-      const channel = f.replace('.json', '')
-      const questions = readJSON(join(questionsDir, f)) as Array<{ difficulty: string }>
-      const meta = CHANNEL_META[channel] ?? { name: channel, description: `Interview questions for ${channel}`, color: '#6B7280', icon: 'HelpCircle' }
-      return {
-        id: channel,
-        name: meta.name,
-        description: meta.description,
-        icon: meta.icon,
-        color: meta.color,
-        questionCount: questions.length,
-        category: 'engineering',
-      }
-    })
-
-  writeJSON(join(DATA_DIR, 'meta', 'channels.json'), channels)
-  console.log(`Exported ${channels.length} channels`)
+async function query(type: string, opts: { channel?: string; certId?: string } = {}) {
+  return db.queryForExport(type, { ...opts, minScore: 70 })
 }
 
-async function exportBlogMeta() {
-  const posts = readJSON(join(DATA_DIR, 'blog', 'posts.json')) as Array<Record<string, unknown>>
-  const meta = posts.map(({ body: _body, ...rest }) => rest)
-  writeJSON(join(DATA_DIR, 'blog', 'posts.json'), meta)
+// ── 1. Questions per channel ──────────────────────────────────────────────────
+async function exportQuestions() {
+  const { rows } = await db.pool.query<{ channel: string }>(
+    `SELECT DISTINCT channel FROM content WHERE type = 'question' AND status = 'stored' AND quality_score >= 70 AND channel IS NOT NULL`
+  )
+  const channels: string[] = rows.map(r => r.channel)
 
-  // Write individual slug files
-  for (const post of posts) {
-    if (post.slug) {
-      writeJSON(join(DATA_DIR, 'blog', 'slugs', `${post.slug}.json`), post)
-    }
+  for (const channel of channels) {
+    const items = await query('question', { channel })
+    write(join(DATA, 'questions', `${channel}.json`), items)
   }
-  console.log(`Exported ${posts.length} blog posts`)
+  console.log(`✓ questions: ${channels.length} channels`)
+  return channels
 }
 
-async function main() {
-  await exportChannelsMeta()
-  await exportBlogMeta()
+// ── 2. Flashcards ─────────────────────────────────────────────────────────────
+async function exportFlashcards() {
+  const items = await query('flashcard')
+  write(join(DATA, 'flashcards', 'all.json'), items)
+  console.log(`✓ flashcards: ${items.length}`)
+}
 
-  // Validate all exported JSON files
-  const dataDir = join(DATA_DIR, 'meta')
-  if (existsSync(dataDir)) {
-    for (const file of readdirSync(dataDir).filter(f => f.endsWith('.json'))) {
-      const path = join(dataDir, file)
-      try { JSON.parse(readFileSync(path, 'utf8')) } catch (e) {
-        console.error(`Invalid JSON: ${path}`, e)
-        process.exit(1)
-      }
-    }
+// ── 3. Blog posts ─────────────────────────────────────────────────────────────
+async function exportBlog() {
+  const posts = await query('blog_post')
+  mkdirSync(join(DATA, 'blog', 'slugs'), { recursive: true })
+
+  const index = posts.map(p => {
+    const { body: _body, ...meta } = p as Record<string, unknown>
+    // Write individual slug file
+    const slug = (p as Record<string, unknown>).slug as string
+    if (slug) write(join(DATA, 'blog', 'slugs', `${slug}.json`), p)
+    return meta
+  })
+
+  write(join(DATA, 'blog-posts.json'), index)
+  console.log(`✓ blog: ${posts.length} posts`)
+}
+
+// ── 4. Coding challenges ──────────────────────────────────────────────────────
+async function exportChallenges() {
+  const items = await query('coding_challenge')
+  write(join(DATA, 'coding-challenges.json'), items)
+  console.log(`✓ coding-challenges: ${items.length}`)
+}
+
+// ── 5. Certifications ─────────────────────────────────────────────────────────
+async function exportCertifications() {
+  const { rows } = await db.pool.query<{ cert_id: string }>(
+    `SELECT DISTINCT cert_id FROM content WHERE type = 'certification' AND status = 'stored' AND quality_score >= 70 AND cert_id IS NOT NULL`
+  )
+  const certIds = rows.map(r => r.cert_id)
+
+  for (const certId of certIds) {
+    const items = await query('certification', { certId })
+    write(join(DATA, 'certifications', certId, 'questions.json'), items)
   }
-
-  console.log('Export complete')
+  console.log(`✓ certifications: ${certIds.length} certs`)
+  return certIds
 }
 
-main().catch(e => { console.error(e); process.exit(1) })
+// ── 6. channels.json meta ─────────────────────────────────────────────────────
+async function exportChannelsMeta(_channels: string[]) {
+  const { rows } = await db.pool.query<{ channel: string; question_count: string; avg_quality: string }>(
+    `SELECT channel, count(*) AS question_count, round(avg(quality_score),1) AS avg_quality
+     FROM content WHERE type = 'question' AND status = 'stored' AND quality_score >= 70 AND channel IS NOT NULL
+     GROUP BY channel ORDER BY channel`
+  )
+
+  const meta = rows.map(r => ({
+    id: r.channel,
+    name: toTitle(r.channel),
+    questionCount: parseInt(r.question_count),
+    avgQuality: parseFloat(r.avg_quality),
+  }))
+
+  write(join(DATA, 'meta', 'channels.json'), meta)
+  console.log(`✓ channels meta: ${meta.length}`)
+}
+
+// ── 7. certifications.json meta ───────────────────────────────────────────────
+async function exportCertsMeta() {
+  const { rows } = await db.pool.query<{ cert_id: string; question_count: string; domains: string }>(
+    `SELECT cert_id,
+            count(*) AS question_count,
+            array_agg(DISTINCT data->>'domain') FILTER (WHERE data->>'domain' IS NOT NULL) AS domains
+     FROM content WHERE type = 'certification' AND status = 'stored' AND quality_score >= 70 AND cert_id IS NOT NULL
+     GROUP BY cert_id ORDER BY cert_id`
+  )
+
+  const meta = rows.map(r => ({
+    id: r.cert_id,
+    name: toTitle(r.cert_id),
+    questionCount: parseInt(r.question_count),
+    domains: r.domains ?? [],
+  }))
+
+  write(join(DATA, 'meta', 'certifications.json'), meta)
+  console.log(`✓ certifications meta: ${meta.length}`)
+}
+
+function toTitle(id: string) {
+  return id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+export async function exportAll() {
+  const [channels] = await Promise.all([
+    exportQuestions(),
+    exportFlashcards(),
+    exportBlog(),
+    exportChallenges(),
+    exportCertifications(),
+  ])
+  await Promise.all([
+    exportChannelsMeta(channels),
+    exportCertsMeta(),
+  ])
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  exportAll()
+    .then(() => { console.log('Export complete'); process.exit(0) })
+    .catch(e => { console.error(e); process.exit(1) })
+    .finally(() => db.pool.end())
+}

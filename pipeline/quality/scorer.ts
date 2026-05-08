@@ -44,10 +44,11 @@ function checkDepth(item: Record<string, unknown>, type: string): number {
 
 function checkAccuracy(item: Record<string, unknown>, _type: string): number {
   const str = JSON.stringify(item)
-  return /\[.*?\]|TODO|PLACEHOLDER/i.test(str) ? 0 : 100
+  return /(?:^|[^a-z])(?:TODO|PLACEHOLDER|FIXME|TBD)(?:[^a-z]|$)/i.test(str) ? 0 : 100
 }
 
 export function scoreContent(item: Record<string, unknown>, type: string): number {
+  if (!REQUIRED_FIELDS[type]) return 0
   const structure  = checkStructure(item, type)
   const depth      = checkDepth(item, type)
   const accuracy   = checkAccuracy(item, type)

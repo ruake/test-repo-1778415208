@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "cli": "tsx cli.ts"
+    "cli": "tsx cli.ts",
+    "cli-20": "tsx cli-20.ts"
   },
   "dependencies": {
     "pg": "^8.13.0",

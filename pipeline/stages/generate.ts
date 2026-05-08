@@ -19,7 +19,7 @@ function isRefusal(text: string): boolean {
   return REFUSAL_PATTERNS.some(p => p.test(text))
 }
 
-export async function callOpencode(prompt: string, model = 'opencode/gpt-5-nano'): Promise<string> {
+export async function callOpencode(prompt: string, model = 'opencode/hy3-preview-free'): Promise<string> {
   // Check circuit breaker
   if (circuitOpen) {
     const now = Date.now()
@@ -90,8 +90,10 @@ export function parseResponse(raw: string): unknown | null {
   const lines = raw.split('\n').filter(l => l.trim())
   let text = ''
   for (const line of lines) {
+    // Strip SSE "data: " prefix before attempting JSON parse
+    const stripped = line.startsWith('data: ') ? line.slice(6) : line
     try {
-      const e = JSON.parse(line) as Record<string, unknown>
+      const e = JSON.parse(stripped) as Record<string, unknown>
       if (e['type'] === 'text') {
         const part = e['part'] as Record<string, unknown> | undefined
         text += (part?.['text'] as string) ?? ''
@@ -108,10 +110,15 @@ export function parseResponse(raw: string): unknown | null {
   const m = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
   if (m?.[1]) try { return JSON.parse(m[1]) } catch { /* not valid JSON in block */ }
 
-  // Extract first JSON object
-  const s = text.indexOf('{')
-  const e = text.lastIndexOf('}')
-  if (s !== -1 && e > s) try { return JSON.parse(text.slice(s, e + 1)) } catch { /* not valid */ }
+  // Extract first balanced JSON object via brace counting
+  const start = text.indexOf('{')
+  if (start !== -1) {
+    let depth = 0
+    for (let i = start; i < text.length; i++) {
+      if (text[i] === '{') depth++
+      else if (text[i] === '}') { depth--; if (depth === 0) { try { return JSON.parse(text.slice(start, i + 1)) } catch { break } } }
+    }
+  }
 
   return null
 }
