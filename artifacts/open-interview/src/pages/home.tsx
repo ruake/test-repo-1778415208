@@ -1,15 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { useProgressStore } from "../store/progress.store";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DailyGoalRing } from "../components/domain/DailyGoalRing";
 import { StreakBadge } from "../components/domain/StreakBadge";
-import { Filter, Play, Award } from "lucide-react";
+import { Filter, Play, Award, BrainCircuit, BarChart3 } from "lucide-react";
 import { useInterestedChannels } from "../hooks/use-channel-filter";
 
 interface DashboardStats {
-  dueReviewCount: number;
   totalQuestions: number;
   totalChannels: number;
   totalFlashcards: number;
@@ -21,7 +20,28 @@ export function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { xp, level, streak, dailyCount, dailyGoal, totalAnswered } = useProgressStore();
+  const srsCards = useProgressStore(s => s.srsCards);
   const { interestedChannels } = useInterestedChannels();
+
+  const srsStats = useMemo(() => {
+    const cards = Object.values(srsCards);
+    const today = new Date().toISOString().slice(0, 10);
+    const dueCards = cards.filter(c => c.dueDate <= today).length;
+    const masteredCards = cards.filter(c => c.repetitions >= 3 || c.interval >= 21).length;
+    return {
+      totalCards: cards.length,
+      dueCards,
+      masteredCards,
+      buckets: {
+        '1d': cards.filter(c => c.interval <= 1).length,
+        '2-7d': cards.filter(c => c.interval >= 2 && c.interval <= 7).length,
+        '8-30d': cards.filter(c => c.interval >= 8 && c.interval <= 30).length,
+        '>30d': cards.filter(c => c.interval > 30).length,
+      },
+    };
+  }, [srsCards]);
+
+  const dueReviewCount = srsStats.dueCards;
 
   useEffect(() => {
     let cancelled = false;
@@ -59,10 +79,7 @@ export function HomePage() {
           ? (Array.isArray(blogPosts) ? blogPosts.filter((p: { channel?: string }) => p.channel ? interested.includes(p.channel) : true) : [])
           : (Array.isArray(blogPosts) ? blogPosts : []);
 
-        const dueCards = useProgressStore.getState().getSRSQueue();
-
         setStats({
-          dueReviewCount: dueCards.length,
           totalQuestions: filteredQuestions.length,
           totalChannels: filteredChannels.length,
           totalFlashcards: Array.isArray(flashcards) ? flashcards.length : 0,
@@ -111,13 +128,9 @@ export function HomePage() {
           <CardContent className="p-8 flex flex-col h-full justify-center items-start">
             <h2 className="text-2xl font-bold text-[var(--color-text-primary)] mb-3">Due for Review</h2>
             <div className="text-[var(--color-text-secondary)] mb-6 max-w-md">
-              {isLoading
-                ? <Skeleton className="h-4 w-48" />
-                : error
-                  ? <span className="text-red-500">{error}</span>
-                  : stats?.dueReviewCount === 0
-                    ? "No questions due for review. Great job!"
-                    : `You have ${stats?.dueReviewCount} questions ready for spaced repetition.`}
+              {dueReviewCount === 0
+                ? "No questions due for review. Great job!"
+                : `You have ${dueReviewCount} questions ready for spaced repetition.`}
             </div>
             <Link href="/practice" className="inline-flex items-center justify-center gap-2 bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white font-medium py-3 px-6 rounded-md shadow-lg shadow-[var(--color-brand-subtle)] transition-colors active:scale-95">
               <Play className="w-4 h-4 fill-current" aria-hidden="true" />
@@ -149,6 +162,58 @@ export function HomePage() {
             </div>
             <div className="mt-2 text-xs text-right text-[var(--color-text-tertiary)] font-mono">
               {xpToNext} XP to Level {level + 1}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* SRS Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <Card className="bg-[var(--color-bg-elevated)] border-[var(--color-border-default)]">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium uppercase tracking-widest text-[var(--color-text-tertiary)] flex items-center gap-2">
+              <BrainCircuit className="w-4 h-4" aria-hidden="true" />
+              SRS Overview
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-around text-center">
+              <div>
+                <div className="text-2xl font-bold font-mono text-[var(--color-text-primary)]">{srsStats.totalCards}</div>
+                <div className="text-xs text-[var(--color-text-tertiary)] mt-1">Tracked</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold font-mono text-amber-400">{srsStats.dueCards}</div>
+                <div className="text-xs text-[var(--color-text-tertiary)] mt-1">Due</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold font-mono text-emerald-400">{srsStats.masteredCards}</div>
+                <div className="text-xs text-[var(--color-text-tertiary)] mt-1">Mastered</div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-[var(--color-bg-elevated)] border-[var(--color-border-default)]">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium uppercase tracking-widest text-[var(--color-text-tertiary)] flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" aria-hidden="true" />
+              Interval Buckets
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              {([
+                { key: '1d', label: '≤1d', color: 'text-rose-400' },
+                { key: '2-7d', label: '2-7d', color: 'text-amber-400' },
+                { key: '8-30d', label: '8-30d', color: 'text-cyan-400' },
+                { key: '>30d', label: '>30d', color: 'text-emerald-400' },
+              ] as const).map(b => (
+                <div key={b.key} className="bg-[var(--color-bg-base)] rounded-lg p-3 border border-[var(--color-border-default)]">
+                  <div className={`text-lg font-bold font-mono ${b.color}`}>{srsStats.buckets[b.key]}</div>
+                  <div className="text-[10px] text-[var(--color-text-tertiary)] mt-0.5 uppercase tracking-wider">{b.label}</div>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>

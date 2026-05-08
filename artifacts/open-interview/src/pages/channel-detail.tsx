@@ -93,7 +93,7 @@ export function ChannelDetailPage() {
   const dueCount = channelCards.filter(c => c.dueDate <= today).length;
 
   const masteredIds = useMemo(
-    () => new Set(channelCards.filter(c => c.repetitions >= 3 || c.interval >= 30).map(c => c.questionId)),
+    () => new Set(channelCards.filter(c => c.repetitions >= 3 || c.interval >= 21).map(c => c.questionId)),
     [channelCards]
   );
 
@@ -206,7 +206,7 @@ export function ChannelDetailPage() {
               <button
                 key={diff}
                 onClick={() => setDifficultyFilter((diff === 'all' ? null : diff) as typeof difficultyFilter)}
-                className={`text-xs uppercase tracking-wider font-semibold px-3 py-1.5 rounded-full transition-colors ${
+                className={`text-xs uppercase tracking-wider font-semibold px-3 min-h-[44px] rounded-full transition-colors ${
                   (difficultyFilter === diff || (diff === 'all' && !difficultyFilter))
                     ? 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] border border-[var(--color-border-strong)]'
                     : 'text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)] border border-transparent'

@@ -119,13 +119,13 @@ export function BlogPage() {
            placeholder="Search articles..."
            value={searchQuery}
            onChange={e => setSearchQuery(e.target.value)}
-           className="flex-1 px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)]"
+            className="flex-1 px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[16px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none focus:border-[var(--color-brand)]"
          />
           <select
             data-testid="blog-filter"
             value={channelFilter}
             onChange={e => setChannelFilter(e.target.value)}
-            className="px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)]"
+            className="px-4 py-2 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[16px] text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-brand)]"
           >
             <option value="">All Channels</option>
             {channels.map(ch => (

@@ -363,7 +363,7 @@ export function FlashcardsPage() {
                   <button
                     key={box}
                     onClick={() => setActiveBoxFilter(activeBoxFilter === boxNum ? null : boxNum)}
-                    className={`text-xs px-2 py-1 rounded-full border transition-colors ${
+                    className={`text-xs px-2 min-h-[44px] rounded-full border transition-colors ${
                       activeBoxFilter === boxNum
                         ? 'border-[var(--color-brand)] bg-[var(--color-brand)]/10 text-[var(--color-brand)]'
                         : 'border-[var(--color-border-default)] text-[var(--color-text-tertiary)] hover:border-[var(--color-text-secondary)]'

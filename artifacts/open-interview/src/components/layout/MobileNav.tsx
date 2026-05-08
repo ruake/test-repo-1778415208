@@ -5,7 +5,7 @@ export function MobileNav() {
   const [location] = useLocation();
 
   return (
-    <nav aria-label="Main navigation" className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[var(--color-bg-elevated)] border-t border-[var(--color-border-default)] z-50 flex items-center justify-around px-2 pb-safe">
+    <nav aria-label="Main navigation" className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[var(--color-bg-elevated)] border-t border-[var(--color-border-default)] z-50 flex items-center justify-around px-2 pb-[max(env(safe-area-inset-bottom),8px)]">
       {MOBILE_NAV_ITEMS.map((item) => {
         const Icon = item.icon;
         const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href + "/"));

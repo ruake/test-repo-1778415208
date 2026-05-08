@@ -1,4 +1,4 @@
-export const QUALITY = { again: 0, hard: 3, good: 4, easy: 5 } as const
+export const QUALITY = { again: 0, hard: 2, good: 4, easy: 5 } as const
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
 
 export interface ReviewCard {

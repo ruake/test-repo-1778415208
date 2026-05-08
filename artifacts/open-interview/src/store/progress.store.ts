@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { calculateNextReview, ReviewCard, Rating } from '../lib/sm2';
+import { calculateNextReview, buildSRSQueue, ReviewCard, Rating } from '../lib/sm2';
 import { useUIStore } from './ui.store';
 import { BADGE_DEFS as BADGE_META, Badge as BaseBadge } from '../lib/badges';
 
@@ -11,6 +11,20 @@ export interface CertificationResult {
   score: number;
   date: string;
   attempts: number;
+}
+
+export interface SRSBucketStats {
+  '1d': number
+  '2-7d': number
+  '8-30d': number
+  '>30d': number
+}
+
+export interface SRSStats {
+  totalCards: number
+  dueCards: number
+  masteredCards: number
+  buckets: SRSBucketStats
 }
 
 interface BadgeDef extends Omit<typeof BADGE_META[number], 'description'> {
@@ -71,7 +85,9 @@ export interface ProgressState extends ProgressData {
   setDifficultyFilter: (difficulties: string[]) => void
   saveCertResult: (certId: string, passed: boolean, score: number) => void
   resetProgress: () => void
-  getSRSQueue: () => ReviewCard[]
+  getSRSQueue: (allIds?: string[]) => ReviewCard[]
+  getDueCount: () => number
+  getSRSStats: () => SRSStats
 }
 
 export const useProgressStore = create<ProgressState>()(
@@ -177,12 +193,50 @@ export const useProgressStore = create<ProgressState>()(
         };
       }),
 
-      getSRSQueue: (): ReviewCard[] => {
+      getSRSQueue: (allIds?: string[]): ReviewCard[] => {
+        const state = get();
+        const today = new Date().toISOString().slice(0, 10);
+        const cards = state.srsCards as Record<string, ReviewCard>;
+        if (allIds) {
+          const ids = buildSRSQueue(allIds, cards);
+          return ids.map(id => cards[id] ?? {
+            questionId: id,
+            interval: 0,
+            repetitions: 0,
+            easeFactor: 2.5,
+            dueDate: today,
+            lastReview: today,
+          });
+        }
+        return Object.values(cards)
+          .filter((c: ReviewCard) => c.dueDate <= today)
+          .sort((a: ReviewCard, b: ReviewCard) => a.dueDate.localeCompare(b.dueDate) || a.questionId.localeCompare(b.questionId));
+      },
+
+      getDueCount: () => {
         const state = get();
         const today = new Date().toISOString().slice(0, 10);
         return Object.values(state.srsCards as Record<string, ReviewCard>)
-          .filter((c: ReviewCard) => c.dueDate <= today)
-          .sort((a: ReviewCard, b: ReviewCard) => a.dueDate.localeCompare(b.dueDate) || a.questionId.localeCompare(b.questionId));
+          .filter((c: ReviewCard) => c.dueDate <= today).length;
+      },
+
+      getSRSStats: (): SRSStats => {
+        const state = get();
+        const cards = Object.values(state.srsCards as Record<string, ReviewCard>);
+        const today = new Date().toISOString().slice(0, 10);
+        const dueCards = cards.filter((c: ReviewCard) => c.dueDate <= today).length;
+        const masteredCards = cards.filter((c: ReviewCard) => c.repetitions >= 3 || c.interval >= 21).length;
+        return {
+          totalCards: cards.length,
+          dueCards,
+          masteredCards,
+          buckets: {
+            '1d': cards.filter((c: ReviewCard) => c.interval <= 1).length,
+            '2-7d': cards.filter((c: ReviewCard) => c.interval >= 2 && c.interval <= 7).length,
+            '8-30d': cards.filter((c: ReviewCard) => c.interval >= 8 && c.interval <= 30).length,
+            '>30d': cards.filter((c: ReviewCard) => c.interval > 30).length,
+          },
+        };
       },
 
       resetProgress: () => set({ ...DEFAULT_PROGRESS_STATE }),
@@ -208,26 +262,26 @@ export const useProgressStore = create<ProgressState>()(
         difficultyFilter: state.difficultyFilter,
       }),
       migrate: (persistedState: unknown, version) => {
-        const state = persistedState as Partial<ProgressData>;
+        const state = persistedState as Record<string, unknown>;
         if (!version || version < 2) {
           return {
             ...DEFAULT_PROGRESS_STATE,
             ...state,
             interestedChannels: null,
-            difficultyFilter: Array.isArray((state as Record<string, unknown>)?.difficultyFilter) ? (state as Record<string, unknown>).difficultyFilter as string[] : [],
-            badges: Array.isArray(state?.badges) ? state.badges : DEFAULT_PROGRESS_STATE.badges,
-            bookmarks: Array.isArray(state?.bookmarks) ? state.bookmarks : DEFAULT_PROGRESS_STATE.bookmarks,
-            srsCards: state?.srsCards && typeof state.srsCards === 'object' ? state.srsCards : DEFAULT_PROGRESS_STATE.srsCards,
-            certifications: state?.certifications && typeof state.certifications === 'object' ? state.certifications : DEFAULT_PROGRESS_STATE.certifications,
+            difficultyFilter: Array.isArray(state?.difficultyFilter) ? state.difficultyFilter as string[] : [],
+            badges: Array.isArray(state?.badges) ? state.badges as Badge[] : DEFAULT_PROGRESS_STATE.badges,
+            bookmarks: Array.isArray(state?.bookmarks) ? state.bookmarks as string[] : DEFAULT_PROGRESS_STATE.bookmarks,
+            srsCards: state?.srsCards && typeof state.srsCards === 'object' ? state.srsCards as Record<string, ReviewCard> : DEFAULT_PROGRESS_STATE.srsCards,
+            certifications: state?.certifications && typeof state.certifications === 'object' ? state.certifications as Record<string, CertificationResult> : DEFAULT_PROGRESS_STATE.certifications,
           } as unknown as ProgressState;
         }
         return {
           ...DEFAULT_PROGRESS_STATE,
           ...state,
-          badges: Array.isArray(state?.badges) ? state.badges : DEFAULT_PROGRESS_STATE.badges,
-          bookmarks: Array.isArray(state?.bookmarks) ? state.bookmarks : DEFAULT_PROGRESS_STATE.bookmarks,
-          srsCards: state?.srsCards && typeof state.srsCards === 'object' ? state.srsCards : DEFAULT_PROGRESS_STATE.srsCards,
-          certifications: state?.certifications && typeof state.certifications === 'object' ? state.certifications : DEFAULT_PROGRESS_STATE.certifications,
+          badges: Array.isArray(state?.badges) ? state.badges as Badge[] : DEFAULT_PROGRESS_STATE.badges,
+          bookmarks: Array.isArray(state?.bookmarks) ? state.bookmarks as string[] : DEFAULT_PROGRESS_STATE.bookmarks,
+          srsCards: state?.srsCards && typeof state.srsCards === 'object' ? state.srsCards as Record<string, ReviewCard> : DEFAULT_PROGRESS_STATE.srsCards,
+          certifications: state?.certifications && typeof state.certifications === 'object' ? state.certifications as Record<string, CertificationResult> : DEFAULT_PROGRESS_STATE.certifications,
         } as unknown as ProgressState;
       },
     }

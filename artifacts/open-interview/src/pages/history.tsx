@@ -106,7 +106,7 @@ export function HistoryPage() {
           <button
             onClick={handleClearHistory}
             disabled={isClearing}
-            className="flex items-center gap-1.5 text-xs text-[var(--color-text-tertiary)] hover:text-red-400 transition-colors px-3 py-1.5 rounded-md hover:bg-[var(--color-bg-subtle)] disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs text-[var(--color-text-tertiary)] hover:text-red-400 transition-colors px-3 min-h-[44px] rounded-md hover:bg-[var(--color-bg-subtle)] disabled:opacity-50"
             aria-label="Clear all history"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

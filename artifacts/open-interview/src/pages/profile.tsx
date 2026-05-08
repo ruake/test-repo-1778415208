@@ -183,7 +183,7 @@ export function ProfilePage() {
                 <button
                   key={n}
                   onClick={() => setDailyGoal(n)}
-                  className="font-mono text-xs px-3 py-1.5 rounded-md border transition-colors"
+                  className="font-mono text-xs px-3 min-h-[44px] rounded-md border transition-colors"
                   style={{
                     background: dailyGoal === n ? 'var(--color-brand-subtle)' : 'var(--color-bg-subtle)',
                     borderColor: dailyGoal === n ? 'var(--color-brand)' : 'var(--color-border-default)',
@@ -224,7 +224,7 @@ export function ProfilePage() {
                   <button
                     key={ch.id}
                     onClick={() => toggleChannel(ch.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs text-left transition-colors ${
+                    className={`flex items-center gap-2 px-3 min-h-[44px] rounded-lg border text-xs text-left transition-colors ${
                       isEnabled(ch.id)
                         ? 'bg-[var(--color-brand-subtle)] border-[var(--color-brand)] text-[var(--color-brand)]'
                         : 'bg-[var(--color-bg-subtle)] border-[var(--color-border-default)] text-[var(--color-text-secondary)] hover:border-[var(--color-text-tertiary)]'

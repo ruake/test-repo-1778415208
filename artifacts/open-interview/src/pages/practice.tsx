@@ -216,6 +216,23 @@ export function PracticePage() {
     return rawAll.filter(q => selectedDifficulties.includes(q.difficulty));
   }, [rawAll, selectedDifficulties]);
 
+  const srsCards = useProgressStore(s => s.srsCards);
+  const srsDueCount = useMemo(() => {
+    if (filteredAll.length === 0) return 0;
+    const today = new Date().toISOString().slice(0, 10);
+    const dueIds = new Set(
+      Object.entries(srsCards)
+        .filter(([_, c]) => c.dueDate <= today)
+        .map(([id]) => id)
+    );
+    return filteredAll.filter(q => dueIds.has(q.id)).length;
+  }, [srsCards, filteredAll]);
+
+  const unseenCards = useMemo(() => {
+    const seenIds = new Set(Object.keys(srsCards));
+    return rawAll.filter(q => !seenIds.has(q.id));
+  }, [srsCards, rawAll]);
+
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
@@ -265,7 +282,15 @@ export function PracticePage() {
 
     setUrlModeStarted(true);
     if (urlMode === 'quick') {
-      const quickIds = filteredDue.length > 0 ? filteredDue.map(q => q.id) : ids;
+      const today = new Date().toISOString().slice(0, 10);
+      const dueIds = new Set(
+        Object.entries(srsCards)
+          .filter(([_, c]) => c.dueDate <= today)
+          .map(([id]) => id)
+      );
+      const quickIds = srsDueCount > 0
+        ? filteredAll.filter(q => dueIds.has(q.id)).map(q => q.id)
+        : ids;
       startSession('quick', quickIds);
     } else if (urlMode === 'exam') {
       startSession('exam', ids.slice(0, 10), 15 * 60);
@@ -275,11 +300,25 @@ export function PracticePage() {
     } else if (urlMode === 'focused') {
       startSession('focused', ids);
     }
-  }, [urlMode, mode, urlModeStarted, loadingAll, loadingDue, filteredAll, filteredDue, rawAll, startSession]);
+  }, [urlMode, mode, urlModeStarted, loadingAll, loadingDue, filteredAll, filteredDue, rawAll, startSession, srsCards, srsDueCount]);
 
   const handleStartQuick = () => {
     setSelectedMode('quick');
-    const ids = filteredDue.length > 0 ? filteredDue.map(q => q.id) : filteredAll.map(q => q.id);
+    if (srsDueCount > 0) {
+      const today = new Date().toISOString().slice(0, 10);
+      const dueIds = new Set(
+        Object.entries(srsCards)
+          .filter(([_, c]) => c.dueDate <= today)
+          .map(([id]) => id)
+      );
+      const ids = filteredAll.filter(q => dueIds.has(q.id)).map(q => q.id);
+      if (ids.length > 0) {
+        trackEvent('practice_start', { mode: 'quick', question_count: ids.length });
+        startSession('quick', ids);
+        return;
+      }
+    }
+    const ids = filteredAll.map(q => q.id);
     if (ids.length > 0) {
       trackEvent('practice_start', { mode: 'quick', question_count: ids.length });
       startSession('quick', ids);
@@ -379,7 +418,6 @@ export function PracticePage() {
   }
 
   if (!mode && !urlMode) {
-    const dueCount = filteredDue.length;
     const hasQuestions = rawAll.length > 0;
 
     if (!hasQuestions) {
@@ -408,7 +446,7 @@ export function PracticePage() {
                 key={diff}
                 type="button"
                 onClick={() => toggleDifficulty(diff)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all border ${
+                className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-full text-sm font-medium transition-all border ${
                   isActive ? 'scale-105 shadow-sm' : 'opacity-60 hover:opacity-100'
                 }`}
                 style={{
@@ -438,7 +476,7 @@ export function PracticePage() {
           )}
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <button
               data-testid="mode-quick"
               type="button"
@@ -463,7 +501,7 @@ export function PracticePage() {
                   ? 'bg-[var(--color-brand)] text-white'
                   : 'bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)] group-hover:bg-[var(--color-brand)] group-hover:text-white'
               }`}>
-                Start Session ({dueCount} due)
+                Start Session ({srsDueCount} due)
               </span>
             </button>
 
@@ -605,25 +643,35 @@ export function PracticePage() {
             Good/Easy: <span className="text-[var(--color-success-text)] font-semibold">{correctCount}</span> &nbsp;·&nbsp;
             Again/Hard: <span className="text-[var(--color-warning-text)] font-semibold">{queue.length - correctCount}</span>
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3 justify-center">
             <Button
               onClick={() => startSession('quick', queue)}
               variant="outline"
-              className="border-[var(--color-border-strong)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)] px-6 py-3"
+              className="border-[var(--color-border-strong)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)] px-6 py-3 min-h-[44px]"
             >
               Practice Again
             </Button>
+            {unseenCards.length > 0 && (
+              <Button
+                onClick={() => startSession('quick', unseenCards.map(q => q.id))}
+                variant="outline"
+                className="border-[var(--color-brand)] text-[var(--color-brand)] hover:bg-[var(--color-brand-subtle)] px-6 py-3 min-h-[44px]"
+              >
+                <Play className="w-4 h-4 mr-2 fill-current" />
+                New Cards ({unseenCards.length})
+              </Button>
+            )}
             <Button
               onClick={handleShare}
               variant="outline"
-              className="border-[var(--color-border-strong)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)] px-6 py-3"
+              className="border-[var(--color-border-strong)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)] px-6 py-3 min-h-[44px]"
             >
               <Share2 className="w-4 h-4 mr-2" />
               Share Results
             </Button>
             <Button
               onClick={handleEnd}
-              className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white px-8 py-3"
+              className="bg-[var(--color-brand)] hover:bg-[var(--color-brand-hover)] text-white px-8 py-3 min-h-[44px]"
             >
               Return to Dashboard
             </Button>

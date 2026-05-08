@@ -54,7 +54,7 @@ export default function NotFound() {
                 placeholder="Search pages..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="pl-9 pr-4 bg-[var(--color-bg-base)] border-[var(--color-border-default)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
+                className="pl-9 pr-4 bg-[var(--color-bg-base)] border-[var(--color-border-default)] text-[16px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
                 aria-label="Search for a page"
               />
             </div>

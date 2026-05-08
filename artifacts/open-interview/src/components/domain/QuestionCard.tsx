@@ -1,6 +1,7 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Bookmark, BookmarkCheck, HelpCircle, Mic } from "lucide-react";
 import { usePracticeStore } from "../../store/practice.store";
@@ -11,6 +12,7 @@ import { useSwipe } from "../../hooks/use-swipe";
 import { recordAnswerHistory } from "../../lib/indexeddb";
 import { DIFFICULTY_COLORS } from "../../lib/constants";
 import { VoiceRecorder } from "./VoiceRecorder";
+import { calculateNextReview } from '../../lib/sm2';
 
 interface QuestionCardProps {
   id: string;
@@ -43,7 +45,25 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
   });
 
   const rating = responses[id];
+  const srsCardsMap = useProgressStore(s => s.srsCards);
+  const currentCard = srsCardsMap[id];
+
+  const nextIntervals = useMemo(() => {
+    const ratings = ['again', 'hard', 'good', 'easy'] as const;
+    return ratings.map(r => ({
+      rating: r,
+      nextCard: calculateNextReview(currentCard, r),
+    }));
+  }, [currentCard]);
+
+  const nextIntervalAfterRating = useMemo(() => {
+    if (!rating) return null;
+    return nextIntervals.find(n => n.rating === rating)?.nextCard ?? null;
+  }, [rating, nextIntervals]);
+
   const isBookmarked = bookmarks.includes(id);
+
+  const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleRate = useCallback((r: "again" | "hard" | "good" | "easy") => {
     rateQuestion(id, r);
@@ -64,7 +84,10 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
       localStorage.setItem(cacheKey, JSON.stringify(cache));
     } catch { /* localStorage unavailable */ }
 
-    if (onNext) setTimeout(onNext, 150);
+    if (onNext) {
+      if (advanceTimeoutRef.current) clearTimeout(advanceTimeoutRef.current);
+      advanceTimeoutRef.current = setTimeout(onNext, 1500);
+    }
   }, [id, rateQuestion, recordAnswer, addXP, addXPToast, channel, onNext]);
 
   useEffect(() => {
@@ -82,17 +105,20 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
         toggleBookmark(id);
       } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
-        if (revealed && rating && onNext) onNext();
+        if (revealed && rating && onNext) {
+          if (advanceTimeoutRef.current) clearTimeout(advanceTimeoutRef.current);
+          onNext();
+        }
       } else if (e.key === "Escape") {
         if (showShortcuts) { setShowShortcuts(false); e.preventDefault(); }
       } else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
         e.preventDefault();
         setShowShortcuts(s => !s);
       } else if (revealed && !rating) {
-        if (e.key === "1") handleRate("again");
-        if (e.key === "2") handleRate("hard");
-        if (e.key === "3") handleRate("good");
-        if (e.key === "4") handleRate("easy");
+        if (e.key === "1") { e.preventDefault(); handleRate("again"); }
+        if (e.key === "2") { e.preventDefault(); handleRate("hard"); }
+        if (e.key === "3") { e.preventDefault(); handleRate("good"); }
+        if (e.key === "4") { e.preventDefault(); handleRate("easy"); }
       }
     };
 
@@ -161,7 +187,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-[var(--color-text-secondary)] hover:text-white"
+                className="text-[var(--color-text-secondary)] hover:text-white min-w-[44px] min-h-[44px]"
                 onClick={() => { haptics.light(); toggleBookmark(id); }}
                 style={{ touchAction: 'manipulation' }}
                 aria-label={isBookmarked ? "Remove bookmark" : "Add bookmark"}
@@ -175,7 +201,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
                 variant="ghost"
                 size="icon"
                 onClick={() => setVoiceActive(!voiceActive)}
-                className={voiceActive ? "text-[var(--color-success-text)]" : "text-[var(--color-text-secondary)] hover:text-white"}
+                className={voiceActive ? "text-[var(--color-success-text)] min-w-[44px] min-h-[44px]" : "text-[var(--color-text-secondary)] hover:text-white min-w-[44px] min-h-[44px]"}
                 style={{ touchAction: 'manipulation' }}
                 aria-label={voiceActive ? "Voice recording active" : "Enable voice recording"}
               >
@@ -186,7 +212,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
               variant="ghost"
               size="icon"
               onClick={() => setShowShortcuts((s) => !s)}
-              className="text-[var(--color-text-secondary)] hover:text-white"
+              className="text-[var(--color-text-secondary)] hover:text-white min-w-[44px] min-h-[44px]"
               style={{ touchAction: 'manipulation' }}
               aria-label="Show keyboard shortcuts"
             >
@@ -266,27 +292,59 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
                   { r: 'hard',  label: 'Hard',  color: 'var(--color-recall-hard)',  bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.30)', activeBg: 'rgba(245,158,11,0.1)', kbd: '2' },
                   { r: 'good',  label: 'Good',  color: 'var(--color-recall-good)',  bg: 'rgba(6,182,212,0.12)',  border: 'rgba(6,182,212,0.30)',  activeBg: 'rgba(6,182,212,0.1)',  kbd: '3' },
                   { r: 'easy',  label: 'Easy',  color: 'var(--color-recall-easy)',  bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.30)', activeBg: 'rgba(16,185,129,0.1)', kbd: '4' },
-                ] as const).map(({ r, label, color, bg, border, activeBg, kbd }) => (
-                  <Button
-                    key={r}
-                    data-testid={`recall-${r}`}
-                    data-recall={r}
-                    variant="outline"
-                    className="recall-btn min-h-[44px] py-3 flex flex-col gap-1 transition-[background-color,border-color,transform] active:scale-95"
-                    style={{
-                      background: rating === r ? activeBg : bg,
-                      borderColor: rating === r ? color : border,
-                      touchAction: 'manipulation',
-                    }}
-                    onClick={() => handleRate(r)}
-                  >
-                    <span className="font-semibold" style={{ color }}>{label}</span>
-                    <span className="text-[10px] text-[var(--color-text-tertiary)] font-mono border border-[var(--color-border-default)] px-1.5 rounded">
-                      {kbd}
-                    </span>
-                  </Button>
-                ))}
+                ] as const).map(({ r, label, color, bg, border, activeBg, kbd }) => {
+                  const nextCard = nextIntervals.find(n => n.rating === r)?.nextCard;
+                  const nextDays = nextCard?.interval ?? 0;
+                  return (
+                    <Tooltip key={r}>
+                      <TooltipTrigger asChild>
+                        <Button
+                          data-testid={`recall-${r}`}
+                          data-recall={r}
+                          variant="outline"
+                          className="recall-btn min-h-[48px] py-3 flex flex-col gap-1 transition-[background-color,border-color,transform] active:scale-95"
+                          style={{
+                            background: rating === r ? activeBg : bg,
+                            borderColor: rating === r ? color : border,
+                            touchAction: 'manipulation',
+                          }}
+                          onClick={() => handleRate(r)}
+                          aria-label={`Rate ${label}`}
+                        >
+                          <span className="font-semibold" style={{ color }}>{label}</span>
+                          <span className="text-[10px] text-[var(--color-text-tertiary)] font-mono border border-[var(--color-border-default)] px-1.5 rounded">
+                            {kbd}
+                          </span>
+                        </Button>
+                      </TooltipTrigger>
+                      {!rating && nextDays > 0 && (
+                        <TooltipContent side="bottom">
+                          <p>Next: {nextDays <= 1 ? 'tomorrow' : `in ${nextDays} days`}</p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  );
+                })}
               </div>
+              {rating && nextIntervalAfterRating && (
+                <div className="text-center mt-3 animate-in fade-in slide-in-from-bottom-1 duration-200">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full"
+                    style={{
+                      color: 'var(--color-success-text)',
+                      background: 'rgba(16,185,129,0.1)',
+                      border: '1px solid rgba(16,185,129,0.3)',
+                    }}
+                  >
+                    Next review: {nextIntervalAfterRating.interval <= 1 ? 'tomorrow' : `in ${nextIntervalAfterRating.interval} days`}
+                  </span>
+                </div>
+              )}
+              {rating && onNext && (
+                <p className="text-center text-[10px] text-[var(--color-text-tertiary)] mt-2 font-mono">
+                  Next question in a moment&hellip; or press{' '}
+                  <kbd className="px-1 py-0.5 rounded border border-[var(--color-border-default)] bg-[var(--color-bg-subtle)]">N</kbd>
+                </p>
+              )}
             </div>
           </div>
         )}
