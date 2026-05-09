@@ -18,7 +18,8 @@ export const fetchers = {
     const res = await fetch(`/data/questions/${ch}.json`)
     const arr = await res.json()
     // Ensure every question has a stable `id` field. Some data files omit `id`.
-    return (arr || []).map((q: any, i: number) => ({ id: q.id ?? q.sourcePromptHash ?? `${ch}-${i}`, ...q }))
+    // Ensure id is unique even if sourcePromptHash repeats across entries by including the index
+    return (arr || []).map((q: any, i: number) => ({ id: q.id ?? `${q.sourcePromptHash ?? ch}-${i}`, ...q }))
   },
   certifications: ()             => fetch('/data/certifications.json').then((r) => r.json()),
   learningPaths:  ()             => fetch('/data/learning-paths.json').then((r) => r.json()),
