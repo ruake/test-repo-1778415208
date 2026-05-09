@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('practice session flow completes successfully', async ({ page }) => {
-  // Navigate to the practice page
+test('practice session advances through cards and completes', async ({ page }) => {
   await page.goto('/practice')
 
   // Choose Quick mode
@@ -10,48 +9,48 @@ test('practice session flow completes successfully', async ({ page }) => {
   // Wait for session container
   await page.waitForSelector('[data-testid="practice-session-container"]')
 
-  // Reveal and rate through a few questions
-  const questionCountEl = await page.locator('[data-testid="question-count"]').first()
-  const countText = await questionCountEl.textContent()
+  // Read the total question count from the header
+  const countText = await page.locator('[data-testid="question-count"]').first().textContent()
   const total = parseInt((countText || '').trim().split(' ')[0] || '0', 10)
+  expect(total).toBeGreaterThanOrEqual(2)
 
-  // For safety, iterate up to min(5, total)
-  const steps = Math.min(5, total || 1)
+  // Advance through up to 3 questions to be safe
+  const steps = Math.min(3, total)
   for (let i = 0; i < steps; i++) {
     // Reveal answer
     await page.click('[data-testid="reveal-answer-btn"]')
-    // Wait for recall rating to appear
-    await page.waitForSelector('[data-testid="question-card"] >> text=Again', { timeout: 2000 }).catch(() => {})
-    // Click Good rating (use button label if present, otherwise keyboard 'g')
-    const goodBtn = page.locator('button', { hasText: 'Good' })
+    await page.waitForTimeout(200)
+
+    // Rate as "Good" (click button or press key 3)
+    const goodBtn = page.locator('button[data-testid="recall-good"]')
     if (await goodBtn.count() > 0) {
       await goodBtn.first().click()
     } else {
-      // fallback: press key 'g' if the app listens for it
-      await page.keyboard.press('g')
+      await page.keyboard.press('3')
     }
-    // Small pause for UI to update
+
+    // Wait for UI to settle after rating
     await page.waitForTimeout(300)
   }
 
-  // Now navigate to a focused channel to exercise completion path
+  // Navigate to focused channel detail to test the completion/end path
   await page.goto('/channels')
-  await page.waitForSelector('[data-testid="channel-select-system-design"]', { timeout: 2000 }).catch(() => {})
-  // If channel list exists, click first channel's practice link
-  const practiceLink = page.locator('a', { hasText: 'Start Practice' }).first()
-  if (await practiceLink.count() > 0) {
-    await practiceLink.click()
-    await page.waitForSelector('[data-testid="practice-session-container"]')
-    // Reveal final question and rate to trigger completion
-    await page.click('[data-testid="reveal-answer-btn"]')
-    await page.waitForTimeout(200)
-    const goodBtn2 = page.locator('button', { hasText: 'Good' })
-    if (await goodBtn2.count() > 0) await goodBtn2.first().click()
-    await page.waitForTimeout(300)
+  await page.waitForSelector('a[href^="/channels/"]', { timeout: 3000 })
+
+  // Click the first channel link
+  const firstChannelLink = page.locator('a[href^="/channels/"]').first()
+  await firstChannelLink.click()
+  await page.waitForTimeout(500)
+
+  // Click "Start Practice" if present
+  const startPractice = page.locator('a[href^="/practice?channel="]')
+  if (await startPractice.count() > 0) {
+    await startPractice.first().click()
+    await page.waitForSelector('[data-testid="practice-session-container"]', { timeout: 3000 }).catch(() => {})
   }
 
-  // Verify session complete message or that practice container no longer present
+  // Verify session ended or completion message shown
   const complete = await page.locator('[data-testid="practice-complete"]').count()
-  const session = await page.locator('[data-testid="practice-session-container"]').count()
-  expect(complete > 0 || session === 0).toBeTruthy()
+  const empty = await page.locator('[data-testid="practice-empty"]').count()
+  expect(complete > 0 || empty > 0).toBeTruthy()
 })

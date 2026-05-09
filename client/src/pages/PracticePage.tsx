@@ -23,8 +23,8 @@ export function PracticePage() {
   })
 
   const { data: questions, isLoading, isFetching } = useQuery({
-    queryKey: ['questions', channel ?? 'system-design'],
-    queryFn: () => fetchers.questions(channel ?? 'system-design'),
+    queryKey: ['questions', channel ?? 'all'],
+    queryFn: () => fetchers.questions(channel ?? 'all'),
     enabled: !!mode && (mode !== 'focused' || !!channel),
   })
 

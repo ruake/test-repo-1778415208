@@ -49,8 +49,10 @@ export function PracticeSession({ questions, mode, examDurationSecs, onComplete 
 
   useEffect(() => {
     const unsub = usePracticeStore.subscribe((s, prev) => {
-      if (s.currentIndex !== prev.currentIndex || s.mode !== prev.mode) {
-        console.log('STORE:', { mode: s.mode, idx: s.currentIndex, revealed: s.revealed })
+      if (s.currentIndex !== prev.currentIndex || s.mode !== prev.mode || s.revealed !== prev.revealed) {
+        try {
+          console.log('STORE:', JSON.stringify({ mode: s.mode, idx: s.currentIndex, revealed: s.revealed, queueLen: s.queue.length }))
+        } catch { console.log('STORE: <unserializable>') }
       }
     })
     return unsub
