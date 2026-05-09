@@ -28,6 +28,10 @@ export const usePracticeStore = create<PracticeState>((set) => ({
     set({ mode, queue: ids, currentIndex: 0, revealed: false, responses: {}, examDurationSecs }),
   revealAnswer: () => set({ revealed: true }),
   rateQuestion: (id, rating) => set((s) => ({ responses: { ...s.responses, [id]: rating } })),
-  nextQuestion: () => set((s) => ({ currentIndex: s.currentIndex + 1, revealed: false })),
+  // Prevent advancing past the end of the queue to avoid stale/undefined current items
+  nextQuestion: () => set((s) => ({
+    currentIndex: s.currentIndex < Math.max(0, s.queue.length - 1) ? s.currentIndex + 1 : s.currentIndex,
+    revealed: false,
+  })),
   endSession: () => set({ mode: null, queue: [], currentIndex: 0, revealed: false, responses: {} }),
 }))

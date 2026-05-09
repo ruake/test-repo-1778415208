@@ -123,7 +123,6 @@ function Router() {
           <Switch>
             <Route path="/" component={HomePage} />
             <Route path="/practice" component={PracticePage} />
-            <Route path="/practice/:id" component={PracticePage} />
             <Route path="/channels" component={ChannelsPage} />
             <Route path="/channels/:id" component={ChannelDetailPage} />
             <Route path="/learn" component={LearnPage} />

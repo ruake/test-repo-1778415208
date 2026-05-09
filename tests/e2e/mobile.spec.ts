@@ -1,4 +1,4 @@
-import { test, devices, expect } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 
 test.describe('mobile tests - iPhone 14', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,7 +7,7 @@ test.describe('mobile tests - iPhone 14', () => {
 
   test('bottom tab bar visible and functional', async ({ page }) => {
     await page.goto('/')
-
+    await page.waitForLoadState('networkidle')
     await expect(page.locator('[data-testid="mobile-nav-home"]')).toBeVisible()
     await expect(page.locator('[data-testid="mobile-nav-practice"]')).toBeVisible()
     await expect(page.locator('[data-testid="mobile-nav-channels"]')).toBeVisible()
@@ -17,17 +17,19 @@ test.describe('mobile tests - iPhone 14', () => {
 
   test('bottom nav tap navigates correctly', async ({ page }) => {
     await page.goto('/')
-
-    await page.tap('[data-testid="mobile-nav-practice"]')
+    await page.waitForLoadState('networkidle')
+    await page.click('[data-testid="mobile-nav-practice"]')
     await expect(page).toHaveURL(/practice/)
 
     await page.goto('/')
-    await page.tap('[data-testid="mobile-nav-channels"]')
+    await page.waitForLoadState('networkidle')
+    await page.click('[data-testid="mobile-nav-channels"]')
     await expect(page).toHaveURL(/channels/)
   })
 
   test('touch targets minimum 44x44px', async ({ page }) => {
     await page.goto('/')
+    await page.waitForLoadState('networkidle')
 
     const navItems = [
       '[data-testid="mobile-nav-home"]',
@@ -65,21 +67,21 @@ test.describe('mobile tests - Pixel 7', () => {
 
   test('bottom nav visible on Android', async ({ page }) => {
     await page.goto('/')
-
+    await page.waitForLoadState('networkidle')
     await expect(page.locator('[data-testid="mobile-nav-home"]')).toBeVisible()
     await expect(page.locator('[data-testid="mobile-nav-practice"]')).toBeVisible()
   })
 
   test('navigation works on Android', async ({ page }) => {
     await page.goto('/')
-
-    await page.tap('[data-testid="mobile-nav-learn"]')
+    await page.waitForLoadState('networkidle')
+    await page.click('[data-testid="mobile-nav-learn"]')
     await expect(page).toHaveURL(/learn/)
   })
 
   test('touch targets minimum 44x44px on Android', async ({ page }) => {
     await page.goto('/')
-
+    await page.waitForLoadState('networkidle')
     const navItem = page.locator('[data-testid="mobile-nav-home"]').first()
     const boundingBox = await navItem.boundingBox()
     expect(boundingBox).not.toBeNull()

@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Router, Route, Switch, useLocation } from 'wouter'
 import { AppShell } from './components/layout/AppShell'
 import { ExamLayout } from './components/layout/ExamLayout'
 import { SearchModal } from './components/domain/search/SearchModal'
 import { ErrorBoundary } from './components/layout/ErrorBoundary'
+import { useUIStore } from './store/ui.store'
 
 const HomePage           = lazy(() => import('./pages/HomePage').then(m => ({ default: m.HomePage })))
 const PracticePage       = lazy(() => import('./pages/PracticePage').then(m => ({ default: m.PracticePage })))
@@ -31,13 +32,25 @@ function Spinner() {
 function Routes() {
   const [location] = useLocation()
   const isExam = location.includes('?mode=exam')
+  const { openSearch, closeSearch, searchOpen } = useUIStore()
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        if (searchOpen) closeSearch()
+        else openSearch()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [openSearch, closeSearch, searchOpen])
 
   const content = (
     <ErrorBoundary>
       <Suspense fallback={<Spinner />}>
         <Switch>
           <Route path="/"                    component={HomePage} />
-          <Route path="/practice/:id"        component={PracticePage} />
           <Route path="/practice"            component={PracticePage} />
           <Route path="/channels/:id"        component={ChannelDetailPage} />
           <Route path="/channels"            component={ChannelsPage} />

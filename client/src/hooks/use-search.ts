@@ -24,16 +24,25 @@ export function useSearch() {
       }
     } catch { /* fallback */ }
 
-    // Fuzzy fallback: filter channels.json
+    // Fuzzy fallback: filter channels.json + blog posts
     try {
-      const channels = await fetch('/data/meta/channels.json').then(r => r.json()) as Array<{ id: string; name: string; description: string }>
       const q = query.toLowerCase()
-      setResults(
-        channels
-          .filter(c => c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q))
-          .slice(0, 5)
-          .map(c => ({ url: `/channels/${c.id}`, title: c.name, excerpt: c.description }))
-      )
+      const [channels, blogPosts] = await Promise.all([
+        fetch('/data/meta/channels.json').then(r => r.json() as Promise<Array<{ id: string; name: string; description?: string; questionCount: number }>>).catch(() => []),
+        fetch('/data/blog/posts.json').then(r => r.json() as Promise<Array<{ title: string; slug: string; summary: string; tags?: string[] }>>).catch(() => []),
+      ])
+      const results: SearchResult[] = []
+      for (const c of channels) {
+        if (c.name.toLowerCase().includes(q) || (c.description?.toLowerCase() ?? '').includes(q)) {
+          results.push({ url: `/channels/${c.id}`, title: c.name, excerpt: c.description ?? `${c.questionCount} questions` })
+        }
+      }
+      for (const p of blogPosts) {
+        if (p.title.toLowerCase().includes(q) || p.summary.toLowerCase().includes(q) || p.tags?.some(t => t.toLowerCase().includes(q))) {
+          results.push({ url: `/blog/${p.slug}`, title: p.title, excerpt: p.summary })
+        }
+      }
+      setResults(results.slice(0, 10))
     } catch { setResults([]) }
     finally { setLoading(false) }
   }, [])

@@ -21,10 +21,12 @@ export function PracticeSession({ questions, mode, examDurationSecs, onComplete 
   const { addXPToast } = useUIStore()
   const { addAnswer } = useIDB()
 
+  // startSession should only run when mode, examDurationSecs, or the question ids change.
+  const questionIdsKey = questions.map(q => q.id).join(',')
   useEffect(() => {
     startSession(mode, questions.map(q => q.id), examDurationSecs)
     return () => endSession()
-  }, [mode, examDurationSecs, startSession, endSession, questions])
+  }, [mode, examDurationSecs, startSession, endSession, questionIdsKey])
 
   const current = questions[currentIndex]
 
@@ -36,9 +38,23 @@ export function PracticeSession({ questions, mode, examDurationSecs, onComplete 
     addXPToast(xp, r)
     addAnswer({ questionId: current.id, rating: r, channel: current.channel, answeredAt: new Date().toISOString() })
     rateQuestion(current.id, r)
-    if (currentIndex >= questions.length - 1) { endSession(); onComplete?.() }
-    else nextQuestion()
+    if (currentIndex >= questions.length - 1) {
+      // End the session in store and call onComplete to notify parent
+      endSession()
+      onComplete?.()
+    } else {
+      nextQuestion()
+    }
   }
+
+  useEffect(() => {
+    const unsub = usePracticeStore.subscribe((s, prev) => {
+      if (s.currentIndex !== prev.currentIndex || s.mode !== prev.mode) {
+        console.log('STORE:', { mode: s.mode, idx: s.currentIndex, revealed: s.revealed })
+      }
+    })
+    return unsub
+  }, [])
 
   useKeyboardShortcuts({
     onReveal: revealAnswer,

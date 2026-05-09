@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearch } from 'wouter'
 import { fetchers } from '../lib/query-client'
@@ -12,7 +12,8 @@ export function PracticePage() {
   const search = useSearch()
   const params = new URLSearchParams(search)
   const urlChannel = params.get('channel')
-  const [mode, setMode] = useState<Mode | null>(null)
+  const urlMode = params.get('mode') as Mode | null
+  const [mode, setMode] = useState<Mode | null>(urlMode)
   const [channel, setChannel] = useState<string | null>(urlChannel)
   const [done, setDone] = useState(false)
 
@@ -28,6 +29,7 @@ export function PracticePage() {
   })
 
   const qs = (questions as Question[] | undefined) ?? []
+  const sessionQuestions = useMemo(() => mode === 'exam' ? qs : qs.slice(0, 10), [mode, qs])
 
   const handleModeSelect = (selectedMode: Mode, selectedChannel?: string) => {
     setMode(selectedMode)
@@ -111,7 +113,7 @@ export function PracticePage() {
         </button>
       </div>
       <PracticeSession
-        questions={mode === 'exam' ? qs : qs.slice(0, 10)}
+        questions={sessionQuestions}
         mode={mode}
         examDurationSecs={examDurationSecs}
         onComplete={() => setDone(true)}

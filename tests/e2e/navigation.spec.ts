@@ -8,7 +8,7 @@ test.describe("navigation tests", () => {
 
     const navItems = ["home", "practice", "learn", "channels", "profile"];
     for (const item of navItems) {
-      const navElement = page.locator(`[data-nav="${item}"]`);
+      const navElement = page.locator(`[data-nav="${item}"]`).first();
       await expect(navElement).toBeAttached();
     }
   });
@@ -16,13 +16,13 @@ test.describe("navigation tests", () => {
   test("active nav item is highlighted", async ({ page }) => {
     await page.goto("/");
 
-    const homeNav = page.locator('[data-nav="home"]');
+    const homeNav = page.locator('[data-nav="home"]').first();
     await expect(homeNav).toHaveAttribute("aria-current", "page");
 
     await page.click('[data-testid="sidebar-nav-practice"]');
     await expect(page).toHaveURL("/practice");
 
-    const practiceNav = page.locator('[data-nav="practice"]');
+    const practiceNav = page.locator('[data-nav="practice"]').first();
     await expect(practiceNav).toHaveAttribute("aria-current", "page");
   });
 
@@ -50,23 +50,30 @@ test.describe("navigation tests", () => {
 
   test("keyboard shortcut g+h navigates home", async ({ page }) => {
     await page.goto("/practice");
+    await page.waitForLoadState("networkidle");
     await page.keyboard.press("g");
+    await page.waitForTimeout(100);
     await page.keyboard.press("h");
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/", { timeout: 5000 });
   });
 
   test("keyboard shortcut g+p navigates to practice", async ({ page }) => {
     await page.goto("/");
+    await page.waitForLoadState("networkidle");
     await page.keyboard.press("g");
+    await page.waitForTimeout(100);
     await page.keyboard.press("p");
-    await expect(page).toHaveURL("/practice");
+    await expect(page).toHaveURL("/practice", { timeout: 5000 });
   });
 
   test("keyboard shortcut g+l navigates to learn", async ({ page }) => {
     await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.locator("body").click();
     await page.keyboard.press("g");
+    await page.waitForTimeout(200);
     await page.keyboard.press("l");
-    await expect(page).toHaveURL("/learn");
+    await expect(page).toHaveURL("/learn", { timeout: 5000 });
   });
 
   test("404 page shows for unknown routes", async ({ page }) => {

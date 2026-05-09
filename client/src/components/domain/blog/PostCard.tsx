@@ -13,6 +13,7 @@ export function PostCard({ slug, title, summary, channel, readingTime, tags }: P
   return (
     <Link
       href={`/blog/${slug}`}
+      data-testid={`blog-post-${slug}`}
       style={{
         display: 'block', background: 'var(--bg-elevated)', border: '1px solid var(--border)',
         borderRadius: 12, padding: 20, textDecoration: 'none',

@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'wouter'
+import { useEffect, useRef } from 'react'
 import { useUIStore } from '../../store/ui.store'
 import { XPToast } from '../domain/gamification/XPToast'
 
@@ -13,9 +14,29 @@ const NAV_ITEMS = [
 interface Props { children: React.ReactNode }
 
 export function AppShell({ children }: Props) {
-  const [location] = useLocation()
+  const [location, setLocation] = useLocation()
   const { sidebarCollapsed, toggleSidebar } = useUIStore()
   const sidebarW = sidebarCollapsed ? 56 : 240
+
+  // Global navigation keyboard shortcuts (g+h, g+p, g+l)
+  const seq = useRef<string[]>([])
+  const seqTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      seq.current.push(e.key.toLowerCase())
+      clearTimeout(seqTimer.current)
+      seqTimer.current = setTimeout(() => { seq.current = [] }, 1000)
+      const s = seq.current.join('')
+      if (s === 'gh') { setLocation('/'); seq.current = [] }
+      else if (s === 'gp') { setLocation('/practice'); seq.current = [] }
+      else if (s === 'gl') { setLocation('/learn'); seq.current = [] }
+      else if (s === 'gc') { setLocation('/channels'); seq.current = [] }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [setLocation])
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-base)' }}>

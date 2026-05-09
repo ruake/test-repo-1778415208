@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v4'
+const CACHE_VERSION = 'v5'
 const DATA_CACHE   = `oi-data-${CACHE_VERSION}`
 const STATIC_CACHE = `oi-static-${CACHE_VERSION}`
 const APP_SHELL    = `oi-app-shell-${CACHE_VERSION}`
@@ -113,23 +113,11 @@ self.addEventListener('fetch', e => {
     return
   }
 
-  // Static assets: cache-first with background update
+  // Static assets: network-first, fall back to cache (offline support)
   if (url.pathname.match(/\.(js|css|woff2?|woff|ttf|eot|png|svg|webp|jpg|jpeg|gif|ico)$/)) {
     e.respondWith(
       (async () => {
         const cache = await caches.open(STATIC_CACHE)
-        const cached = await cache.match(e.request)
-
-        if (cached) {
-          // Background update
-          fetch(e.request).then(async res => {
-            if (res.ok) {
-              await cache.put(e.request, res.clone())
-            }
-          }).catch(() => {})
-          return cached
-        }
-
         try {
           const res = await fetch(e.request)
           if (res.ok) {
@@ -137,6 +125,8 @@ self.addEventListener('fetch', e => {
           }
           return res
         } catch {
+          const cached = await cache.match(e.request)
+          if (cached) return cached
           throw new Error('Asset not cached and network failed')
         }
       })()

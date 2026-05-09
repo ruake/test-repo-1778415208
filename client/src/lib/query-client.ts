@@ -14,7 +14,12 @@ export const queryClient = new QueryClient({
 
 export const fetchers = {
   channels:       ()             => fetch('/data/meta/channels.json').then((r) => r.json()),
-  questions:      (ch: string)   => fetch(`/data/questions/${ch}.json`).then((r) => r.json()),
+  questions:      async (ch: string) => {
+    const res = await fetch(`/data/questions/${ch}.json`)
+    const arr = await res.json()
+    // Ensure every question has a stable `id` field. Some data files omit `id`.
+    return (arr || []).map((q: any, i: number) => ({ id: q.id ?? q.sourcePromptHash ?? `${ch}-${i}`, ...q }))
+  },
   certifications: ()             => fetch('/data/certifications.json').then((r) => r.json()),
   learningPaths:  ()             => fetch('/data/learning-paths.json').then((r) => r.json()),
   blogPosts:      ()             => fetch('/data/blog-posts.json').then((r) => r.json()),
