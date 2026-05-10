@@ -1,5 +1,6 @@
 [
   {
+    "id": "f032280a8e54",
     "type": "question",
     "question": "Your team needs to optimize a Node.js application's Docker image build process where every code change triggers a full reinstallation of npm dependencies, even when the dependency manifest files are unchanged. What strategy would you use to reduce unnecessary rebuild time?",
     "answer": "You should split the Dockerfile into two distinct steps for dependency handling. First, copy only the package manifest files (package.json, package-lock.json) into the image, then run the dependency installation command. Only after that, copy the remaining application code. This leverages Docker's layer caching: the dependency layer is only rebuilt when manifest files change, not when application code updates, cutting rebuild time for code-only changes.",
@@ -36,6 +37,7 @@
     "sourcePromptHash": "2b8e9d79cedbb0c2ddc639e138aec27adc25e89135c99ea69a94502301b85816"
   },
   {
+    "id": "8d1f589aa9b1",
     "type": "question",
     "question": "Your team needs to optimize a Docker image build for a Python application where every build runs 'pip install -r requirements.txt' even when no dependencies change, leading to 15-minute build times. What Docker layer caching rule is being violated, and how would you restructure the Dockerfile to fix this?",
     "answer": "Docker caches layers sequentially, invalidating all subsequent layers if an earlier layer changes. Copying application code before running dependency installation means any code change invalidates the cached dependency layer. Fix this by copying only the dependency manifest first, installing dependencies, then copying the remaining application code. This ensures dependency installation only reruns when the manifest is modified.",

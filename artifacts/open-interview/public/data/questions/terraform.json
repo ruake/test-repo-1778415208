@@ -1,5 +1,6 @@
 [
   {
+    "id": "2d86d0bb1635",
     "type": "question",
     "question": "Your team needs to manage 40+ AWS accounts with shared networking modules, but recent unversioned updates to core VPC modules caused downtime in 3 production accounts. How would you restructure your Terraform setup to prevent shared module changes from breaking dependent deployments while keeping modules reusable?",
     "answer": "First, version all shared modules in a private Terraform registry and pin each account's module source to a specific semantic version, never use mutable references like latest. Set up a CI pipeline that runs terraform plan against all dependent account configurations when a shared module PR is opened, plus automated integration tests in ephemeral test accounts before merging changes. This isolates accounts from untested updates.",
@@ -37,6 +38,7 @@
     "sourcePromptHash": "2f23639bcabf1fc0e611f43f56e31d5f59933006ec5f5cf84c69fd10f5d31cf4"
   },
   {
+    "id": "a673731708c5",
     "type": "question",
     "question": "You are designing a multi-account AWS infrastructure setup where each environment (dev, staging, prod) requires isolated state files, shared IAM modules, and strict cross-account access controls. The team needs to manage state for 12 accounts without duplicating module code. How do you structure the Terraform configuration to minimize code duplication, enforce state isolation, and simplify cross-account role assumption?",
     "answer": "Use a root module per environment, each with a backend config pointing to a unique S3 bucket key per account to isolate state. Publish shared IAM modules to a private registry, version them, and call from each root module to avoid duplication. For cross-account access, use terraform_remote_state with assumed roles, and configure provider aliases with AWS assume_role blocks for each target account.",

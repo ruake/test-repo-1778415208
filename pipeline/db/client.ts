@@ -118,7 +118,7 @@ export async function queryForExport(
     `SELECT data FROM content WHERE ${where.join(' AND ')} ORDER BY quality_score DESC, generated_at DESC`,
     params
   )
-  return rows.map(r => r.data)
+  return rows.map((r: ExportRow) => r.data)
 }
 
 export async function markExported(ids: string[]): Promise<void> {

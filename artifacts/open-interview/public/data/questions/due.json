@@ -1,5 +1,44 @@
 [
   {
+    "id": "4d49b0f56c78",
+    "type": "question",
+    "question": "Your team needs to build a real-time anomaly detection system for a high-throughput IoT sensor stream processing 1M events per second. The system must flag sequences where 3 consecutive sensor readings exceed 95% of the historical max within a 10-second sliding window, with O(1) time per event and minimal memory. What data structure and algorithm would you use?",
+    "answer": "Use a fixed-size circular buffer sized to hold 10 seconds of events (max 10M entries at 1M/s). Maintain a counter for consecutive high readings. For each new event, add it to the buffer, evict the oldest entry if full, decrement the counter if the evicted entry was high, increment if the new entry is high, and trigger an alert if the counter reaches 3. This delivers O(1) per event and predictable memory usage.",
+    "tldr": "Track consecutive high readings with a circular buffer and counter for O(1) per event processing.",
+    "eli5": "Imagine a rolling list of the last 10 seconds of thermometer readings. You keep a tally of how many in a row are too hot. Every time you add a new reading, you kick out the oldest one, update your tally if the old one was hot, and add the new one. If your tally hits 3, you sound the alarm.",
+    "channel": "algorithms",
+    "difficulty": "hard",
+    "tags": [
+      "sliding window",
+      "circular buffer",
+      "real-time processing",
+      "anomaly detection",
+      "data structures",
+      "algorithm optimization"
+    ],
+    "companies": [
+      "Google",
+      "AWS",
+      "Siemens",
+      "Honeywell",
+      "Tesla"
+    ],
+    "diagram": "graph LR\nA[New Event] --> B{Is reading >95% historical max?}\nB -->|Yes| C[Increment consecutive high count]\nB -->|No| D[Reset consecutive high count to 0]\nC --> E[Append to circular buffer]\nD --> E\nE --> F{Buffer size exceeds 10s of events?}\nF -->|Yes| G[Remove oldest buffer entry]\nG --> H{Removed entry was high?}\nH -->|Yes| I[Decrement consecutive high count]\nH -->|No| J[No change]\nI --> K{Consecutive high count >=3?}\nJ --> K\nK -->|Yes| L[Trigger anomaly alert]\nK -->|No| M[Process next event]",
+    "voiceKeywords": [
+      "circular buffer",
+      "sliding window",
+      "O(1) time complexity",
+      "consecutive count",
+      "buffer eviction",
+      "anomaly flagging"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163"
+  },
+  {
+    "id": "857cc2c1a17d",
     "type": "question",
     "question": "Your team needs to build a system that processes a continuous stream of timestamped user activity events, where each event has a user ID and a timestamp. You must return the number of unique active users in any sliding 5-minute window, but the system can only use O(k) memory where k is the number of unique users in the current window (not the total events processed). How would you implement this efficiently?",
     "answer": "Use a hash map to store each active user's latest timestamp in the current window, paired with a min-heap (priority queue) ordered by timestamp. For each new event, first remove all heap entries with timestamps older than 5 minutes from the window. Then update the user's timestamp in the map; if the user was just evicted, add their new entry to the heap. The heap size matches the number of unique users in the window, keeping memory at O(k) as required.",
@@ -38,6 +77,44 @@
     "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163"
   },
   {
+    "id": "b57e32cf0bdd",
+    "type": "question",
+    "question": "Your team needs to design a storage solution for 10PB of media assets requiring immediate retrieval for the first 30 days, infrequent access for the next 90 days, then 7 years in Glacier Deep Archive, plus immutable audit logs of all access. Which AWS services and configurations would you use?",
+    "answer": "Use S3 buckets with lifecycle policies to transition objects from S3 Standard to S3 Standard-IA after 30 days, then to Glacier Deep Archive after 120 days total. Enable S3 Object Lock for compliance retention, turn on S3 Server Access Logging to a dedicated S3 bucket, replicate logs to CloudWatch Logs for centralized audit trails. Apply least privilege IAM policies to restrict access, enable S3 Versioning to prevent accidental deletions.",
+    "tldr": "Configure S3 lifecycle policies, Object Lock, access logging, and IAM controls for compliant tiered storage.",
+    "eli5": "Imagine you have a giant toy box. For the first month, you keep toys on the top shelf for quick access. Next three months, move them to a less used middle shelf. After that, store them in a locked basement for 7 years. You keep a notebook listing everyone who touched each toy, and lock the toys so no one can throw them away by mistake.",
+    "channel": "aws",
+    "difficulty": "medium",
+    "tags": [
+      "s3",
+      "s3-lifecycle-policies",
+      "s3-object-lock",
+      "cloudwatch-logs",
+      "iam",
+      "storage-tiering"
+    ],
+    "companies": [
+      "Amazon",
+      "Netflix",
+      "Disney",
+      "AWS"
+    ],
+    "diagram": null,
+    "voiceKeywords": [
+      "S3 lifecycle policies",
+      "S3 Object Lock",
+      "S3 Server Access Logging",
+      "Glacier Deep Archive",
+      "least privilege IAM",
+      "S3 Versioning"
+    ],
+    "voiceSuitable": true,
+    "relatedIds": [],
+    "qualityScore": 80,
+    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
+  },
+  {
+    "id": "f1476d724b06",
     "type": "question",
     "question": "You are designing a real-time log processing system for a SaaS application that generates 20,000 log entries per second. Logs must be available for live querying for 14 days, then moved to low-cost storage for 60 days for audit compliance, then permanently deleted. Which AWS services would you use and how would you manage storage transitions?",
     "answer": "Use Amazon Kinesis Data Firehose to ingest and deliver logs to an S3 bucket configured with S3 Intelligent-Tiering for the first 14 days. Set an S3 Lifecycle Policy to transition objects to S3 Glacier Flexible Retrieval after 14 days, then expire them 60 days later. Use Amazon Athena for live querying of recent logs, and enable S3 Object Lock if audit immutability is required.",
@@ -75,6 +152,7 @@
     "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
   },
   {
+    "id": "86850439fdb5",
     "type": "question",
     "question": "Your team needs to build a distributed rate limiter for a high-traffic API gateway that serves 10k+ requests per second across 5 regional data centers. How do you ensure the rate limit is enforced consistently across all nodes without introducing single points of failure?",
     "answer": "Use a token bucket algorithm with a distributed store like Redis Cluster for shared state, but add local in-memory caching with 100ms TTL to reduce cross-data center latency. Synchronize rate limit counters asynchronously via gossip protocol between nodes, use consistent hashing to map clients to primary write nodes with replicas for failover, and handle clock skew with logical timestamps to avoid incorrect limit enforcement.",
@@ -110,77 +188,5 @@
     "relatedIds": [],
     "qualityScore": 80,
     "sourcePromptHash": "0b22edd0f8b47b438336ba8043392bcdce9e559023fded6cdbbb349e9fc32e13"
-  },
-  {
-    "type": "question",
-    "question": "Your team needs to deliver a compliance-critical feature before a strict regulatory deadline, but the lead engineer insists on a full refactor of legacy code that would push the launch three weeks late. How do you navigate this conflict to meet the deadline without compromising code quality or team trust?",
-    "answer": "First, I'd document the regulatory requirements and timeline constraints clearly, then hold a 1:1 with the lead to understand their quality concerns in detail. I'd propose a phased delivery approach: ship the minimum viable compliant feature by the deadline to meet regulatory needs, then schedule the full legacy refactor for the next sprint cycle. I'd align the PM and lead on this compromise, ensure the lead gets credit for flagging quality risks, and set up daily check-ins to track progress.",
-    "tldr": "Propose a phased delivery compromise to balance regulatory deadlines and code quality concerns.",
-    "eli5": "Imagine you must submit a school project by Friday, but your partner wants to redo the entire project perfectly, which would take until next week. You agree to submit the basic version that meets requirements on Friday, then improve it the following week so both of you get what you need.",
-    "channel": "behavioral",
-    "difficulty": "hard",
-    "tags": [
-      "conflict resolution",
-      "stakeholder management",
-      "engineering leadership",
-      "team dynamics",
-      "deadline management",
-      "behavioral interview"
-    ],
-    "companies": [
-      "Meta",
-      "Google",
-      "Amazon"
-    ],
-    "diagram": null,
-    "voiceKeywords": [
-      "phased delivery",
-      "stakeholder alignment",
-      "quality risks",
-      "compromise",
-      "1:1 sync",
-      "team morale",
-      "deadline management"
-    ],
-    "voiceSuitable": true,
-    "relatedIds": [],
-    "qualityScore": 80,
-    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d"
-  },
-  {
-    "type": "question",
-    "question": "Your team needs to build a daily batch ETL pipeline that ingests data from 12 heterogeneous upstream sources, some of which occasionally delay updates by up to 3 days. How do you ensure downstream reports reflect accurate, up-to-date data without rerunning full historical loads every day?",
-    "answer": "Implement incremental loading with watermarking using max event timestamps per source to only process new or updated records. Add a daily reconciliation step that checks for missing data from delayed sources up to 3 days back, merging updates into the target table with upsert logic. Store watermarks in a metadata table to track progress, and set up alerts for sources that miss the 3-day delay window to trigger manual review.",
-    "tldr": "Use incremental watermarked loads with daily reconciliation to handle delayed upstream data updates.",
-    "eli5": "Imagine you get homework from 12 classmates, some turn it in late. Instead of redoing all homework every day, you only check for new or late work since yesterday, add it to your folder, and ask the teacher if someone is more than 3 days late.",
-    "channel": "data-engineering",
-    "difficulty": "medium",
-    "tags": [
-      "batch ETL",
-      "incremental loading",
-      "watermarking",
-      "data pipeline",
-      "upstream data delays",
-      "data quality"
-    ],
-    "companies": [
-      "Netflix",
-      "Uber",
-      "Airbnb"
-    ],
-    "diagram": null,
-    "voiceKeywords": [
-      "incremental loading",
-      "watermarking",
-      "upsert",
-      "reconciliation",
-      "metadata table",
-      "delayed sources",
-      "alerting"
-    ],
-    "voiceSuitable": true,
-    "relatedIds": [],
-    "qualityScore": 80,
-    "sourcePromptHash": "b54da6cc9b58600e9660811973ecf96c43481ecd4b6ba93cc7a43785ce3ec7c9"
   }
 ]

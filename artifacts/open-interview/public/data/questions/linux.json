@@ -1,5 +1,6 @@
 [
   {
+    "id": "7c66fdcbd8f6",
     "type": "question",
     "question": "A system is experiencing silent process terminations under memory pressure, but the OOM killer logs are not present in dmesg. What kernel configuration or parameter is likely disabled, and how would you enable it and adjust the OOM score for a critical process to prevent it from being killed?",
     "answer": "The kernel’s OOM killer logging is disabled, likely because CONFIG_OOM_DUMP_TASK_LIST is not set, or the vm.oom_dump_tasks parameter is 0. Enable logging with sysctl -w vm.oom_dump_tasks=1, and check dmesg for OOM events. To protect a critical process, adjust its OOM score via /proc/[pid]/oom_score_adj: set to -1000 to make it unkillable, or a lower value to reduce its kill priority. Verify with cat /proc/[pid]/oom_score.",
@@ -37,6 +38,7 @@
     "sourcePromptHash": "9c383a35faa9570c2e494c4d92019a58d418290da2cfa5b3b657be2d54a43904"
   },
   {
+    "id": "c701f2c891a8",
     "type": "question",
     "question": "A system is experiencing frequent OOM kills of a critical containerized service, but the node shows 8GB of free memory via free -h. The service runs in a cgroup v2 with memory.max set to 2GB, and its RSS never exceeds 1.5GB. What is a likely root cause, and how would you verify it?",
     "answer": "The OOM trigger counts all memory charged to the cgroup, not just RSS. This includes page cache and kernel slab allocations like dentry or inode caches. If these push the cgroup's memory.current over the 2GB limit, the OOM killer activates even if RSS is low. Verify by reading /sys/fs/cgroup/memory.stat to see the full usage breakdown.",

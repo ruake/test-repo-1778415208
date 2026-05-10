@@ -2,13 +2,10 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "baseUrl": ".",
-    "paths": {
-      "@/*": ["./client/src/*"]
-    },
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "jsx": "react-jsx"
   },
   "include": ["pipeline", "scripts"],
-  "exclude": ["node_modules", "dist", "client/dist"]
+  "exclude": ["node_modules", "dist", "artifacts/open-interview/dist"]
 }

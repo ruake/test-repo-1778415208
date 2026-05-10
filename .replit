@@ -11,6 +11,27 @@ env = { "CI" = "true" }
 [workflows]
 runButton = "Project"
 
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "PORT=22564 pnpm --filter @workspace/open-interview run dev"
+waitForPort = 22564
+
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
@@ -61,4 +82,4 @@ externalPort = 3001
 
 [nix]
 channel = "stable-25_05"
-packages = ["unzip", "vim", "glib", "gtk3", "libdrm", "mesa", "libxkbcommon", "pango", "cairo", "gdk-pixbuf", "at-spi2-atk", "dbus", "nspr", "nss", "cups", "libnotify", "atk", "at-spi2-core", "expat", "libxcb", "xorg.libX11", "xorg.libXcomposite", "xorg.libXcursor", "xorg.libXdamage", "xorg.libXext", "xorg.libXfixes", "xorg.libXi", "xorg.libXrandr", "xorg.libXrender", "xorg.libXtst", "xorg.libXScrnSaver", "xorg.libxshmfence", "alsa-lib", "libpulseaudio", "dbus-glib", "eglexternalplatform", "libffi", "pcre", "util-linux", "zlib", "bzip2", "libpng", "libjpeg", "lcms2", "cron"]
+packages = ["unzip", "vim", "glib", "gtk3", "libdrm", "mesa", "libxkbcommon", "pango", "cairo", "gdk-pixbuf", "at-spi2-atk", "dbus", "nspr", "nss", "cups", "libnotify", "atk", "at-spi2-core", "expat", "libxcb", "xorg.libX11", "xorg.libXcomposite", "xorg.libXcursor", "xorg.libXdamage", "xorg.libXext", "xorg.libXfixes", "xorg.libXi", "xorg.libXrandr", "xorg.libXrender", "xorg.libXtst", "xorg.libXScrnSaver", "xorg.libxshmfence", "alsa-lib", "libpulseaudio", "dbus-glib", "eglexternalplatform", "libffi", "pcre", "util-linux", "zlib", "bzip2", "libpng", "libjpeg", "lcms2", "cron", "zip"]

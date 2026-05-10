@@ -10,10 +10,6 @@ function readJSON(path: string): unknown[] {
   try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return [] }
 }
 
-function isTmpFile(path: string): boolean {
-  return path.startsWith(tmpdir())
-}
-
 let pendingTmpFiles: string[] = []
 
 function atomicWriteJSON(path: string, data: unknown) {

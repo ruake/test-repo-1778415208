@@ -38,12 +38,10 @@ function getQueuePath(runId: string): string {
 }
 
 export class WorkerQueue {
-  private runId: string
   private state: QueueState
   private queuePath: string
 
   constructor(runId: string = `run-${Date.now()}`) {
-    this.runId = runId
     this.queuePath = getQueuePath(runId)
     ensureQueueDir()
     

@@ -1,7 +1,7 @@
 packages:
-  - 'client'
   - 'artifacts/*'
   - 'lib/*'
+  - 'pipeline'
 
 catalog:
   '@types/node': ^20.14.0

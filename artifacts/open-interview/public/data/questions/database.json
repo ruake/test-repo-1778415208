@@ -1,5 +1,6 @@
 [
   {
+    "id": "0e0633e2d955",
     "type": "question",
     "question": "Your team needs to build an inventory reservation system for a flash sale handling 100k requests per second, ensuring no overselling while keeping p99 latency under 50ms. Which database concurrency control approach would you use and why?",
     "answer": "Use SELECT FOR UPDATE with SKIP LOCKED on inventory rows plus short transaction timeouts. This acquires exclusive row locks only for available stock, skips already locked rows to cut contention, and atomically deducts inventory. Optimistic locking fails here: high contention causes retry storms, and app-level checks can't ensure consistency under 100k RPS load.",

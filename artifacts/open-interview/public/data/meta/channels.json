@@ -2,96 +2,109 @@
   {
     "id": "algorithms",
     "name": "Algorithms",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Data structures, algorithm design, time/space complexity, and problem-solving patterns."
   },
   {
     "id": "aws",
-    "name": "Aws",
-    "questionCount": 2
+    "name": "AWS",
+    "questionCount": 2,
+    "description": "Amazon Web Services cloud infrastructure, services, architecture, and best practices."
   },
   {
     "id": "backend",
     "name": "Backend",
-    "questionCount": 1
+    "questionCount": 1,
+    "description": "Server-side development, APIs, databases, and scalable architecture patterns."
   },
   {
     "id": "behavioral",
     "name": "Behavioral",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Soft skills, leadership, teamwork, conflict resolution, and STAR-format responses."
   },
   {
     "id": "data-engineering",
     "name": "Data Engineering",
-    "questionCount": 1
+    "questionCount": 1,
+    "description": "Data pipelines, ETL workflows, data lakes, warehouses, and streaming systems."
   },
   {
     "id": "database",
     "name": "Database",
-    "questionCount": 1
+    "questionCount": 1,
+    "description": "SQL, NoSQL, indexing, query optimization, and database design principles."
   },
   {
     "id": "devops",
     "name": "Devops",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "CI/CD pipelines, infrastructure as code, monitoring, and deployment strategies."
   },
   {
     "id": "docker",
     "name": "Docker",
-    "questionCount": 2
-  },
-  {
-    "id": "due",
-    "name": "Due",
-    "questionCount": 5
+    "questionCount": 2,
+    "description": "Containerization, Docker images, Compose, and container orchestration fundamentals."
   },
   {
     "id": "frontend",
     "name": "Frontend",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Web UI development, JavaScript, React, performance optimization, and browser APIs."
   },
   {
     "id": "kubernetes",
     "name": "Kubernetes",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Container orchestration, cluster management, deployments, and Kubernetes architecture."
   },
   {
     "id": "linux",
     "name": "Linux",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Linux system administration, shell scripting, file systems, and process management."
   },
   {
     "id": "ml-ai",
-    "name": "Ml Ai",
-    "questionCount": 2
+    "name": "ML AI",
+    "questionCount": 2,
+    "description": "Machine learning fundamentals, model training, evaluation, and AI system design."
   },
   {
     "id": "networking",
     "name": "Networking",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Network protocols, TCP/IP, DNS, load balancing, and distributed system communication."
   },
   {
     "id": "python",
     "name": "Python",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Python language features, idioms, libraries, and backend development patterns."
   },
   {
     "id": "security",
     "name": "Security",
-    "questionCount": 1
+    "questionCount": 1,
+    "description": "Application security, authentication, encryption, vulnerabilities, and secure coding."
   },
   {
     "id": "sre",
-    "name": "Sre",
-    "questionCount": 2
+    "name": "SRE",
+    "questionCount": 2,
+    "description": "Site reliability engineering, SLAs, incident management, and observability practices."
   },
   {
     "id": "system-design",
     "name": "System Design",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Large-scale distributed systems, scalability, reliability, and architectural trade-offs."
   },
   {
     "id": "terraform",
     "name": "Terraform",
-    "questionCount": 2
+    "questionCount": 2,
+    "description": "Infrastructure as code using Terraform, state management, modules, and providers."
   }
 ]

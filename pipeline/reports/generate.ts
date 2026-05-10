@@ -11,9 +11,13 @@ export async function generateReport(runId: string, stats: Record<string, unknow
   const recent = manifest.slice(-100)
   const byType: Record<string, { count: number; totalScore: number }> = {}
   for (const item of recent) {
-    if (!byType[item.type]) byType[item.type] = { count: 0, totalScore: 0 }
-    byType[item.type].count++
-    byType[item.type].totalScore += item.score ?? 0
+    let entry = byType[item.type]
+    if (!entry) {
+      entry = { count: 0, totalScore: 0 }
+      byType[item.type] = entry
+    }
+    entry.count++
+    entry.totalScore += item.score ?? 0
   }
 
   const scores = Object.entries(byType).map(([type, { count, totalScore }]) => ({

@@ -1,5 +1,6 @@
 [
   {
+    "id": "c3d9e75f0c8f",
     "type": "question",
     "question": "A system is experiencing sporadic 502 errors during peak hours, but staging cannot replicate the issue, and the service's error budget has been depleted twice in the prior quarter. What is your approach to resolve this and prevent future occurrences?",
     "answer": "First, review real-time and historical metrics (latency, request rates, backend health) across all tiers during peak periods. Check for resource exhaustion (CPU, memory, connection limits) on load balancers and backend services. Correlate with recent deploys, config changes, or traffic spikes. Validate findings with canary tests in production with limited traffic, then apply targeted fixes, update runbooks, and adjust SLO thresholds if misaligned with actual user experience.",
@@ -37,6 +38,7 @@
     "sourcePromptHash": "645e368ce1f1d459fe714ab1ecbb1b8b3b188494645e83fce3ad8df8adda11c6"
   },
   {
+    "id": "96d55893969c",
     "type": "question",
     "question": "Your team needs to implement a reliable alerting strategy for a microservices-based e-commerce platform that sees 5x traffic spikes during holiday sales, where current alerts fire 300+ false positives daily and miss 10% of actual outages. How do you redesign the alerting pipeline to reduce noise and improve detection accuracy?",
     "answer": "First, audit all existing alerts to map each to a specific SLI/SLO breach or user-impacting failure. Eliminate alerts not tied to user pain or SLOs. Implement multi-window, multi-burn-rate alerting for SLOs to catch slow and fast burns. Add context enrichment to alerts with links to dashboards, runbooks, and past incident data. Tune thresholds using historical traffic and incident data, then run game days to validate accuracy before full rollout.",

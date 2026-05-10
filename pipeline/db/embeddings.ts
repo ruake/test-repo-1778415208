@@ -12,7 +12,7 @@ export function embed(text: string): number[] {
     // Hash token to bucket (djb2)
     let h = 5381
     for (let i = 0; i < token.length; i++) h = ((h << 5) + h) ^ token.charCodeAt(i)
-    vec[Math.abs(h) % 384] += freq / tokens.length  // TF weight
+    vec[Math.abs(h) % 384]! += freq / tokens.length  // TF weight
   }
 
   // L2 normalize → unit vector for cosine similarity

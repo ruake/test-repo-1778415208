@@ -22,7 +22,7 @@ import { db } from '../db/client.js'
 import { fetchWithTimeout } from '../utils/http.js'
 import { validateMermaidDiagram } from '../utils/mermaid-validator.js'
 
-const mockDb = db as { pool: { query: ReturnType<typeof vi.fn> } }
+const mockDb = db as unknown as { pool: { query: ReturnType<typeof vi.fn> } }
 const mockFetch = fetchWithTimeout as ReturnType<typeof vi.fn>
 const mockValidate = validateMermaidDiagram as ReturnType<typeof vi.fn>
 
@@ -111,7 +111,7 @@ describe('enrich', () => {
       }
       const result = await enrich(item)
       const sources = result.sources as Array<{ url: string; title: string; reachable?: boolean }>
-      expect(sources[0].reachable).toBe(false)
+      expect(sources[0]!.reachable).toBe(false)
     })
 
     it('marks sources as unreachable when fetch throws', async () => {
@@ -122,7 +122,7 @@ describe('enrich', () => {
       }
       const result = await enrich(item)
       const sources = result.sources as Array<{ url: string; title: string; reachable?: boolean }>
-      expect(sources[0].reachable).toBe(false)
+      expect(sources[0]!.reachable).toBe(false)
     })
 
     it('handles multiple sources with mixed reachability', async () => {
@@ -138,8 +138,8 @@ describe('enrich', () => {
       }
       const result = await enrich(item)
       const sources = result.sources as Array<{ url: string; title: string; reachable?: boolean }>
-      expect(sources[0]).not.toHaveProperty('reachable')
-      expect(sources[1].reachable).toBe(false)
+      expect(sources[0]!).not.toHaveProperty('reachable')
+      expect(sources[1]!.reachable).toBe(false)
     })
 
     it('skips source validation for non-blog_post types', async () => {
