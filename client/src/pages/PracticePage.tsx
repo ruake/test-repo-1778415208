@@ -28,7 +28,7 @@ export function PracticePage() {
     enabled: !!mode && (mode !== 'focused' || !!channel),
   })
 
-  const qs = (questions as Question[] | undefined) ?? []
+  const qs = useMemo(() => (questions as Question[] | undefined) ?? [], [questions])
   const sessionQuestions = useMemo(() => mode === 'exam' ? qs : qs.slice(0, 10), [mode, qs])
 
   const handleModeSelect = (selectedMode: Mode, selectedChannel?: string) => {
@@ -100,9 +100,9 @@ export function PracticePage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <h1 style={{ color: 'var(--text-primary)', fontSize: 20, fontWeight: 600, margin: 0 }}>
           {mode.charAt(0).toUpperCase() + mode.slice(1)} Practice
-          <span style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 400, marginLeft: 12 }} data-testid="question-count">
-            {qs.length} question{qs.length !== 1 ? 's' : ''}
-          </span>
+            <span style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 400, marginLeft: 12 }} data-testid="question-count">
+              {sessionQuestions.length} question{sessionQuestions.length !== 1 ? 's' : ''}
+            </span>
         </h1>
         <button
           onClick={() => { setMode(null); setChannel(urlChannel) }}

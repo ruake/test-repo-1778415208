@@ -12,6 +12,12 @@ export function useKeyboardShortcuts(handlers: {
   const [, setLocation] = useLocation()
   const seq = useRef<string[]>([])
   const seqTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // Store latest handlers in a ref so the effect never becomes stale
+  const handlersRef = useRef(handlers)
+
+  useEffect(() => {
+    handlersRef.current = handlers
+  }, [handlers])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -28,18 +34,19 @@ export function useKeyboardShortcuts(handlers: {
       if (s === 'gl') { setLocation('/learn'); seq.current = []; return }
       if (s === 'gc') { setLocation('/learn/certs'); seq.current = []; return }
 
-      if (e.key === ' ' && handlers.onReveal) { e.preventDefault(); handlers.onReveal() }
-      if (e.key === '1' && handlers.onRate) handlers.onRate('again')
-      if (e.key === '2' && handlers.onRate) handlers.onRate('hard')
-      if (e.key === '3' && handlers.onRate) handlers.onRate('good')
-      if (e.key === '4' && handlers.onRate) handlers.onRate('easy')
-      if (e.key.toLowerCase() === 'b' && handlers.onBookmark) handlers.onBookmark()
-      if (e.key.toLowerCase() === 'n' && handlers.onNext) handlers.onNext()
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k' && handlers.onSearch) { e.preventDefault(); handlers.onSearch() }
-      if (e.key === 'Escape' && handlers.onClose) handlers.onClose()
+      const h = handlersRef.current
+      if (e.key === ' ' && h.onReveal) { e.preventDefault(); h.onReveal() }
+      if (e.key === '1' && h.onRate) h.onRate('again')
+      if (e.key === '2' && h.onRate) h.onRate('hard')
+      if (e.key === '3' && h.onRate) h.onRate('good')
+      if (e.key === '4' && h.onRate) h.onRate('easy')
+      if (e.key.toLowerCase() === 'b' && h.onBookmark) h.onBookmark()
+      if (e.key.toLowerCase() === 'n' && h.onNext) h.onNext()
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k' && h.onSearch) { e.preventDefault(); h.onSearch() }
+      if (e.key === 'Escape' && h.onClose) h.onClose()
     }
 
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [handlers, setLocation])
+  }, [setLocation])
 }
