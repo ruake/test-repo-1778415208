@@ -1,0 +1,146 @@
+[
+  {
+    "type": "flashcard",
+    "front": "What is the primary purpose of a REST API?",
+    "back": "REST APIs facilitate client-server communication via standard HTTP methods, following stateless, uniform interface design principles.",
+    "channel": "backend",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a variable in programming?",
+    "back": "A named memory location that stores a value, which can be updated or modified as a program runs.",
+    "channel": "kubernetes",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is the primary function of an API?",
+    "back": "An API (Application Programming Interface) defines rules and protocols for software components to communicate and exchange data.",
+    "channel": "algorithms",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is the purpose of a cache in computer systems?",
+    "back": "A cache stores frequently accessed data in faster memory to reduce retrieval time, improving performance by avoiding slower main storage access.",
+    "channel": "algorithms",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a compiler's primary function in software development?",
+    "back": "A compiler translates high-level, human-readable source code into machine-executable binary code or lower-level intermediate code, allowing computers to run programs.",
+    "channel": "system-design",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is an Application Programming Interface (API)?",
+    "back": "An API is a set of defined rules and protocols that enable different software applications to communicate and exchange data with each other.",
+    "channel": "system-design",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a variable in programming?",
+    "back": "A named storage location in memory that holds a value which can be modified during program execution.",
+    "channel": "aws",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a REST API?",
+    "back": "A REST API is an architectural style for web services that uses standard HTTP methods to enable communication and data transfer between clients and servers.",
+    "channel": "aws",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a CPU cache?",
+    "back": "A small, fast memory component near the CPU that stores frequently used data to speed up processing by reducing slower main memory accesses.",
+    "channel": "security",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is the main purpose of an API?",
+    "back": "An API (Application Programming Interface) specifies rules and protocols for different software systems to communicate and exchange data.",
+    "channel": "database",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a REST API?",
+    "back": "A REST API is a web service following REST architectural principles, using standard HTTP methods to perform CRUD operations on resources.",
+    "channel": "terraform",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is the primary function of a compiler?",
+    "back": "Translates high-level programming source code into low-level machine code or bytecode for computer execution.",
+    "channel": "frontend",
+    "difficulty": "medium",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is the purpose of a cache in computing systems?",
+    "back": "A cache stores frequently accessed data in a faster storage layer to reduce latency and boost performance by minimizing repeated expensive data retrieval operations.",
+    "channel": "devops",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a compiler's main purpose?",
+    "back": "A compiler translates entire source code into machine code or bytecode before execution, unlike an interpreter which processes code line-by-line at runtime.",
+    "channel": "terraform",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is a compiler's primary function?",
+    "back": "A compiler translates high-level source code into lower-level machine code or bytecode before execution, unlike interpreters which process code line-by-line at runtime.",
+    "channel": "kubernetes",
+    "difficulty": "easy",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  },
+  {
+    "type": "flashcard",
+    "front": "What is the primary purpose of a version control system?",
+    "back": "It tracks changes to code and files over time, allowing developers to revert modifications, collaborate with others, and maintain a complete project history.",
+    "channel": "database",
+    "difficulty": "medium",
+    "qualityScore": 80,
+    "sourcePromptHash": "9f660ee960234272a5b509ae24d09f122350187ade1bac74aa88615f75a03761"
+  }
+]

@@ -1,6 +1,5 @@
 [
   {
-    "id": "f7ce58ae8e77",
     "type": "question",
     "question": "Your team needs to deploy a critical payment service update to 10 global regions with zero downtime, but a past failed rollout caused a 30-minute outage. How do you structure the rollout pipeline to minimize risk and enable rapid, automated rollback if issues arise?",
     "answer": "First, configure a staged rollout: deploy to a single internal test region first, then 1% of prod traffic in one region, then 10% in each region sequentially. Integrate real-time error rate, latency, and payment success metrics into the pipeline. Set automated rollback triggers if metrics exceed thresholds. Use blue-green deployments per region to swap traffic instantly if rollback is needed, and store all deployment artifacts immutably for quick reverts.",
@@ -38,7 +37,6 @@
     "sourcePromptHash": "5e8d02f0c23b048968db8e60fe4ef5e0c5ae49f5e8ba21888082f2c17d0fd9c7"
   },
   {
-    "id": "99c729a4aff6",
     "type": "question",
     "question": "Your team needs to migrate a legacy monolithic application to a Kubernetes cluster with zero downtime, but the app uses in-memory session storage that does not persist across pod restarts. How do you structure the migration to avoid user session loss during the rollout?",
     "answer": "First, externalize the in-memory session storage to a shared persistent data store like Redis or Memcached that all app instances can access. Next, use a canary deployment strategy: deploy the K8s-compatible app version alongside the legacy monolith, configure ingress to route a small percentage of traffic to the new pods first. Validate session persistence for the canary traffic, then gradually increase the traffic split until 100% is on K8s, then decommission the legacy monolith instances.",

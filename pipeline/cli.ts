@@ -61,6 +61,20 @@ function render(s: PipelineStats) {
   lastLines = output.split('\n').length + 1
 }
 
+// ── Bulk command ─────────────────────────────────────────────────────────────
+
+if (args[0] === 'bulk') {
+  const bulkType = get('--type') ?? 'all'
+  const { runBulkQuestions } = await import('./jobs/bulk-questions.js')
+  const { runBulkFlashcards } = await import('./jobs/bulk-flashcards.js')
+  const { runBulkBlog } = await import('./jobs/bulk-blog.js')
+  const noDryRun = has('--no-dry-run')
+  if (bulkType === 'questions' || bulkType === 'all') await runBulkQuestions(!noDryRun)
+  if (bulkType === 'flashcards' || bulkType === 'all') await runBulkFlashcards()
+  if (bulkType === 'blog' || bulkType === 'all') await runBulkBlog(!noDryRun)
+  process.exit(0)
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 console.log(`\n  🏭  Data Generation Pipeline`)

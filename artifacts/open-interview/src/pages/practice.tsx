@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { usePracticeStore, type PracticeMode, type Rating } from "../store/practice.store";
 import { QuestionCard } from "../components/domain/QuestionCard";
+import { VoiceSession } from "../components/domain/VoiceSession";
 import { SessionTimer } from "../components/domain/SessionTimer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -720,18 +721,25 @@ export function PracticePage() {
       </div>
 
       <div className="flex-1 flex items-center justify-center">
-        <QuestionCard
-          id={currentQuestionData.id}
-          question={currentQuestionData.question}
-          answer={currentQuestionData.answer}
-          difficulty={currentQuestionData.difficulty}
-          channel={currentQuestionData.channel}
-          tags={currentQuestionData.tags}
-          revealed={revealed}
-          onReveal={revealAnswer}
-          onNext={nextQuestion}
-          isVoiceMode={mode === 'voice'}
-        />
+        {mode === 'voice' ? (
+          <VoiceSession
+            questions={queue.map(id => rawAll.find(q => q.id === id)).filter(Boolean) as typeof rawAll}
+            onComplete={handleEnd}
+          />
+        ) : (
+          <QuestionCard
+            id={currentQuestionData.id}
+            question={currentQuestionData.question}
+            answer={currentQuestionData.answer}
+            difficulty={currentQuestionData.difficulty}
+            channel={currentQuestionData.channel}
+            tags={currentQuestionData.tags}
+            revealed={revealed}
+            onReveal={revealAnswer}
+            onNext={nextQuestion}
+            isVoiceMode={false}
+          />
+        )}
       </div>
     </div>
   );

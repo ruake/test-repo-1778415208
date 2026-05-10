@@ -2,6 +2,7 @@ import { ReactNode, lazy } from "react";
 import { Sidebar } from "./Sidebar";
 import { MobileNav } from "./MobileNav";
 import { SearchCommand } from "./SearchCommand";
+import { OfflineBanner } from "./OfflineBanner";
 import { useGlobalKeyboardShortcuts } from "../../hooks/use-keyboard-shortcuts";
 
 const XPToast = lazy(() => import("../domain/XPToast").then(m => ({ default: m.XPToast })));
@@ -20,6 +21,7 @@ export function Layout({ children }: LayoutProps) {
       </a>
       <Sidebar />
       <main id="main-content" className="flex-1 flex flex-col min-w-0 overflow-y-auto relative pb-16 md:pb-0 scroll-smooth focus:outline-none" tabIndex={-1}>
+        <OfflineBanner />
         {children}
       </main>
       <MobileNav />

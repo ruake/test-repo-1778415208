@@ -1,0 +1,12 @@
+{
+  "id": "react-performance-patterns-2025",
+  "slug": "react-performance-patterns-2025",
+  "title": "React Performance Patterns in 2025",
+  "excerpt": "A practical guide to the most impactful React performance optimizations: memoization, code splitting, concurrent features, and avoiding common pitfalls.",
+  "body": "# React Performance Patterns in 2025\n\nReact apps can get slow fast. Here are the patterns that actually move the needle.\n\n## 1. Memoization — Use Sparingly\n\n`useMemo` and `useCallback` have overhead. Only apply them when:\n- The computation is genuinely expensive\n- The reference identity matters for a child component\n\n```tsx\nconst sorted = useMemo(() => items.sort(compareFn), [items])\n```\n\n## 2. Code Splitting with React.lazy\n\nSplit large routes and heavy components to reduce initial bundle size.\n\n```tsx\nconst Dashboard = lazy(() => import('./Dashboard'))\n```\n\n## 3. Virtualize Long Lists\n\nDon't render 10,000 rows. Use `@tanstack/react-virtual` to render only visible items.\n\n## 4. Avoid Anonymous Functions in JSX\n\nAnonymous functions create new references on every render, breaking `React.memo`.\n\n```tsx\n// Bad\n<Button onClick={() => handleClick(id)} />\n\n// Better\nconst handleItemClick = useCallback(() => handleClick(id), [id])\n<Button onClick={handleItemClick} />\n```\n\n## 5. Use Transitions for Non-Urgent Updates\n\n```tsx\nstartTransition(() => {\n  setSearchQuery(value)\n})\n```\n\nThis keeps the UI responsive while expensive re-renders happen in the background.\n\n## Summary\n\nProfile first with React DevTools, then optimize. Premature optimization wastes time.",
+  "channel": "frontend",
+  "tags": ["react", "performance", "javascript", "frontend"],
+  "readingTimeMinutes": 9,
+  "publishedAt": "Apr 05, 2025",
+  "qualityScore": 88
+}

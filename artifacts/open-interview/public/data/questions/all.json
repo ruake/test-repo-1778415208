@@ -1,6 +1,5 @@
 [
   {
-    "id": "4d49b0f56c78",
     "type": "question",
     "question": "Your team needs to build a real-time anomaly detection system for a high-throughput IoT sensor stream processing 1M events per second. The system must flag sequences where 3 consecutive sensor readings exceed 95% of the historical max within a 10-second sliding window, with O(1) time per event and minimal memory. What data structure and algorithm would you use?",
     "answer": "Use a fixed-size circular buffer sized to hold 10 seconds of events (max 10M entries at 1M/s). Maintain a counter for consecutive high readings. For each new event, add it to the buffer, evict the oldest entry if full, decrement the counter if the evicted entry was high, increment if the new entry is high, and trigger an alert if the counter reaches 3. This delivers O(1) per event and predictable memory usage.",
@@ -35,10 +34,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163"
+    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163",
+    "id": "4d49b0f56c78"
   },
   {
-    "id": "857cc2c1a17d",
     "type": "question",
     "question": "Your team needs to build a system that processes a continuous stream of timestamped user activity events, where each event has a user ID and a timestamp. You must return the number of unique active users in any sliding 5-minute window, but the system can only use O(k) memory where k is the number of unique users in the current window (not the total events processed). How would you implement this efficiently?",
     "answer": "Use a hash map to store each active user's latest timestamp in the current window, paired with a min-heap (priority queue) ordered by timestamp. For each new event, first remove all heap entries with timestamps older than 5 minutes from the window. Then update the user's timestamp in the map; if the user was just evicted, add their new entry to the heap. The heap size matches the number of unique users in the window, keeping memory at O(k) as required.",
@@ -74,10 +73,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163"
+    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163",
+    "id": "857cc2c1a17d"
   },
   {
-    "id": "b57e32cf0bdd",
     "type": "question",
     "question": "Your team needs to design a storage solution for 10PB of media assets requiring immediate retrieval for the first 30 days, infrequent access for the next 90 days, then 7 years in Glacier Deep Archive, plus immutable audit logs of all access. Which AWS services and configurations would you use?",
     "answer": "Use S3 buckets with lifecycle policies to transition objects from S3 Standard to S3 Standard-IA after 30 days, then to Glacier Deep Archive after 120 days total. Enable S3 Object Lock for compliance retention, turn on S3 Server Access Logging to a dedicated S3 bucket, replicate logs to CloudWatch Logs for centralized audit trails. Apply least privilege IAM policies to restrict access, enable S3 Versioning to prevent accidental deletions.",
@@ -111,10 +110,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
+    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c",
+    "id": "b57e32cf0bdd"
   },
   {
-    "id": "f1476d724b06",
     "type": "question",
     "question": "You are designing a real-time log processing system for a SaaS application that generates 20,000 log entries per second. Logs must be available for live querying for 14 days, then moved to low-cost storage for 60 days for audit compliance, then permanently deleted. Which AWS services would you use and how would you manage storage transitions?",
     "answer": "Use Amazon Kinesis Data Firehose to ingest and deliver logs to an S3 bucket configured with S3 Intelligent-Tiering for the first 14 days. Set an S3 Lifecycle Policy to transition objects to S3 Glacier Flexible Retrieval after 14 days, then expire them 60 days later. Use Amazon Athena for live querying of recent logs, and enable S3 Object Lock if audit immutability is required.",
@@ -149,10 +148,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
+    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c",
+    "id": "f1476d724b06"
   },
   {
-    "id": "86850439fdb5",
     "type": "question",
     "question": "Your team needs to build a distributed rate limiter for a high-traffic API gateway that serves 10k+ requests per second across 5 regional data centers. How do you ensure the rate limit is enforced consistently across all nodes without introducing single points of failure?",
     "answer": "Use a token bucket algorithm with a distributed store like Redis Cluster for shared state, but add local in-memory caching with 100ms TTL to reduce cross-data center latency. Synchronize rate limit counters asynchronously via gossip protocol between nodes, use consistent hashing to map clients to primary write nodes with replicas for failover, and handle clock skew with logical timestamps to avoid incorrect limit enforcement.",
@@ -187,10 +186,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "0b22edd0f8b47b438336ba8043392bcdce9e559023fded6cdbbb349e9fc32e13"
+    "sourcePromptHash": "0b22edd0f8b47b438336ba8043392bcdce9e559023fded6cdbbb349e9fc32e13",
+    "id": "86850439fdb5"
   },
   {
-    "id": "b7dc3b1decc6",
     "type": "question",
     "question": "Your team needs to roll out a major update to a legacy system that impacts 10k+ daily active users, but the product owner insists on skipping user acceptance testing to meet a quarterly deadline. What steps do you take to balance stakeholder pressure, user safety, and delivery timelines?",
     "answer": "First, I’d align with the product owner on the risks of skipping UAT, quantifying potential user churn and support costs. Then I’d propose a phased rollout with feature flags, real-time monitoring of key metrics, and a pre-tested rollback plan. I’d also negotiate a compressed UAT cycle focused on critical paths, getting buy-in by showing this mitigates risk while meeting the deadline.",
@@ -225,10 +224,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d"
+    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d",
+    "id": "b7dc3b1decc6"
   },
   {
-    "id": "e2f10a9e4f4f",
     "type": "question",
     "question": "Your team needs to deliver a compliance-critical feature before a strict regulatory deadline, but the lead engineer insists on a full refactor of legacy code that would push the launch three weeks late. How do you navigate this conflict to meet the deadline without compromising code quality or team trust?",
     "answer": "First, I'd document the regulatory requirements and timeline constraints clearly, then hold a 1:1 with the lead to understand their quality concerns in detail. I'd propose a phased delivery approach: ship the minimum viable compliant feature by the deadline to meet regulatory needs, then schedule the full legacy refactor for the next sprint cycle. I'd align the PM and lead on this compromise, ensure the lead gets credit for flagging quality risks, and set up daily check-ins to track progress.",
@@ -262,10 +261,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d"
+    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d",
+    "id": "e2f10a9e4f4f"
   },
   {
-    "id": "f708adb10f73",
     "type": "question",
     "question": "Your team needs to build a daily batch ETL pipeline that ingests data from 12 heterogeneous upstream sources, some of which occasionally delay updates by up to 3 days. How do you ensure downstream reports reflect accurate, up-to-date data without rerunning full historical loads every day?",
     "answer": "Implement incremental loading with watermarking using max event timestamps per source to only process new or updated records. Add a daily reconciliation step that checks for missing data from delayed sources up to 3 days back, merging updates into the target table with upsert logic. Store watermarks in a metadata table to track progress, and set up alerts for sources that miss the 3-day delay window to trigger manual review.",
@@ -299,10 +298,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "b54da6cc9b58600e9660811973ecf96c43481ecd4b6ba93cc7a43785ce3ec7c9"
+    "sourcePromptHash": "b54da6cc9b58600e9660811973ecf96c43481ecd4b6ba93cc7a43785ce3ec7c9",
+    "id": "f708adb10f73"
   },
   {
-    "id": "0e0633e2d955",
     "type": "question",
     "question": "Your team needs to build an inventory reservation system for a flash sale handling 100k requests per second, ensuring no overselling while keeping p99 latency under 50ms. Which database concurrency control approach would you use and why?",
     "answer": "Use SELECT FOR UPDATE with SKIP LOCKED on inventory rows plus short transaction timeouts. This acquires exclusive row locks only for available stock, skips already locked rows to cut contention, and atomically deducts inventory. Optimistic locking fails here: high contention causes retry storms, and app-level checks can't ensure consistency under 100k RPS load.",
@@ -336,10 +335,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "16080b26fbae6391ac8936e49ac0b0f478b114f14776ee29d22b3b5585aa55e9"
+    "sourcePromptHash": "16080b26fbae6391ac8936e49ac0b0f478b114f14776ee29d22b3b5585aa55e9",
+    "id": "0e0633e2d955"
   },
   {
-    "id": "f7ce58ae8e77",
     "type": "question",
     "question": "Your team needs to deploy a critical payment service update to 10 global regions with zero downtime, but a past failed rollout caused a 30-minute outage. How do you structure the rollout pipeline to minimize risk and enable rapid, automated rollback if issues arise?",
     "answer": "First, configure a staged rollout: deploy to a single internal test region first, then 1% of prod traffic in one region, then 10% in each region sequentially. Integrate real-time error rate, latency, and payment success metrics into the pipeline. Set automated rollback triggers if metrics exceed thresholds. Use blue-green deployments per region to swap traffic instantly if rollback is needed, and store all deployment artifacts immutably for quick reverts.",
@@ -374,10 +373,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "5e8d02f0c23b048968db8e60fe4ef5e0c5ae49f5e8ba21888082f2c17d0fd9c7"
+    "sourcePromptHash": "5e8d02f0c23b048968db8e60fe4ef5e0c5ae49f5e8ba21888082f2c17d0fd9c7",
+    "id": "f7ce58ae8e77"
   },
   {
-    "id": "99c729a4aff6",
     "type": "question",
     "question": "Your team needs to migrate a legacy monolithic application to a Kubernetes cluster with zero downtime, but the app uses in-memory session storage that does not persist across pod restarts. How do you structure the migration to avoid user session loss during the rollout?",
     "answer": "First, externalize the in-memory session storage to a shared persistent data store like Redis or Memcached that all app instances can access. Next, use a canary deployment strategy: deploy the K8s-compatible app version alongside the legacy monolith, configure ingress to route a small percentage of traffic to the new pods first. Validate session persistence for the canary traffic, then gradually increase the traffic split until 100% is on K8s, then decommission the legacy monolith instances.",
@@ -412,10 +411,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "5e8d02f0c23b048968db8e60fe4ef5e0c5ae49f5e8ba21888082f2c17d0fd9c7"
+    "sourcePromptHash": "5e8d02f0c23b048968db8e60fe4ef5e0c5ae49f5e8ba21888082f2c17d0fd9c7",
+    "id": "99c729a4aff6"
   },
   {
-    "id": "f032280a8e54",
     "type": "question",
     "question": "Your team needs to optimize a Node.js application's Docker image build process where every code change triggers a full reinstallation of npm dependencies, even when the dependency manifest files are unchanged. What strategy would you use to reduce unnecessary rebuild time?",
     "answer": "You should split the Dockerfile into two distinct steps for dependency handling. First, copy only the package manifest files (package.json, package-lock.json) into the image, then run the dependency installation command. Only after that, copy the remaining application code. This leverages Docker's layer caching: the dependency layer is only rebuilt when manifest files change, not when application code updates, cutting rebuild time for code-only changes.",
@@ -449,10 +448,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "2b8e9d79cedbb0c2ddc639e138aec27adc25e89135c99ea69a94502301b85816"
+    "sourcePromptHash": "2b8e9d79cedbb0c2ddc639e138aec27adc25e89135c99ea69a94502301b85816",
+    "id": "f032280a8e54"
   },
   {
-    "id": "8d1f589aa9b1",
     "type": "question",
     "question": "Your team needs to optimize a Docker image build for a Python application where every build runs 'pip install -r requirements.txt' even when no dependencies change, leading to 15-minute build times. What Docker layer caching rule is being violated, and how would you restructure the Dockerfile to fix this?",
     "answer": "Docker caches layers sequentially, invalidating all subsequent layers if an earlier layer changes. Copying application code before running dependency installation means any code change invalidates the cached dependency layer. Fix this by copying only the dependency manifest first, installing dependencies, then copying the remaining application code. This ensures dependency installation only reruns when the manifest is modified.",
@@ -487,10 +486,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "2b8e9d79cedbb0c2ddc639e138aec27adc25e89135c99ea69a94502301b85816"
+    "sourcePromptHash": "2b8e9d79cedbb0c2ddc639e138aec27adc25e89135c99ea69a94502301b85816",
+    "id": "8d1f589aa9b1"
   },
   {
-    "id": "aa8e181efaa6",
     "type": "question",
     "question": "Your team needs to optimize a React application that renders a 10,000+ item real-time list with per-item WebSocket updates every 500ms, and users report frame drops and input lag during scroll and interaction. What architectural and implementation changes would you make to resolve these performance issues?",
     "answer": "Start by virtualizing the list with react-window to render only visible items. Memoize list items using React.memo and wrap callbacks in useCallback to prevent unnecessary re-renders. Batch WebSocket updates with a throttled queue or requestAnimationFrame to avoid excessive state changes. Offload data processing to a Web Worker to free the main thread, and debounce scroll handlers to reduce event overhead.",
@@ -525,10 +524,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "6479795f931094debbf30ef111588be63df806132c9dbf95ba2760026639d0e4"
+    "sourcePromptHash": "6479795f931094debbf30ef111588be63df806132c9dbf95ba2760026639d0e4",
+    "id": "aa8e181efaa6"
   },
   {
-    "id": "d56cc1f272db",
     "type": "question",
     "question": "Your team needs to build a performant React component that renders a list of 10,000+ user records with filtering, sorting, and infinite scroll. What strategies do you use to prevent UI jank and excessive memory consumption?",
     "answer": "First, virtualize the list with a library like react-window to render only visible items, cutting DOM node count. Memoize filtered and sorted data via useMemo to skip recalculations on unrelated state updates. Debounce filter input to reduce unnecessary re-renders. Use Intersection Observer for infinite scroll instead of scroll event listeners, and prune stale data when loading new pages to manage memory.",
@@ -563,10 +562,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "6479795f931094debbf30ef111588be63df806132c9dbf95ba2760026639d0e4"
+    "sourcePromptHash": "6479795f931094debbf30ef111588be63df806132c9dbf95ba2760026639d0e4",
+    "id": "d56cc1f272db"
   },
   {
-    "id": "a74e4ba1bba4",
     "type": "question",
     "question": "Your team needs to drain and upgrade all worker nodes in a production Kubernetes cluster running critical workloads. Pod Disruption Budgets are configured, but during testing, you notice that 'kubectl drain' hangs indefinitely on some nodes. What's happening under the hood, and how would you resolve this?",
     "answer": "When kubectl drain runs, it uses the Eviction API which respects Pod Disruption Budgets. If evicting a pod would bring available replicas below the PDB threshold, the eviction is denied and drain hangs. This commonly happens with single-replica deployments or when all replicas sit on the same node. To resolve, either temporarily remove the PDB, force drain with appropriate flags, or scale up replicas before draining.",
@@ -603,10 +602,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "0a2436086c386c8d2fed35a22185053de54d56ae1b8f4a133870eba00606bee0"
+    "sourcePromptHash": "0a2436086c386c8d2fed35a22185053de54d56ae1b8f4a133870eba00606bee0",
+    "id": "a74e4ba1bba4"
   },
   {
-    "id": "08448aa93790",
     "type": "question",
     "question": "Your team needs to deploy a stateful workload requiring low-latency local NVMe storage, but your cluster has nodes with mixed storage types (NVMe and HDD). How do you guarantee the workload only lands on NVMe nodes and preserves data across pod restarts?",
     "answer": "First, label NVMe nodes with a custom label like storage-type=nvme. Create a StorageClass for local NVMe volumes with volumeBindingMode: WaitForFirstConsumer to delay binding until pod scheduling. Add node affinity rules to the workload's pod spec matching the storage-type=nvme label. Use a PVC backed by the NVMe StorageClass, and set persistentVolumeReclaimPolicy to Retain to preserve data across restarts.",
@@ -640,10 +639,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "0a2436086c386c8d2fed35a22185053de54d56ae1b8f4a133870eba00606bee0"
+    "sourcePromptHash": "0a2436086c386c8d2fed35a22185053de54d56ae1b8f4a133870eba00606bee0",
+    "id": "08448aa93790"
   },
   {
-    "id": "7c66fdcbd8f6",
     "type": "question",
     "question": "A system is experiencing silent process terminations under memory pressure, but the OOM killer logs are not present in dmesg. What kernel configuration or parameter is likely disabled, and how would you enable it and adjust the OOM score for a critical process to prevent it from being killed?",
     "answer": "The kernel’s OOM killer logging is disabled, likely because CONFIG_OOM_DUMP_TASK_LIST is not set, or the vm.oom_dump_tasks parameter is 0. Enable logging with sysctl -w vm.oom_dump_tasks=1, and check dmesg for OOM events. To protect a critical process, adjust its OOM score via /proc/[pid]/oom_score_adj: set to -1000 to make it unkillable, or a lower value to reduce its kill priority. Verify with cat /proc/[pid]/oom_score.",
@@ -678,10 +677,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "9c383a35faa9570c2e494c4d92019a58d418290da2cfa5b3b657be2d54a43904"
+    "sourcePromptHash": "9c383a35faa9570c2e494c4d92019a58d418290da2cfa5b3b657be2d54a43904",
+    "id": "7c66fdcbd8f6"
   },
   {
-    "id": "c701f2c891a8",
     "type": "question",
     "question": "A system is experiencing frequent OOM kills of a critical containerized service, but the node shows 8GB of free memory via free -h. The service runs in a cgroup v2 with memory.max set to 2GB, and its RSS never exceeds 1.5GB. What is a likely root cause, and how would you verify it?",
     "answer": "The OOM trigger counts all memory charged to the cgroup, not just RSS. This includes page cache and kernel slab allocations like dentry or inode caches. If these push the cgroup's memory.current over the 2GB limit, the OOM killer activates even if RSS is low. Verify by reading /sys/fs/cgroup/memory.stat to see the full usage breakdown.",
@@ -716,10 +715,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "9c383a35faa9570c2e494c4d92019a58d418290da2cfa5b3b657be2d54a43904"
+    "sourcePromptHash": "9c383a35faa9570c2e494c4d92019a58d418290da2cfa5b3b657be2d54a43904",
+    "id": "c701f2c891a8"
   },
   {
-    "id": "dba122828d85",
     "type": "question",
     "question": "Your team needs to maintain a low-latency real-time recommendation model that serves 50k requests per second, but user preference shifts during flash sales cause the model's click-through rate to drop by 40% within hours. How do you build an adaptive pipeline to retrain and deploy updates without exceeding 10ms p99 latency?",
     "answer": "Implement online learning with small batch incremental updates using tools like Vowpal Wabbit or TensorFlow Extended's continuous training. Buffer recent interaction data in a low-latency queue, run lightweight feature validation, then merge incremental updates to the model graph. Use shadow mode deployment to test updates on live traffic first, then hot-swap model weights via a versioned model registry with pre-loaded artifacts to avoid cold starts.",
@@ -754,10 +753,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "20aa782cf13137322a7858e6d5040f8c2ad73b646db58ebc91d5110b34e079c6"
+    "sourcePromptHash": "20aa782cf13137322a7858e6d5040f8c2ad73b646db58ebc91d5110b34e079c6",
+    "id": "dba122828d85"
   },
   {
-    "id": "aa0096e6eff5",
     "type": "question",
     "question": "A system is experiencing a 40% drop in churn prediction accuracy two months post-deployment, even though the model code, feature engineering pipeline, and input schema remain unchanged. What is the most likely root cause, and how would you address this systematically?",
     "answer": "The root cause is concept drift, where the statistical relationship between input features and the target churn label shifts over time as user behavior changes. To address this, first validate drift using statistical tests like Kolmogorov-Smirnov on input features and track label distribution shifts. Then retrain the model on recent data, implement a retraining pipeline triggered by drift thresholds, and add real-time drift monitoring to catch future shifts early.",
@@ -791,10 +790,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "20aa782cf13137322a7858e6d5040f8c2ad73b646db58ebc91d5110b34e079c6"
+    "sourcePromptHash": "20aa782cf13137322a7858e6d5040f8c2ad73b646db58ebc91d5110b34e079c6",
+    "id": "aa0096e6eff5"
   },
   {
-    "id": "6e69af1af266",
     "type": "question",
     "question": "A system is experiencing intermittent packet loss on a high-latency, high-bandwidth link used for bulk data transfers, but TCP throughput stays well below the link's capacity even after loss events end. What is the most likely root cause, and how would you verify and fix it?",
     "answer": "The most likely root cause is using a TCP congestion control algorithm like Reno that is not optimized for high-bandwidth, high-latency long fat networks. These algorithms sharply reduce the congestion window on loss and recover slowly, failing to utilize the link's bandwidth-delay product. Verify by measuring cwnd during transfers against the link's BDP. Fix by switching to BBR or CUBIC.",
@@ -831,10 +830,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "f20c3febb6f0da9a0c2e9dc36fa5225627e6a8e768ac05e79ee946ae237a85e0"
+    "sourcePromptHash": "f20c3febb6f0da9a0c2e9dc36fa5225627e6a8e768ac05e79ee946ae237a85e0",
+    "id": "6e69af1af266"
   },
   {
-    "id": "542b0e3ef438",
     "type": "question",
     "question": "A system is experiencing intermittent connection drops for long-lived TCP sessions traversing a stateful firewall with per-flow NAT, even though underlying network links are stable. What is the most likely root cause, and how would you verify and resolve it?",
     "answer": "The most likely root cause is the stateful firewall’s per-flow NAT/state timeout being shorter than the TCP keepalive interval on endpoints. Idle sessions have their state purged from the firewall, so when traffic resumes, packets are dropped as no matching state exists. Verify by comparing firewall state timeout values to endpoint TCP keepalive settings. Fix by increasing firewall state timeout to exceed keepalive intervals, or setting endpoints to send keepalives more frequently.",
@@ -870,10 +869,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "f20c3febb6f0da9a0c2e9dc36fa5225627e6a8e768ac05e79ee946ae237a85e0"
+    "sourcePromptHash": "f20c3febb6f0da9a0c2e9dc36fa5225627e6a8e768ac05e79ee946ae237a85e0",
+    "id": "542b0e3ef438"
   },
   {
-    "id": "4b59a84e9378",
     "type": "question",
     "question": "A system is experiencing unexpected memory leaks in production. Debugging reveals that objects with custom __del__ methods are not being garbage collected even when no active references exist. What is the root cause, and how would you resolve this issue while preserving the cleanup logic?",
     "answer": "The root cause is that Python's reference counting garbage collector cannot collect reference cycles containing objects with __del__ methods, as the interpreter cannot safely determine destruction order for such cycles. To fix this, replace __del__ with a context manager using __enter__ and __exit__ or a weakref.finalize call to handle cleanup without blocking cycle collection.",
@@ -907,10 +906,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "4afe86d8cba1bcdfbd127871dc6daad891d4b91bf1727077570685e7c7af6506"
+    "sourcePromptHash": "4afe86d8cba1bcdfbd127871dc6daad891d4b91bf1727077570685e7c7af6506",
+    "id": "4b59a84e9378"
   },
   {
-    "id": "6cbd9ac09b73",
     "type": "question",
     "question": "Your team needs to implement a thread-safe LRU cache with a fixed maximum capacity using only Python standard library modules. What critical implementation details must you address to avoid race conditions and ensure correct eviction behavior under concurrent access?",
     "answer": "You must use a threading.Lock to guard all cache operations, as OrderedDict methods like move_to_end and popitem are not atomic. Wrap every read and write in the lock context. For writes, check capacity after insertion, then pop the last item from the OrderedDict if over limit. Avoid holding the lock during long operations to prevent contention.",
@@ -946,10 +945,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "4afe86d8cba1bcdfbd127871dc6daad891d4b91bf1727077570685e7c7af6506"
+    "sourcePromptHash": "4afe86d8cba1bcdfbd127871dc6daad891d4b91bf1727077570685e7c7af6506",
+    "id": "6cbd9ac09b73"
   },
   {
-    "id": "f3565fbaf9a7",
     "type": "question",
     "question": "Your team needs to build a secure session management system for a hybrid SSR and SPA web app that requires instant cross-device logout, session revocation, and protection against session hijacking. What single design choice would best prevent race conditions during concurrent session updates without adding significant latency?",
     "answer": "Use a distributed, versioned session store with optimistic locking and atomic compare-and-swap operations for all session updates. Each session record includes a version counter; updates only succeed if the submitted version matches the current store value. This prevents overwrites from concurrent requests, avoids full write locks that add latency, and integrates with revocation by invalidating all versions for a user on logout.",
@@ -983,10 +982,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "861364296779d0ccdceb60468590a6c9e57965863c3131abdcdc0ce8b3c57392"
+    "sourcePromptHash": "861364296779d0ccdceb60468590a6c9e57965863c3131abdcdc0ce8b3c57392",
+    "id": "f3565fbaf9a7"
   },
   {
-    "id": "c3d9e75f0c8f",
     "type": "question",
     "question": "A system is experiencing sporadic 502 errors during peak hours, but staging cannot replicate the issue, and the service's error budget has been depleted twice in the prior quarter. What is your approach to resolve this and prevent future occurrences?",
     "answer": "First, review real-time and historical metrics (latency, request rates, backend health) across all tiers during peak periods. Check for resource exhaustion (CPU, memory, connection limits) on load balancers and backend services. Correlate with recent deploys, config changes, or traffic spikes. Validate findings with canary tests in production with limited traffic, then apply targeted fixes, update runbooks, and adjust SLO thresholds if misaligned with actual user experience.",
@@ -1021,10 +1020,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "645e368ce1f1d459fe714ab1ecbb1b8b3b188494645e83fce3ad8df8adda11c6"
+    "sourcePromptHash": "645e368ce1f1d459fe714ab1ecbb1b8b3b188494645e83fce3ad8df8adda11c6",
+    "id": "c3d9e75f0c8f"
   },
   {
-    "id": "96d55893969c",
     "type": "question",
     "question": "Your team needs to implement a reliable alerting strategy for a microservices-based e-commerce platform that sees 5x traffic spikes during holiday sales, where current alerts fire 300+ false positives daily and miss 10% of actual outages. How do you redesign the alerting pipeline to reduce noise and improve detection accuracy?",
     "answer": "First, audit all existing alerts to map each to a specific SLI/SLO breach or user-impacting failure. Eliminate alerts not tied to user pain or SLOs. Implement multi-window, multi-burn-rate alerting for SLOs to catch slow and fast burns. Add context enrichment to alerts with links to dashboards, runbooks, and past incident data. Tune thresholds using historical traffic and incident data, then run game days to validate accuracy before full rollout.",
@@ -1059,10 +1058,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "645e368ce1f1d459fe714ab1ecbb1b8b3b188494645e83fce3ad8df8adda11c6"
+    "sourcePromptHash": "645e368ce1f1d459fe714ab1ecbb1b8b3b188494645e83fce3ad8df8adda11c6",
+    "id": "96d55893969c"
   },
   {
-    "id": "2c34fa7f4615",
     "type": "question",
     "question": "Your team needs to design a distributed leaderboard system for a global real-time multiplayer game that supports 10 million concurrent players, with score updates under 100ms and leaderboard refreshes every 2 seconds for all active users. What core components and data flow would you implement to handle this scale without excessive database load?",
     "answer": "Use sharded Redis sorted sets per region to store local player scores with sub-10ms update latency. Deploy a pub/sub message bus to sync score updates across regions in real time. Add edge caching layers to serve top leaderboard ranks to users, avoiding repeated origin requests. Persist score changes asynchronously to a distributed database for long-term storage.",
@@ -1098,10 +1097,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "ddbebe10f5222db5461d71c07787d2066d713cebbf1a2695b74cca03f7ca6a79"
+    "sourcePromptHash": "ddbebe10f5222db5461d71c07787d2066d713cebbf1a2695b74cca03f7ca6a79",
+    "id": "2c34fa7f4615"
   },
   {
-    "id": "cbe79ccafa3e",
     "type": "question",
     "question": "Your team needs to design a real-time collaborative document editing system that supports 5k concurrent users per document, maintains edit ordering, and achieves sub-100ms latency globally. How would you structure the core architecture?",
     "answer": "Use a WebSocket layer for real-time edit sync, backed by CRDTs to handle concurrent edits without central coordination. Store document state in a globally replicated, strongly consistent key-value store with regional caches. Use a message queue to durably persist edit history. Deploy regional edge servers to cut latency, and a background worker to prune stale CRDT versions after 30 days. Monitor CRDT merge conflicts and queue lag to tune performance.",
@@ -1137,10 +1136,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "ddbebe10f5222db5461d71c07787d2066d713cebbf1a2695b74cca03f7ca6a79"
+    "sourcePromptHash": "ddbebe10f5222db5461d71c07787d2066d713cebbf1a2695b74cca03f7ca6a79",
+    "id": "cbe79ccafa3e"
   },
   {
-    "id": "2d86d0bb1635",
     "type": "question",
     "question": "Your team needs to manage 40+ AWS accounts with shared networking modules, but recent unversioned updates to core VPC modules caused downtime in 3 production accounts. How would you restructure your Terraform setup to prevent shared module changes from breaking dependent deployments while keeping modules reusable?",
     "answer": "First, version all shared modules in a private Terraform registry and pin each account's module source to a specific semantic version, never use mutable references like latest. Set up a CI pipeline that runs terraform plan against all dependent account configurations when a shared module PR is opened, plus automated integration tests in ephemeral test accounts before merging changes. This isolates accounts from untested updates.",
@@ -1175,10 +1174,10 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "2f23639bcabf1fc0e611f43f56e31d5f59933006ec5f5cf84c69fd10f5d31cf4"
+    "sourcePromptHash": "2f23639bcabf1fc0e611f43f56e31d5f59933006ec5f5cf84c69fd10f5d31cf4",
+    "id": "2d86d0bb1635"
   },
   {
-    "id": "a673731708c5",
     "type": "question",
     "question": "You are designing a multi-account AWS infrastructure setup where each environment (dev, staging, prod) requires isolated state files, shared IAM modules, and strict cross-account access controls. The team needs to manage state for 12 accounts without duplicating module code. How do you structure the Terraform configuration to minimize code duplication, enforce state isolation, and simplify cross-account role assumption?",
     "answer": "Use a root module per environment, each with a backend config pointing to a unique S3 bucket key per account to isolate state. Publish shared IAM modules to a private registry, version them, and call from each root module to avoid duplication. For cross-account access, use terraform_remote_state with assumed roles, and configure provider aliases with AWS assume_role blocks for each target account.",
@@ -1215,6 +1214,7 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "2f23639bcabf1fc0e611f43f56e31d5f59933006ec5f5cf84c69fd10f5d31cf4"
+    "sourcePromptHash": "2f23639bcabf1fc0e611f43f56e31d5f59933006ec5f5cf84c69fd10f5d31cf4",
+    "id": "a673731708c5"
   }
 ]

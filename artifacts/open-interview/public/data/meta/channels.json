@@ -7,7 +7,7 @@
   },
   {
     "id": "aws",
-    "name": "AWS",
+    "name": "Aws",
     "questionCount": 2,
     "description": "Amazon Web Services cloud infrastructure, services, architecture, and best practices."
   },
@@ -67,7 +67,7 @@
   },
   {
     "id": "ml-ai",
-    "name": "ML AI",
+    "name": "Ml Ai",
     "questionCount": 2,
     "description": "Machine learning fundamentals, model training, evaluation, and AI system design."
   },
@@ -91,7 +91,7 @@
   },
   {
     "id": "sre",
-    "name": "SRE",
+    "name": "Sre",
     "questionCount": 2,
     "description": "Site reliability engineering, SLAs, incident management, and observability practices."
   },

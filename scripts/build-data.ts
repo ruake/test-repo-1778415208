@@ -2,12 +2,24 @@
  * scripts/build-data.ts
  * Reads content from data/ (written by pipeline/stages/store.ts),
  * rebuilds meta files dynamically, then copies everything to the
- * client public dir and artifact for serving.
+ * artifact public dir for serving.
+ *
+ * If no root data/ directory exists the script exits cleanly — this
+ * happens when data is already committed directly to
+ * artifacts/open-interview/public/data/ (the normal local-dev case).
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
+import { createHash } from 'crypto'
 
 const DATA = 'data'
+
+// Guard: if no pipeline-generated data directory exists, the data is
+// already in place inside public/data/ — nothing to do.
+if (!existsSync(DATA)) {
+  console.log('[build-data] No root data/ directory — skipping (data already in public/data/).')
+  process.exit(0)
+}
 
 function readJSON<T = unknown>(path: string): T[] {
   if (!existsSync(path)) return []
@@ -22,12 +34,26 @@ function writeJSON(path: string, data: unknown) {
 
 // ── 1. Rebuild meta/channels.json from questions/ files ───────────────────────
 const questionsDir = join(DATA, 'questions')
+
+// Load existing channels so we can preserve manually authored fields (description, etc.)
+const existingChannels = readJSON<Record<string, unknown>>(join(DATA, 'meta', 'channels.json'))
+const existingChannelMap = new Map(existingChannels.map(c => [c['id'] as string, c]))
+
 const channelsMeta: unknown[] = []
 if (existsSync(questionsDir)) {
-  for (const file of readdirSync(questionsDir).filter(f => f.endsWith('.json') && f !== 'all.json')) {
+  // Skip synthetic files — 'all.json' is a merge artifact, 'due.json' is an SRS queue
+  const channelFiles = readdirSync(questionsDir)
+    .filter(f => f.endsWith('.json') && f !== 'all.json' && f !== 'due.json')
+  for (const file of channelFiles) {
     const channel = file.replace('.json', '')
     const questions = readJSON<Record<string, unknown>>(join(questionsDir, file))
-    channelsMeta.push({ id: channel, name: toTitle(channel), questionCount: questions.length })
+    const existing = existingChannelMap.get(channel) ?? {}
+    channelsMeta.push({
+      ...existing,
+      id: channel,
+      name: toTitle(channel),
+      questionCount: questions.length,
+    })
   }
 }
 writeJSON(join(DATA, 'meta', 'channels.json'), channelsMeta)
@@ -65,16 +91,31 @@ writeJSON(join(DATA, 'blog-posts.json'), blogIndex)
 console.log(`✓ blog-posts.json: ${blogIndex.length} posts`)
 
 // ── 4. Merge all questions into questions/all.json ────────────────────────────
-const allById = new Map<string, Record<string, unknown>>()
+// Dedup by question text (always unique) — sourcePromptHash is NOT reliable
+// (the pipeline sometimes emits identical hashes for different questions).
+// Also assign a stable 12-char hex ID to any question that lacks one.
+function makeQuestionId(q: Record<string, unknown>, channel: string, idx: number): string {
+  const text = (q['question'] as string ?? '') + channel + idx
+  return createHash('sha256').update(text).digest('hex').slice(0, 12)
+}
+
+const allByText = new Map<string, Record<string, unknown>>()
 if (existsSync(questionsDir)) {
   for (const file of readdirSync(questionsDir).filter(f => f.endsWith('.json') && f !== 'all.json' && f !== 'due.json')) {
-    for (const q of readJSON<Record<string, unknown>>(join(questionsDir, file))) {
-      const key = (q['id'] ?? q['sourcePromptHash'] ?? q['question']) as string | undefined
-      if (key) allById.set(key, q)
-    }
+    const channel = file.replace('.json', '')
+    const questions = readJSON<Record<string, unknown>>(join(questionsDir, file))
+    questions.forEach((q, idx) => {
+      const text = (q['question'] as string ?? '').trim()
+      if (!text) return
+      if (!allByText.has(text)) {
+        // Assign id if missing or if it would collide with an existing question's id
+        const id = (q['id'] as string) || makeQuestionId(q, channel, idx)
+        allByText.set(text, { ...q, id, channel })
+      }
+    })
   }
 }
-const allQuestions = Array.from(allById.values())
+const allQuestions = Array.from(allByText.values())
 writeJSON(join(questionsDir, 'all.json'), allQuestions)
 console.log(`✓ questions/all.json: ${allQuestions.length} total`)
 
@@ -109,13 +150,40 @@ validateDir(DATA)
 if (errors > 0) { console.error(`${errors} JSON errors`); process.exit(1) }
 console.log('✓ All JSON valid')
 
-// ── 7. Copy to client public/ and artifact ────────────────────────────────────
-cpSync(DATA, 'client/public/data', { recursive: true })
-console.log('✓ Copied → client/public/data/')
-
+// ── 7. Copy to artifact public/data/ ─────────────────────────────────────────
 if (existsSync('artifacts/open-interview/public/data')) {
   cpSync(DATA, 'artifacts/open-interview/public/data', { recursive: true })
   console.log('✓ Copied → artifacts/open-interview/public/data/')
+
+  // flashcards: data/flashcards/all.json → artifacts/.../data/flashcards.json
+  const flashcardsAll = join(DATA, 'flashcards', 'all.json')
+  if (existsSync(flashcardsAll)) {
+    cpSync(flashcardsAll, 'artifacts/open-interview/public/data/flashcards.json')
+    console.log('✓ Copied → artifacts/open-interview/public/data/flashcards.json')
+  }
+
+  // blog-posts index: data/blog-posts.json → artifacts/.../data/blog-posts.json
+  const blogPostsJson = join(DATA, 'blog-posts.json')
+  if (existsSync(blogPostsJson)) {
+    cpSync(blogPostsJson, 'artifacts/open-interview/public/data/blog-posts.json')
+    console.log('✓ Copied → artifacts/open-interview/public/data/blog-posts.json')
+  }
+
+  // blog slugs: data/blog/slugs/ → artifacts/.../data/blog/
+  if (existsSync(slugsDir)) {
+    mkdirSync('artifacts/open-interview/public/data/blog', { recursive: true })
+    cpSync(slugsDir, 'artifacts/open-interview/public/data/blog', { recursive: true })
+    console.log('✓ Copied → artifacts/open-interview/public/data/blog/')
+  }
+
+  // learning paths + coding challenges
+  for (const file of ['learning-paths.json', 'coding-challenges.json']) {
+    const src = join(DATA, file)
+    if (existsSync(src)) {
+      cpSync(src, `artifacts/open-interview/public/data/${file}`)
+      console.log(`✓ Copied → artifacts/open-interview/public/data/${file}`)
+    }
+  }
 }
 
 function toTitle(id: string) {

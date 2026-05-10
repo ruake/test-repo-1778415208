@@ -1,6 +1,5 @@
 [
   {
-    "id": "86850439fdb5",
     "type": "question",
     "question": "Your team needs to build a distributed rate limiter for a high-traffic API gateway that serves 10k+ requests per second across 5 regional data centers. How do you ensure the rate limit is enforced consistently across all nodes without introducing single points of failure?",
     "answer": "Use a token bucket algorithm with a distributed store like Redis Cluster for shared state, but add local in-memory caching with 100ms TTL to reduce cross-data center latency. Synchronize rate limit counters asynchronously via gossip protocol between nodes, use consistent hashing to map clients to primary write nodes with replicas for failover, and handle clock skew with logical timestamps to avoid incorrect limit enforcement.",

@@ -27,16 +27,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build data
-        run: node scripts/build-data.ts
+      - name: Sync pipeline data (no-op if root data/ absent)
+        run: node --experimental-strip-types scripts/build-data.ts
+
+      - uses: actions/configure-pages@v4
+        id: pages
 
       - name: Vite build
         run: pnpm --filter @workspace/open-interview run build
-
-      - name: Build search index
-        run: pnpm exec pagefind --site artifacts/open-interview/dist/public
-
-      - uses: actions/configure-pages@v4
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_path }}/
 
       - uses: actions/upload-pages-artifact@v3
         with: { path: artifacts/open-interview/dist/public }
@@ -44,6 +44,8 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deploy.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -58,8 +60,9 @@ jobs:
     steps:
       - name: Smoke test deployed site
         run: |
-          URL="${{ needs.deploy.outputs.page_url || steps.deploy.outputs.page_url }}"
+          URL="${{ needs.deploy.outputs.page_url }}"
+          echo "Testing $URL"
           curl -f "$URL"
-          curl -f "$URL/data/meta/channels.json"
-          curl -f "$URL/data/questions/all.json"
-          curl -f "$URL/data/flashcards/all.json"
+          curl -f "${URL}data/meta/channels.json"
+          curl -f "${URL}data/questions/all.json"
+          curl -f "${URL}data/flashcards/all.json"

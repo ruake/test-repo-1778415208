@@ -22,6 +22,7 @@ const BlogPostPage      = lazy(() => import("@/pages/blog-post").then(m => ({ de
 const ProfilePage       = lazy(() => import("@/pages/profile").then(m => ({ default: m.ProfilePage })));
 const HistoryPage       = lazy(() => import("@/pages/history").then(m => ({ default: m.HistoryPage })));
 const BookmarksPage     = lazy(() => import("@/pages/bookmarks").then(m => ({ default: m.BookmarksPage })));
+const SettingsPage      = lazy(() => import("@/pages/settings").then(m => ({ default: m.SettingsPage })));
 const NotFoundPage      = lazy(() => import("@/pages/not-found"));
 
 function ScrollToTop() {
@@ -99,10 +100,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5,
-      retry: 1,
-    },
+    queries: { staleTime: 1000 * 60 * 5, retry: 1, networkMode: 'offlineFirst' },
+    mutations: { networkMode: 'offlineFirst' },
   },
 });
 
@@ -135,6 +134,7 @@ function Router() {
             <Route path="/profile" component={ProfilePage} />
             <Route path="/history" component={HistoryPage} />
             <Route path="/bookmarks" component={BookmarksPage} />
+            <Route path="/settings" component={SettingsPage} />
             <Route component={NotFoundPage} />
           </Switch>
         </Suspense>

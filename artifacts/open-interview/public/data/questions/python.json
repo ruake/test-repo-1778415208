@@ -1,6 +1,5 @@
 [
   {
-    "id": "4b59a84e9378",
     "type": "question",
     "question": "A system is experiencing unexpected memory leaks in production. Debugging reveals that objects with custom __del__ methods are not being garbage collected even when no active references exist. What is the root cause, and how would you resolve this issue while preserving the cleanup logic?",
     "answer": "The root cause is that Python's reference counting garbage collector cannot collect reference cycles containing objects with __del__ methods, as the interpreter cannot safely determine destruction order for such cycles. To fix this, replace __del__ with a context manager using __enter__ and __exit__ or a weakref.finalize call to handle cleanup without blocking cycle collection.",
@@ -37,7 +36,6 @@
     "sourcePromptHash": "4afe86d8cba1bcdfbd127871dc6daad891d4b91bf1727077570685e7c7af6506"
   },
   {
-    "id": "6cbd9ac09b73",
     "type": "question",
     "question": "Your team needs to implement a thread-safe LRU cache with a fixed maximum capacity using only Python standard library modules. What critical implementation details must you address to avoid race conditions and ensure correct eviction behavior under concurrent access?",
     "answer": "You must use a threading.Lock to guard all cache operations, as OrderedDict methods like move_to_end and popitem are not atomic. Wrap every read and write in the lock context. For writes, check capacity after insertion, then pop the last item from the OrderedDict if over limit. Avoid holding the lock during long operations to prevent contention.",

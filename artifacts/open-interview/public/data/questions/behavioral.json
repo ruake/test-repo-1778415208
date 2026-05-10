@@ -1,6 +1,5 @@
 [
   {
-    "id": "b7dc3b1decc6",
     "type": "question",
     "question": "Your team needs to roll out a major update to a legacy system that impacts 10k+ daily active users, but the product owner insists on skipping user acceptance testing to meet a quarterly deadline. What steps do you take to balance stakeholder pressure, user safety, and delivery timelines?",
     "answer": "First, I’d align with the product owner on the risks of skipping UAT, quantifying potential user churn and support costs. Then I’d propose a phased rollout with feature flags, real-time monitoring of key metrics, and a pre-tested rollback plan. I’d also negotiate a compressed UAT cycle focused on critical paths, getting buy-in by showing this mitigates risk while meeting the deadline.",
@@ -38,7 +37,6 @@
     "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d"
   },
   {
-    "id": "e2f10a9e4f4f",
     "type": "question",
     "question": "Your team needs to deliver a compliance-critical feature before a strict regulatory deadline, but the lead engineer insists on a full refactor of legacy code that would push the launch three weeks late. How do you navigate this conflict to meet the deadline without compromising code quality or team trust?",
     "answer": "First, I'd document the regulatory requirements and timeline constraints clearly, then hold a 1:1 with the lead to understand their quality concerns in detail. I'd propose a phased delivery approach: ship the minimum viable compliant feature by the deadline to meet regulatory needs, then schedule the full legacy refactor for the next sprint cycle. I'd align the PM and lead on this compromise, ensure the lead gets credit for flagging quality risks, and set up daily check-ins to track progress.",

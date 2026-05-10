@@ -1,6 +1,5 @@
 [
   {
-    "id": "4d49b0f56c78",
     "type": "question",
     "question": "Your team needs to build a real-time anomaly detection system for a high-throughput IoT sensor stream processing 1M events per second. The system must flag sequences where 3 consecutive sensor readings exceed 95% of the historical max within a 10-second sliding window, with O(1) time per event and minimal memory. What data structure and algorithm would you use?",
     "answer": "Use a fixed-size circular buffer sized to hold 10 seconds of events (max 10M entries at 1M/s). Maintain a counter for consecutive high readings. For each new event, add it to the buffer, evict the oldest entry if full, decrement the counter if the evicted entry was high, increment if the new entry is high, and trigger an alert if the counter reaches 3. This delivers O(1) per event and predictable memory usage.",
@@ -38,7 +37,6 @@
     "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163"
   },
   {
-    "id": "857cc2c1a17d",
     "type": "question",
     "question": "Your team needs to build a system that processes a continuous stream of timestamped user activity events, where each event has a user ID and a timestamp. You must return the number of unique active users in any sliding 5-minute window, but the system can only use O(k) memory where k is the number of unique users in the current window (not the total events processed). How would you implement this efficiently?",
     "answer": "Use a hash map to store each active user's latest timestamp in the current window, paired with a min-heap (priority queue) ordered by timestamp. For each new event, first remove all heap entries with timestamps older than 5 minutes from the window. Then update the user's timestamp in the map; if the user was just evicted, add their new entry to the heap. The heap size matches the number of unique users in the window, keeping memory at O(k) as required.",

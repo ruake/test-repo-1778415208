@@ -1,7 +1,7 @@
 export const THRESHOLDS: Record<string, number> = {
   question:         75,
   flashcard:        70,
-  blog_post:        72,
+  blog_post:        80,
   certification:    80,
   coding_challenge: 78,
 }

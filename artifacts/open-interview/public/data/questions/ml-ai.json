@@ -1,6 +1,5 @@
 [
   {
-    "id": "dba122828d85",
     "type": "question",
     "question": "Your team needs to maintain a low-latency real-time recommendation model that serves 50k requests per second, but user preference shifts during flash sales cause the model's click-through rate to drop by 40% within hours. How do you build an adaptive pipeline to retrain and deploy updates without exceeding 10ms p99 latency?",
     "answer": "Implement online learning with small batch incremental updates using tools like Vowpal Wabbit or TensorFlow Extended's continuous training. Buffer recent interaction data in a low-latency queue, run lightweight feature validation, then merge incremental updates to the model graph. Use shadow mode deployment to test updates on live traffic first, then hot-swap model weights via a versioned model registry with pre-loaded artifacts to avoid cold starts.",
@@ -38,7 +37,6 @@
     "sourcePromptHash": "20aa782cf13137322a7858e6d5040f8c2ad73b646db58ebc91d5110b34e079c6"
   },
   {
-    "id": "aa0096e6eff5",
     "type": "question",
     "question": "A system is experiencing a 40% drop in churn prediction accuracy two months post-deployment, even though the model code, feature engineering pipeline, and input schema remain unchanged. What is the most likely root cause, and how would you address this systematically?",
     "answer": "The root cause is concept drift, where the statistical relationship between input features and the target churn label shifts over time as user behavior changes. To address this, first validate drift using statistical tests like Kolmogorov-Smirnov on input features and track label distribution shifts. Then retrain the model on recent data, implement a retraining pipeline triggered by drift thresholds, and add real-time drift monitoring to catch future shifts early.",

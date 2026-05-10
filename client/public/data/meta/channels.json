@@ -1,0 +1,97 @@
+[
+  {
+    "id": "algorithms",
+    "name": "Algorithms",
+    "questionCount": 2
+  },
+  {
+    "id": "aws",
+    "name": "Aws",
+    "questionCount": 2
+  },
+  {
+    "id": "backend",
+    "name": "Backend",
+    "questionCount": 1
+  },
+  {
+    "id": "behavioral",
+    "name": "Behavioral",
+    "questionCount": 2
+  },
+  {
+    "id": "data-engineering",
+    "name": "Data Engineering",
+    "questionCount": 1
+  },
+  {
+    "id": "database",
+    "name": "Database",
+    "questionCount": 1
+  },
+  {
+    "id": "devops",
+    "name": "Devops",
+    "questionCount": 2
+  },
+  {
+    "id": "docker",
+    "name": "Docker",
+    "questionCount": 2
+  },
+  {
+    "id": "due",
+    "name": "Due",
+    "questionCount": 5
+  },
+  {
+    "id": "frontend",
+    "name": "Frontend",
+    "questionCount": 2
+  },
+  {
+    "id": "kubernetes",
+    "name": "Kubernetes",
+    "questionCount": 2
+  },
+  {
+    "id": "linux",
+    "name": "Linux",
+    "questionCount": 2
+  },
+  {
+    "id": "ml-ai",
+    "name": "Ml Ai",
+    "questionCount": 2
+  },
+  {
+    "id": "networking",
+    "name": "Networking",
+    "questionCount": 2
+  },
+  {
+    "id": "python",
+    "name": "Python",
+    "questionCount": 2
+  },
+  {
+    "id": "security",
+    "name": "Security",
+    "questionCount": 1
+  },
+  {
+    "id": "sre",
+    "name": "Sre",
+    "questionCount": 2
+  },
+  {
+    "id": "system-design",
+    "name": "System Design",
+    "questionCount": 2
+  },
+  {
+    "id": "terraform",
+    "name": "Terraform",
+    "questionCount": 2
+  }
+]

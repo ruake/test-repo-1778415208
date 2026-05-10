@@ -1,6 +1,5 @@
 [
   {
-    "id": "f708adb10f73",
     "type": "question",
     "question": "Your team needs to build a daily batch ETL pipeline that ingests data from 12 heterogeneous upstream sources, some of which occasionally delay updates by up to 3 days. How do you ensure downstream reports reflect accurate, up-to-date data without rerunning full historical loads every day?",
     "answer": "Implement incremental loading with watermarking using max event timestamps per source to only process new or updated records. Add a daily reconciliation step that checks for missing data from delayed sources up to 3 days back, merging updates into the target table with upsert logic. Store watermarks in a metadata table to track progress, and set up alerts for sources that miss the 3-day delay window to trigger manual review.",

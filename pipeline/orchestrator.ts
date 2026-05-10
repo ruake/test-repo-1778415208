@@ -41,6 +41,7 @@ async function buildPrompt(opts: PipelineOpts): Promise<string> {
   const { buildCertPrompt }       = await import('./prompts/certification.js')
   const { buildFlashcardPrompt }  = await import('./prompts/flashcard.js')
   const { buildChallengePrompt }  = await import('./prompts/coding-challenge.js')
+  const { buildLearningPathPrompt } = await import('./prompts/learning-path.js')
 
   switch (opts.type) {
     case 'question':         return buildQuestionPrompt(opts.channel ?? 'system-design')
@@ -48,6 +49,7 @@ async function buildPrompt(opts: PipelineOpts): Promise<string> {
     case 'certification':    return buildCertPrompt(opts.certId ?? 'aws-saa', opts.domain ?? 'General')
     case 'flashcard':        return buildFlashcardPrompt(opts.channel ?? 'system-design')
     case 'coding_challenge': return buildChallengePrompt(opts.channel ?? 'Arrays & Hashing')
+    case 'learning_path':    return buildLearningPathPrompt(opts.channel)
     default: throw new Error(`Unknown type: ${opts.type}`)
   }
 }

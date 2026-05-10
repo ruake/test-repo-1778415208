@@ -1,6 +1,5 @@
 [
   {
-    "id": "2c34fa7f4615",
     "type": "question",
     "question": "Your team needs to design a distributed leaderboard system for a global real-time multiplayer game that supports 10 million concurrent players, with score updates under 100ms and leaderboard refreshes every 2 seconds for all active users. What core components and data flow would you implement to handle this scale without excessive database load?",
     "answer": "Use sharded Redis sorted sets per region to store local player scores with sub-10ms update latency. Deploy a pub/sub message bus to sync score updates across regions in real time. Add edge caching layers to serve top leaderboard ranks to users, avoiding repeated origin requests. Persist score changes asynchronously to a distributed database for long-term storage.",
@@ -39,7 +38,6 @@
     "sourcePromptHash": "ddbebe10f5222db5461d71c07787d2066d713cebbf1a2695b74cca03f7ca6a79"
   },
   {
-    "id": "cbe79ccafa3e",
     "type": "question",
     "question": "Your team needs to design a real-time collaborative document editing system that supports 5k concurrent users per document, maintains edit ordering, and achieves sub-100ms latency globally. How would you structure the core architecture?",
     "answer": "Use a WebSocket layer for real-time edit sync, backed by CRDTs to handle concurrent edits without central coordination. Store document state in a globally replicated, strongly consistent key-value store with regional caches. Use a message queue to durably persist edit history. Deploy regional edge servers to cut latency, and a background worker to prune stale CRDT versions after 30 days. Monitor CRDT merge conflicts and queue lag to tune performance.",

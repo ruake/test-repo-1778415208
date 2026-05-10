@@ -1,41 +1,41 @@
 [
   {
     "type": "question",
-    "question": "Your team needs to build a system that processes a continuous stream of timestamped user activity events, where each event has a user ID and a timestamp. You must return the number of unique active users in any sliding 5-minute window, but the system can only use O(k) memory where k is the number of unique users in the current window (not the total events processed). How would you implement this efficiently?",
-    "answer": "Use a hash map to store each active user's latest timestamp in the current window, paired with a min-heap (priority queue) ordered by timestamp. For each new event, first remove all heap entries with timestamps older than 5 minutes from the window. Then update the user's timestamp in the map; if the user was just evicted, add their new entry to the heap. The heap size matches the number of unique users in the window, keeping memory at O(k) as required.",
-    "tldr": "Track active users with a hash map and min-heap to enforce sliding window memory constraints.",
-    "eli5": "Imagine you're counting how many friends are at a party that lasts 5 minutes. Every time a friend arrives, you write down when they came. If someone hasn't been seen for 5 minutes, you cross them off your list. You only keep track of people who are still at the party, so your list never gets too big even if 1000 people came earlier.",
+    "question": "Your team needs to build a real-time anomaly detection system for a high-throughput IoT sensor stream processing 1M events per second. The system must flag sequences where 3 consecutive sensor readings exceed 95% of the historical max within a 10-second sliding window, with O(1) time per event and minimal memory. What data structure and algorithm would you use?",
+    "answer": "Use a fixed-size circular buffer sized to hold 10 seconds of events (max 10M entries at 1M/s). Maintain a counter for consecutive high readings. For each new event, add it to the buffer, evict the oldest entry if full, decrement the counter if the evicted entry was high, increment if the new entry is high, and trigger an alert if the counter reaches 3. This delivers O(1) per event and predictable memory usage.",
+    "tldr": "Track consecutive high readings with a circular buffer and counter for O(1) per event processing.",
+    "eli5": "Imagine a rolling list of the last 10 seconds of thermometer readings. You keep a tally of how many in a row are too hot. Every time you add a new reading, you kick out the oldest one, update your tally if the old one was hot, and add the new one. If your tally hits 3, you sound the alarm.",
     "channel": "algorithms",
     "difficulty": "hard",
     "tags": [
-      "sliding-window",
-      "stream-processing",
-      "hash-map",
-      "priority-queue",
-      "algorithm-design",
-      "memory-optimization"
+      "sliding window",
+      "circular buffer",
+      "real-time processing",
+      "anomaly detection",
+      "data structures",
+      "algorithm optimization"
     ],
     "companies": [
       "Google",
-      "Meta",
-      "Amazon",
-      "Netflix"
+      "AWS",
+      "Siemens",
+      "Honeywell",
+      "Tesla"
     ],
-    "diagram": "graph TD\n    A[New event arrives] --> B[Remove expired entries from min-heap (timestamp < current - 5min)]\n    B --> C{User in hash map?}\n    C -->|Yes| D[Update user's latest timestamp in map and heap]\n    C -->|No| E[Add user to hash map and push to heap]\n    D --> F[Heap size = unique active users]\n    E --> F",
+    "diagram": "graph LR\nA[New Event] --> B{Is reading >95% historical max?}\nB -->|Yes| C[Increment consecutive high count]\nB -->|No| D[Reset consecutive high count to 0]\nC --> E[Append to circular buffer]\nD --> E\nE --> F{Buffer size exceeds 10s of events?}\nF -->|Yes| G[Remove oldest buffer entry]\nG --> H{Removed entry was high?}\nH -->|Yes| I[Decrement consecutive high count]\nH -->|No| J[No change]\nI --> K{Consecutive high count >=3?}\nJ --> K\nK -->|Yes| L[Trigger anomaly alert]\nK -->|No| M[Process next event]",
     "voiceKeywords": [
-      "hash map",
-      "min-heap",
-      "priority queue",
+      "circular buffer",
       "sliding window",
-      "O(k) memory",
-      "timestamp",
-      "eviction",
-      "unique users"
+      "O(1) time complexity",
+      "consecutive count",
+      "buffer eviction",
+      "anomaly flagging"
     ],
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163"
+    "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163",
+    "id": "4d49b0f56c78"
   },
   {
     "type": "question",
@@ -72,7 +72,8 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c"
+    "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c",
+    "id": "f1476d724b06"
   },
   {
     "type": "question",
@@ -109,43 +110,46 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "0b22edd0f8b47b438336ba8043392bcdce9e559023fded6cdbbb349e9fc32e13"
+    "sourcePromptHash": "0b22edd0f8b47b438336ba8043392bcdce9e559023fded6cdbbb349e9fc32e13",
+    "id": "86850439fdb5"
   },
   {
     "type": "question",
-    "question": "Your team needs to deliver a compliance-critical feature before a strict regulatory deadline, but the lead engineer insists on a full refactor of legacy code that would push the launch three weeks late. How do you navigate this conflict to meet the deadline without compromising code quality or team trust?",
-    "answer": "First, I'd document the regulatory requirements and timeline constraints clearly, then hold a 1:1 with the lead to understand their quality concerns in detail. I'd propose a phased delivery approach: ship the minimum viable compliant feature by the deadline to meet regulatory needs, then schedule the full legacy refactor for the next sprint cycle. I'd align the PM and lead on this compromise, ensure the lead gets credit for flagging quality risks, and set up daily check-ins to track progress.",
-    "tldr": "Propose a phased delivery compromise to balance regulatory deadlines and code quality concerns.",
-    "eli5": "Imagine you must submit a school project by Friday, but your partner wants to redo the entire project perfectly, which would take until next week. You agree to submit the basic version that meets requirements on Friday, then improve it the following week so both of you get what you need.",
+    "question": "Your team needs to roll out a major update to a legacy system that impacts 10k+ daily active users, but the product owner insists on skipping user acceptance testing to meet a quarterly deadline. What steps do you take to balance stakeholder pressure, user safety, and delivery timelines?",
+    "answer": "First, I’d align with the product owner on the risks of skipping UAT, quantifying potential user churn and support costs. Then I’d propose a phased rollout with feature flags, real-time monitoring of key metrics, and a pre-tested rollback plan. I’d also negotiate a compressed UAT cycle focused on critical paths, getting buy-in by showing this mitigates risk while meeting the deadline.",
+    "tldr": "Mitigate release risk by aligning stakeholders, proposing phased rollout, and negotiating compressed UAT.",
+    "eli5": "Imagine you have to give your friend a new bike, but they say skip checking if the brakes work to get it to them faster. You’d explain that broken brakes could hurt them, then suggest testing just the brakes first, and giving the bike in small steps so you can fix issues fast if something goes wrong.",
     "channel": "behavioral",
     "difficulty": "hard",
     "tags": [
-      "conflict resolution",
+      "behavioral engineering",
       "stakeholder management",
-      "engineering leadership",
-      "team dynamics",
-      "deadline management",
-      "behavioral interview"
+      "risk mitigation",
+      "release management",
+      "UAT",
+      "feature flags"
     ],
     "companies": [
-      "Meta",
       "Google",
-      "Amazon"
+      "Meta",
+      "Amazon",
+      "Microsoft"
     ],
     "diagram": null,
     "voiceKeywords": [
-      "phased delivery",
+      "risk quantification",
+      "phased rollout",
+      "feature flags",
+      "rollback plan",
       "stakeholder alignment",
-      "quality risks",
-      "compromise",
-      "1:1 sync",
-      "team morale",
-      "deadline management"
+      "compressed UAT",
+      "metrics monitoring"
     ],
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d"
+    "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d",
+    "id": "b7dc3b1decc6"
   },
   {
     "type": "question",
@@ -181,6 +185,7 @@
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
-    "sourcePromptHash": "b54da6cc9b58600e9660811973ecf96c43481ecd4b6ba93cc7a43785ce3ec7c9"
+    "sourcePromptHash": "b54da6cc9b58600e9660811973ecf96c43481ecd4b6ba93cc7a43785ce3ec7c9",
+    "id": "f708adb10f73"
   }
 ]
