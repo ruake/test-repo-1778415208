@@ -16,6 +16,8 @@ const FLOORS: Record<string, number> = {
   coding_challenge: 68,
 }
 
+const ADAPTIVE_STDDEV_MULTIPLIER = 1.5
+
 const POPULAR_CHANNELS = new Set([
   'system-design', 'algorithms', 'behavioral', 'frontend', 'backend',
   'devops', 'python', 'kubernetes', 'aws', 'database',
@@ -57,7 +59,7 @@ export function computeAdaptiveThreshold(
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length
   const sd = stddev(scores)
 
-  const base = Math.max(floor, Math.round(avg - 1.5 * sd))
+  const base = Math.max(floor, Math.round(avg - ADAPTIVE_STDDEV_MULTIPLIER * sd))
   const boost = channel ? getChannelBoost(channel) : 0
 
   return Math.max(floor, base + boost)

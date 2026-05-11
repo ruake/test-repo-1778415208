@@ -26,17 +26,38 @@ describe('computeAdaptiveThreshold', () => {
   })
 
   it('computes threshold from rolling window of 3+ records', () => {
+    // avg=85, sd≈3.9, base=max(65, round(85-1.5*3.9))=max(65,79)=79
     const records = [
       makeRecord(80), makeRecord(85), makeRecord(90), makeRecord(88), makeRecord(82),
     ]
-    const t = computeAdaptiveThreshold('question', records)
-    expect(t).toBeGreaterThanOrEqual(65)
-    expect(t).toBeLessThanOrEqual(85)
+    expect(computeAdaptiveThreshold('question', records)).toBe(79)
   })
 
   it('does not go below floor', () => {
     const records = Array.from({ length: 10 }, () => makeRecord(40))
     expect(computeAdaptiveThreshold('question', records)).toBe(65)
+  })
+
+  it('applies channel boost for popular channels', () => {
+    const records = Array.from({ length: 5 }, () => makeRecord(85))
+    // avg=85, no boost on no-channel: max(65, round(85-1.5*0))=85
+    const withoutBoost = computeAdaptiveThreshold('question', records)
+    // popular channel +5
+    const withBoost = computeAdaptiveThreshold('question', records, 'system-design')
+    expect(withBoost).toBe(withoutBoost + 5)
+  })
+
+  it('applies channel penalty for sparse channels', () => {
+    const records = Array.from({ length: 5 }, () => makeRecord(85))
+    const withoutBoost = computeAdaptiveThreshold('question', records)
+    const withPenalty = computeAdaptiveThreshold('question', records, 'data-engineering')
+    expect(withPenalty).toBe(withoutBoost - 5)
+  })
+
+  it('channel boost does not push below floor', () => {
+    // low scores with sparse channel penalty
+    const records = Array.from({ length: 5 }, () => makeRecord(30))
+    expect(computeAdaptiveThreshold('question', records, 'data-engineering')).toBe(65)
   })
 
   it('handles blog_post with different floor', () => {
