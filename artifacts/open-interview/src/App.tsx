@@ -87,10 +87,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "var(--color-bg-base)", color: "var(--color-text-primary)", flexDirection: "column", gap: "16px", padding: "24px" }}>
-          <h2 style={{ fontSize: "24px", fontWeight: 700 }}>Something went wrong</h2>
-          <p style={{ color: "var(--color-text-secondary)", maxWidth: "400px", textAlign: "center" }}>An unexpected error occurred. Please try refreshing the page.</p>
-          <button onClick={() => { this.setState({ hasError: false, error: null }); window.location.href = "/"; }} style={{ padding: "8px 24px", borderRadius: "8px", background: "var(--color-brand)", color: "#fff", border: "none", cursor: "pointer", fontWeight: 600 }}>Return Home</button>
+        <div className="flex items-center justify-center min-h-screen bg-background text-foreground flex-col gap-4 p-6">
+          <h2 className="text-2xl font-bold">Something went wrong</h2>
+          <p className="text-muted-foreground max-w-xs text-center">An unexpected error occurred. Please try refreshing the page.</p>
+          <button onClick={() => { this.setState({ hasError: false, error: null }); window.location.href = "/"; }} className="px-6 py-2 rounded-lg bg-primary text-primary-foreground border-none cursor-pointer font-semibold">Return Home</button>
         </div>
       );
     }
