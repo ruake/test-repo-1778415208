@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync, unlinkSync, copyFileSync } from 'fs'
 import { join, dirname } from 'path'
 import { tmpdir } from 'os'
+import { appendQualityRecord } from '../quality/history.js'
 
 const DATA_DIR = process.env.DATA_DIR ?? join(process.cwd(), 'data')
 const MANIFEST_PATH = join(DATA_DIR, 'pipeline-manifest.json')
@@ -108,6 +109,25 @@ export async function storeContent(item: Record<string, unknown>, promptHash: st
   atomicWriteJSON(filePath, existing)
 
   updateManifest(item, promptHash)
+
+  if (typeof item['qualityScore'] === 'number') {
+    appendQualityRecord({
+      contentId: String(item['id'] ?? promptHash),
+      contentType: type,
+      channel: channel ?? 'general',
+      promptHash,
+      totalScore: item['qualityScore'] as number,
+      dimensionScores: {
+        structure: (item['_dimStructure'] as number) ?? 0,
+        depth: (item['_dimDepth'] as number) ?? 0,
+        accuracy: (item['_dimAccuracy'] as number) ?? 0,
+        uniqueness: (item['_dimUniqueness'] as number) ?? 0,
+        richness: (item['_dimRichness'] as number) ?? 0,
+      },
+      generatedAt: new Date().toISOString(),
+      thresholdAtTime: (item['_thresholdAt'] as number) ?? 0,
+    })
+  }
 }
 
 function updateManifest(item: Record<string, unknown>, promptHash: string) {
