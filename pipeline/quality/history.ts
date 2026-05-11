@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
+import { dirname } from 'path'
 
 export interface DimensionScores {
   structure: number
@@ -27,13 +28,14 @@ function readRecords(path?: string): QualityRecord[] {
   try {
     return JSON.parse(readFileSync(p, 'utf8')) as QualityRecord[]
   } catch {
+    console.warn(`[QualityHistory] Failed to parse ${p}, starting fresh`)
     return []
   }
 }
 
 function writeRecords(records: QualityRecord[], path?: string) {
   const p = path ?? DEFAULT_PATH
-  const dir = p.split('/').slice(0, -1).join('/')
+  const dir = dirname(p)
   if (dir) mkdirSync(dir, { recursive: true })
   writeFileSync(p, JSON.stringify(records, null, 2))
 }
@@ -46,9 +48,10 @@ export function appendQualityRecord(record: QualityRecord, path?: string) {
 
 export function getRecentRecords(contentType: string, limit: number, path?: string): QualityRecord[] {
   const records = readRecords(path)
+  const clamped = Math.max(0, limit)
   return records
     .filter(r => r.contentType === contentType)
-    .slice(-limit)
+    .slice(-clamped)
 }
 
 export function getAllRecords(path?: string): QualityRecord[] {

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { appendQualityRecord, getRecentRecords, clearQualityHistory, type QualityRecord } from './history.js'
-import { unlinkSync, existsSync } from 'fs'
+import { appendQualityRecord, getRecentRecords, getAllRecords, clearQualityHistory, type QualityRecord } from './history.js'
+import { unlinkSync } from 'fs'
 
 const TEST_PATH = '/tmp/test-quality-history.json'
 
@@ -54,5 +54,14 @@ describe('appendQualityRecord', () => {
     }
     expect(getRecentRecords('question', 5, TEST_PATH)).toHaveLength(5)
     expect(getRecentRecords('question', 50, TEST_PATH)).toHaveLength(20)
+  })
+})
+
+describe('getAllRecords', () => {
+  it('returns all records across content types', () => {
+    appendQualityRecord({ contentId: 'a', contentType: 'question', channel: 'sys', promptHash: 'h1', totalScore: 80, dimensionScores: { structure: 80, depth: 80, accuracy: 80, uniqueness: 80, richness: 80 }, generatedAt: '2026-05-11T00:00:00.000Z', thresholdAtTime: 70 }, TEST_PATH)
+    appendQualityRecord({ contentId: 'b', contentType: 'blog_post', channel: 'sys', promptHash: 'h2', totalScore: 90, dimensionScores: { structure: 90, depth: 90, accuracy: 90, uniqueness: 90, richness: 90 }, generatedAt: '2026-05-11T00:00:00.000Z', thresholdAtTime: 70 }, TEST_PATH)
+    const all = getAllRecords(TEST_PATH)
+    expect(all).toHaveLength(2)
   })
 })
