@@ -32,28 +32,33 @@ export async function generateReport(runId: string, stats: Record<string, unknow
   console.log(`Report written to ${path}`)
 }
 
-export interface QualityReportEntry {
+export interface TypeReportEntry {
+  count: number
   mean: number
   median: number
   stddev: number
-  trend: string
-  count: number
+  trend: 'up' | 'down' | 'flat'
+  dimensions: { name: string; avg: number }[]
+  bottomItems: { id: string; score: number; failingDimensions: string[] }[]
 }
 
 export interface QualityReportResult {
   runId: string
-  byType: Record<string, QualityReportEntry>
+  generatedAt: string
+  byType: Record<string, TypeReportEntry>
 }
 
 export function generateQualityReport(runId: string, records: QualityRecord[]): QualityReportResult {
-  const byType: Record<string, number[]> = {}
+  const result: QualityReportResult = { runId, generatedAt: new Date().toISOString(), byType: {} }
+
+  const grouped: Record<string, QualityRecord[]> = {}
   for (const r of records) {
-    if (!byType[r.contentType]) byType[r.contentType] = []
-    byType[r.contentType].push(r.totalScore)
+    if (!grouped[r.contentType]) grouped[r.contentType] = []
+    grouped[r.contentType].push(r)
   }
 
-  const result: QualityReportResult = { runId, byType: {} }
-  for (const [type, scores] of Object.entries(byType)) {
+  for (const [type, typeRecords] of Object.entries(grouped)) {
+    const scores = typeRecords.map(r => r.totalScore)
     const sorted = [...scores].sort((a, b) => a - b)
     const count = scores.length
     const mean = Math.round((scores.reduce((a, b) => a + b, 0) / count) * 10) / 10
@@ -63,12 +68,35 @@ export function generateQualityReport(runId: string, records: QualityRecord[]): 
     const variance = scores.reduce((sum, s) => sum + (s - mean) ** 2, 0) / count
     const stddev = Math.round(Math.sqrt(variance) * 10) / 10
 
-    const mid = Math.floor(count / 2)
-    const firstHalf = scores.slice(0, mid).reduce((a, b) => a + b, 0) / (mid || 1)
-    const secondHalf = scores.slice(mid).reduce((a, b) => a + b, 0) / (count - mid || 1)
-    const trend = secondHalf > firstHalf * 1.01 ? 'up' : secondHalf < firstHalf * 0.99 ? 'down' : 'stable'
+    // Trend: compare first half vs second half
+    const half = Math.floor(count / 2)
+    let trend: 'up' | 'down' | 'flat' = 'flat'
+    if (count >= 4) {
+      const firstHalf = sorted.slice(0, half).reduce((a, b) => a + b, 0) / half
+      const secondHalf = sorted.slice(-half).reduce((a, b) => a + b, 0) / half
+      const diff = secondHalf - firstHalf
+      trend = diff > 2 ? 'up' : diff < -2 ? 'down' : 'flat'
+    }
 
-    result.byType[type] = { mean, median, stddev, trend, count }
+    // Dimension averages
+    const dimNames = ['structure', 'depth', 'accuracy', 'uniqueness', 'richness'] as const
+    const dimensions = dimNames.map(name => ({
+      name,
+      avg: Math.round(typeRecords.reduce((s, r) => s + r.dimensionScores[name], 0) / count * 10) / 10,
+    }))
+
+    // Bottom 5 items with failing dimensions
+    const bottomItems = [...typeRecords]
+      .sort((a, b) => a.totalScore - b.totalScore)
+      .slice(0, 5)
+      .map(r => ({
+        id: r.contentId,
+        score: r.totalScore,
+        failingDimensions: dimNames.filter(d => r.dimensionScores[d] < 70),
+      }))
+
+    result.byType[type] = { count, mean, median, stddev, trend, dimensions, bottomItems }
   }
+
   return result
 }
