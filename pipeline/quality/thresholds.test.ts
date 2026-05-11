@@ -16,13 +16,13 @@ function makeRecord(totalScore: number): QualityRecord {
 }
 
 describe('computeAdaptiveThreshold', () => {
-  it('returns floor when history is empty', () => {
-    expect(computeAdaptiveThreshold('question', [])).toBe(65)
+  it('returns static threshold when history is empty', () => {
+    expect(computeAdaptiveThreshold('question', [])).toBe(75)
   })
 
-  it('returns floor when history is too small', () => {
-    expect(computeAdaptiveThreshold('question', [makeRecord(80)])).toBe(65)
-    expect(computeAdaptiveThreshold('question', [makeRecord(80), makeRecord(70)])).toBe(65)
+  it('returns static threshold when history is too small', () => {
+    expect(computeAdaptiveThreshold('question', [makeRecord(80)])).toBe(75)
+    expect(computeAdaptiveThreshold('question', [makeRecord(80), makeRecord(70)])).toBe(75)
   })
 
   it('computes threshold from rolling window of 3+ records', () => {
@@ -40,11 +40,11 @@ describe('computeAdaptiveThreshold', () => {
   })
 
   it('handles blog_post with different floor', () => {
-    expect(computeAdaptiveThreshold('blog_post', [])).toBe(70)
+    expect(computeAdaptiveThreshold('blog_post', [])).toBe(80)
   })
 
   it('handles flashcard with different floor', () => {
-    expect(computeAdaptiveThreshold('flashcard', [])).toBe(60)
+    expect(computeAdaptiveThreshold('flashcard', [])).toBe(70)
   })
 })
 

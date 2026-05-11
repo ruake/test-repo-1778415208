@@ -1,42 +1,71 @@
 import { buildPrompt } from './base.js'
-import { db } from '../db/client.js'
+import { getRecentBlogTitles } from '../utils/local-data.js'
 
-export async function buildBlogPrompt(channel: string): Promise<string> {
-  const { rows } = await db.pool.query(`
-    SELECT data->>'title' AS title
-    FROM content
-    WHERE type = 'blog_post' AND channel = $1
-    ORDER BY generated_at DESC LIMIT 10
-  `, [channel])
-  const recentTitles = rows.map((r: any) => r.title).join(', ')
+const CHANNEL_FOCUS: Record<string, string> = {
+  'system-design':    'architecture patterns, scalability trade-offs, and real-world system case studies',
+  'frontend':         'browser internals, rendering pipelines, performance optimization, and modern patterns',
+  'backend':          'API design, service architecture, database integration, and reliability patterns',
+  'devops':           'CI/CD, GitOps, infrastructure automation, and SRE practices',
+  'kubernetes':       'orchestration patterns, scheduling, networking, and production operations',
+  'aws':              'cloud services, cost optimization, multi-region architecture, and AWS-specific patterns',
+  'database':         'query optimization, indexing strategies, consistency models, and schema design',
+  'security':         'attack vectors, defense patterns, secure coding, and threat modeling',
+  'ml-ai':            'ML system design, model serving, training pipelines, and production AI',
+  'data-engineering': 'data pipeline architecture, streaming, lakehouse patterns, and orchestration',
+  'sre':              'reliability engineering, SLOs, incident management, and observability',
+}
+
+const FEW_SHOT_EXAMPLE = JSON.stringify({
+  title: "Disaggregated Prefill and Decode in LLM Serving: Implementation Trade-offs",
+  slug: "disaggregated-prefill-decode-llm-serving-implementation-tradeoffs",
+  summary: "How separating the prefill (prompt processing) and decode (token generation) phases onto different hardware can cut P99 latency by 40% at scale — and when it is not worth the operational complexity.",
+  body: "*(1500–4000 words of markdown with at least one ```mermaid diagram, 2+ ```code blocks, a real-world analogy, step-by-step architecture narrative, and a reference to a real company case study)*",
+  channel: "ml-ai",
+  tags: ["llm", "inference", "system-design", "performance", "transformers"],
+  readingTime: 10,
+  sources: [
+    { url: "https://arxiv.org/abs/2401.09671", title: "DistServe: Disaggregating Prefill and Decoding for Goodput-Optimized LLM Serving" },
+    { url: "https://blog.vllm.ai/", title: "vLLM Blog" },
+  ],
+}, null, 2)
+
+export function buildBlogPrompt(channel: string): string {
+  const recentTitles = getRecentBlogTitles(channel, 10)
+  const avoidList = recentTitles.length
+    ? `AVOID topics already covered:\n${recentTitles.map((t, i) => `  ${i + 1}. ${t}`).join('\n')}`
+    : ''
+
+  const focus = CHANNEL_FOCUS[channel] ?? channel
 
   return buildPrompt(
-    `You are a senior ${channel} engineer writing a technical blog post.`,
-    `Write a deep-dive technical article about a specific ${channel} concept, pattern, or real-world problem.
+    `You are a staff-level ${channel} engineer writing deeply technical content for an audience of senior engineers. You have a gift for clarity: you explain hard concepts with precise language, real code, and memorable analogies.`,
+    `Write ONE complete deep-dive blog post about a specific, non-obvious ${focus} concept, pattern, or production problem.
 
-AVOID topics similar to: ${recentTitles || 'none yet'}
+${avoidList}
 
-REQUIRED FORMAT (all of the following are mandatory):
-1. **Mermaid diagram** — Include at least one Mermaid diagram (flowchart, sequence diagram, architecture diagram) to illustrate the architecture or flow. Wrap it in \`\`\`mermaid ... \`\`\`.
-2. **Code blocks** — Include 2+ code snippets with language tags (e.g. \`\`\`typescript, \`\`\`yaml, \`\`\`bash). Show real implementation patterns.
-3. **Real-world analogy** — Use at least one analogy or metaphor to make the concept intuitive (e.g. "think of it as...", "much like...", "imagine...").
-4. **Flow explanation** — Describe the step-by-step flow or architecture using paragraph narrative, not just a diagram.
-5. **Real-world example** — Reference a specific company, case study, or production scenario.
+MANDATORY CONTENT ELEMENTS (all required):
+1. Mermaid diagram — at least one \`\`\`mermaid diagram (flowchart, sequence, or architecture) illustrating the core concept.
+2. Code blocks — at least two \`\`\`language fenced blocks showing real, runnable implementation patterns.
+3. Real-world analogy — at least one "imagine..." / "think of it as..." analogy to make the concept intuitive.
+4. Step-by-step narrative — explain the architecture or flow in plain paragraph prose, not just bullets.
+5. Production case study — reference a specific company (e.g., Discord, Netflix, Cloudflare, Stripe) and what they actually did.
 
-Content guidelines:
-- Title: specific and searchable (not generic like "Introduction to X")
-- Body: 1500-4000 words of rich markdown
-- 3-5 sources: real URLs (docs, papers, engineering blogs)
-- Reading time: estimate in minutes`,
+CONTENT STANDARDS:
+- title: specific and searchable (not "Introduction to X" or "Overview of Y"), 30–120 chars.
+- body: 1500–4000 words of rich markdown. Dense. No fluff.
+- summary: 100–400 chars describing what the reader will concretely learn.
+- sources: 2–5 real, reachable URLs (engineering blogs, docs, papers, RFCs).
+- readingTime: realistic estimate in minutes (body_word_count / 200, rounded up).`,
     JSON.stringify({
-      title: 'specific title (30-120 chars)',
-      slug: 'kebab-case-slug',
-      summary: '100-400 chars, what the reader will learn',
-      body: 'full markdown body with mermaid diagrams, code blocks, analogies, and flow explanations (1500-4000 words)',
+      title: "specific, searchable title (30–120 chars)",
+      slug: "kebab-case-url-slug",
+      summary: "100–400 chars — what the reader will concretely learn",
+      body: "full markdown (1500–4000 words) with mermaid diagrams, code blocks, analogy, narrative, and case study",
       channel,
-      tags: ['3-8 tags'],
-      readingTime: 8,
-      sources: [{ url: 'https://...', title: 'Source title' }],
-    }, null, 2)
+      tags: ["3–8 specific technical tags"],
+      readingTime: 10,
+      sources: [{ url: "https://real-url.example.com", title: "Source title" }],
+    }, null, 2),
+    [FEW_SHOT_EXAMPLE],
   )
 }

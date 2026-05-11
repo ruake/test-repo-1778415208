@@ -50,7 +50,7 @@ export function computeAdaptiveThreshold(
   const MIN_WINDOW = 3
 
   if (recentRecords.length < MIN_WINDOW) {
-    return floor
+    return Math.max(floor, getThreshold(contentType))
   }
 
   const scores = recentRecords.map(r => r.totalScore)
