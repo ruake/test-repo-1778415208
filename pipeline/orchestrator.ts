@@ -1,11 +1,16 @@
 import { callOpencode, parseResponse } from './stages/generate.js'
 import { getSchema } from './schema/content.js'
-import { scoreContent } from './quality/scorer.js'
-import { THRESHOLDS } from './quality/thresholds.js'
+import { scoreContentDetailed } from './quality/scorer.js'
+import { computeAdaptiveThreshold } from './quality/thresholds.js'
 import { isDuplicate, loadCorpusFromDisk } from './quality/duplicate.js'
 import { storeContent, isAlreadyRun } from './stages/store.js'
 import { enrich } from './stages/enrich.js'
 import { critiqueItem, CritiqueFailError } from './stages/critique.js'
+import { getAllRecords, getRecentRecords } from './quality/history.js'
+
+import { generateQualityReport } from './reports/generate.js'
+import { writeFileSync, mkdirSync } from 'fs'
+import { join } from 'path'
 import { createHash } from 'crypto'
 import { WorkerPool, type PoolConfig } from './workers/pool.js'
 
@@ -129,21 +134,32 @@ export async function runPipeline(opts: PipelineOpts): Promise<PipelineStats> {
           throw Object.assign(new Error('Duplicate'), { isDuplicate: true })
         }
 
-        const score     = scoreContent(data, opts.type)
-        const threshold = THRESHOLDS[opts.type] ?? 0
-        if (score < threshold) {
+        const recentRecords = getRecentRecords(opts.type, 50)
+        const threshold = computeAdaptiveThreshold(opts.type, recentRecords, opts.channel)
+        const scoreResult = scoreContentDetailed(data, opts.type)
+        if (scoreResult.total < threshold) {
           throw Object.assign(
-            new Error(`Low quality score: ${score} < ${threshold}`),
-            { isLowQuality: true, score },
+            new Error(`Low quality score: ${scoreResult.total} < ${threshold}`),
+            { isLowQuality: true, score: scoreResult.total },
           )
         }
 
-        return { data, score }
+        return { data, scoreResult, threshold }
       })
 
       // Stage 4: Enrich
       const enriched = await pool.enricher.run(() =>
-        enrich({ ...parsed.data, qualityScore: parsed.score, sourcePromptHash: hash }),
+        enrich({
+          ...parsed.data,
+          qualityScore: parsed.scoreResult.total,
+          _dimStructure: parsed.scoreResult.dimensions.structure,
+          _dimDepth: parsed.scoreResult.dimensions.depth,
+          _dimAccuracy: parsed.scoreResult.dimensions.accuracy,
+          _dimUniqueness: parsed.scoreResult.dimensions.uniqueness,
+          _dimRichness: parsed.scoreResult.dimensions.richness,
+          _thresholdAt: parsed.threshold,
+          sourcePromptHash: hash,
+        }),
       )
 
       // Stage 4.5: Self-critique (optional — enabled by --self-critique flag)
@@ -164,7 +180,7 @@ export async function runPipeline(opts: PipelineOpts): Promise<PipelineStats> {
             ? ` critique=${(critiqued as Record<string, unknown>)['critiqueScore'] ?? '?'}`
             : ''
           process.stdout.write(
-            `DRY RUN [${opts.type}] score=${parsed.score}${critiqueInfo}: ${JSON.stringify(critiqued).slice(0, 120)}\n`,
+            `DRY RUN [${opts.type}] score=${parsed.scoreResult.total}${critiqueInfo}: ${JSON.stringify(critiqued).slice(0, 120)}\n`,
           )
         } else {
           await storeContent(critiqued, hash)
@@ -191,5 +207,19 @@ export async function runPipeline(opts: PipelineOpts): Promise<PipelineStats> {
   }))
 
   report()
+
+  const allRecords = getAllRecords()
+  const qualityReport = generateQualityReport(`run-${start}`, allRecords)
+  mkdirSync('pipeline/reports', { recursive: true })
+  writeFileSync(
+    join('pipeline/reports', `quality-${start}.json`),
+    JSON.stringify(qualityReport, null, 2),
+  )
+  console.log('\n=== Quality Report ===')
+  for (const [type, t] of Object.entries(qualityReport.byType)) {
+    const trend = t.trend === 'up' ? '↑' : t.trend === 'down' ? '↓' : '→'
+    console.log(`  ${type}: mean=${t.mean} median=${t.median} stddev=${t.stddev} ${trend} (n=${t.count})`)
+  }
+
   return stats
 }
