@@ -72,7 +72,7 @@ export function ChannelDetailPage() {
         if (!cancelled) setIsLoading(false);
       });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, fetchBase]);
 
   const questions = difficultyFilter
     ? allQuestions.filter(q => q.difficulty === difficultyFilter)

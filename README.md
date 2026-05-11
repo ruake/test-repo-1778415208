@@ -13,7 +13,7 @@ Free technical interview prep — 1000+ questions, spaced repetition, voice prac
 ```
 artifacts/open-interview/   # React SPA (canonical app)
 pipeline/                   # AI content generation pipeline
-lib/                        # Shared packages (db, api-spec, api-client-react)
+lib/                        # Shared packages (none — all removed)
 data/                       # Generated content (committed)
 scripts/                    # Build scripts
 tests/e2e/                  # Playwright E2E tests

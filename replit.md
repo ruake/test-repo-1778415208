@@ -46,7 +46,6 @@ artifacts/open-interview/
 | Artifact | Path | Port | Purpose |
 |---|---|---|---|
 | `artifacts/open-interview` | `/` | 22564 | Main React SPA |
-| `artifacts/api-server` | `/api` | 8080 | Dev helper only (not deployed) |
 | `artifacts/mockup-sandbox` | `/__mockup` | 8081 | Canvas component previews |
 
 ## Pages (15 total)

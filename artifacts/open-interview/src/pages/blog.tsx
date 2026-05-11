@@ -69,8 +69,8 @@ export function BlogPage() {
 
   const filteredPosts = useMemo(() => filteredPostsByInterest.filter(post => {
     const matchesSearch = !searchQuery ||
-      post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (post.title?.toLowerCase() ?? '').includes(searchQuery.toLowerCase()) ||
+      (post.excerpt?.toLowerCase() ?? '').includes(searchQuery.toLowerCase()) ||
       post.tags?.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesChannel = !channelFilter || post.channel === channelFilter;
     return matchesSearch && matchesChannel;

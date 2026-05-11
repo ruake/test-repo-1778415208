@@ -24,7 +24,7 @@ beforeEach(() => {
   (window as any).webkitSpeechRecognition = undefined;
 
   Object.defineProperty(window, 'speechSynthesis', {
-    value: { cancel: vi.fn(), speak: vi.fn() },
+    value: { cancel: vi.fn(), speak: vi.fn(), getVoices: vi.fn().mockReturnValue([{ lang: 'en-US', name: 'Test Voice', localService: true }]) },
     writable: true, configurable: true,
   });
   Object.defineProperty(window, 'SpeechSynthesisUtterance', {

@@ -49,7 +49,7 @@ export const ProgressExportSchema = z.object({
   }),
 });
 
-export interface Badge extends BaseBadge {}
+export type Badge = BaseBadge
 
 export interface CertificationResult {
   passed: boolean;

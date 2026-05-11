@@ -97,7 +97,6 @@ export const useUIStore = create<UIState>()(
         sidebarCollapsed: state.sidebarCollapsed,
         hapticsEnabled: state.hapticsEnabled,
       }),
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       migrate: (_persistedState: unknown, _version) => {
         // Handle future schema migrations here
         return _persistedState as UIState;

@@ -7,7 +7,7 @@ import { DIFFICULTY_COLORS } from "../lib/constants";
 import { ValidatedQuestion, validateQuestions } from "../lib/data-validator";
 import { useFetchJson } from "../hooks/use-fetch-json";
 
-export interface Question extends ValidatedQuestion {}
+export type Question = ValidatedQuestion
 
 export function BookmarksPage() {
   const { bookmarks, toggleBookmark } = useProgressStore();

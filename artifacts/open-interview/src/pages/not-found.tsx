@@ -42,7 +42,7 @@ export default function NotFound() {
           </div>
 
           <p className="mt-4 text-sm text-[var(--color-text-secondary)]">
-            The page you're looking for doesn't exist.
+            The page you&apos;re looking for doesn&apos;t exist.
           </p>
 
           <form onSubmit={handleSearch} className="mt-6">

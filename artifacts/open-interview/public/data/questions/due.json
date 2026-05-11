@@ -1,79 +1,79 @@
 [
   {
     "type": "question",
-    "question": "Your team needs to build a real-time anomaly detection system for a high-throughput IoT sensor stream processing 1M events per second. The system must flag sequences where 3 consecutive sensor readings exceed 95% of the historical max within a 10-second sliding window, with O(1) time per event and minimal memory. What data structure and algorithm would you use?",
-    "answer": "Use a fixed-size circular buffer sized to hold 10 seconds of events (max 10M entries at 1M/s). Maintain a counter for consecutive high readings. For each new event, add it to the buffer, evict the oldest entry if full, decrement the counter if the evicted entry was high, increment if the new entry is high, and trigger an alert if the counter reaches 3. This delivers O(1) per event and predictable memory usage.",
-    "tldr": "Track consecutive high readings with a circular buffer and counter for O(1) per event processing.",
-    "eli5": "Imagine a rolling list of the last 10 seconds of thermometer readings. You keep a tally of how many in a row are too hot. Every time you add a new reading, you kick out the oldest one, update your tally if the old one was hot, and add the new one. If your tally hits 3, you sound the alarm.",
+    "question": "Your team needs to build a system that processes a continuous stream of timestamped user activity events, where each event has a user ID and a timestamp. You must return the number of unique active users in any sliding 5-minute window, but the system can only use O(k) memory where k is the number of unique users in the current window (not the total events processed). How would you implement this efficiently?",
+    "answer": "Use a hash map to store each active user's latest timestamp in the current window, paired with a min-heap (priority queue) ordered by timestamp. For each new event, first remove all heap entries with timestamps older than 5 minutes from the window. Then update the user's timestamp in the map; if the user was just evicted, add their new entry to the heap. The heap size matches the number of unique users in the window, keeping memory at O(k) as required.",
+    "tldr": "Track active users with a hash map and min-heap to enforce sliding window memory constraints.",
+    "eli5": "Imagine you're counting how many friends are at a party that lasts 5 minutes. Every time a friend arrives, you write down when they came. If someone hasn't been seen for 5 minutes, you cross them off your list. You only keep track of people who are still at the party, so your list never gets too big even if 1000 people came earlier.",
     "channel": "algorithms",
     "difficulty": "hard",
     "tags": [
-      "sliding window",
-      "circular buffer",
-      "real-time processing",
-      "anomaly detection",
-      "data structures",
-      "algorithm optimization"
+      "sliding-window",
+      "stream-processing",
+      "hash-map",
+      "priority-queue",
+      "algorithm-design",
+      "memory-optimization"
     ],
     "companies": [
       "Google",
-      "AWS",
-      "Siemens",
-      "Honeywell",
-      "Tesla"
+      "Meta",
+      "Amazon",
+      "Netflix"
     ],
-    "diagram": "graph LR\nA[New Event] --> B{Is reading >95% historical max?}\nB -->|Yes| C[Increment consecutive high count]\nB -->|No| D[Reset consecutive high count to 0]\nC --> E[Append to circular buffer]\nD --> E\nE --> F{Buffer size exceeds 10s of events?}\nF -->|Yes| G[Remove oldest buffer entry]\nG --> H{Removed entry was high?}\nH -->|Yes| I[Decrement consecutive high count]\nH -->|No| J[No change]\nI --> K{Consecutive high count >=3?}\nJ --> K\nK -->|Yes| L[Trigger anomaly alert]\nK -->|No| M[Process next event]",
+    "diagram": "graph TD\n    A[New event arrives] --> B[Remove expired entries from min-heap (timestamp < current - 5min)]\n    B --> C{User in hash map?}\n    C -->|Yes| D[Update user's latest timestamp in map and heap]\n    C -->|No| E[Add user to hash map and push to heap]\n    D --> F[Heap size = unique active users]\n    E --> F",
     "voiceKeywords": [
-      "circular buffer",
+      "hash map",
+      "min-heap",
+      "priority queue",
       "sliding window",
-      "O(1) time complexity",
-      "consecutive count",
-      "buffer eviction",
-      "anomaly flagging"
+      "O(k) memory",
+      "timestamp",
+      "eviction",
+      "unique users"
     ],
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
     "sourcePromptHash": "20489c9d2cfb67824512035794229be8495d618006102d24fd182b604441d163",
-    "id": "4d49b0f56c78"
+    "id": "857cc2c1a17d"
   },
   {
     "type": "question",
-    "question": "You are designing a real-time log processing system for a SaaS application that generates 20,000 log entries per second. Logs must be available for live querying for 14 days, then moved to low-cost storage for 60 days for audit compliance, then permanently deleted. Which AWS services would you use and how would you manage storage transitions?",
-    "answer": "Use Amazon Kinesis Data Firehose to ingest and deliver logs to an S3 bucket configured with S3 Intelligent-Tiering for the first 14 days. Set an S3 Lifecycle Policy to transition objects to S3 Glacier Flexible Retrieval after 14 days, then expire them 60 days later. Use Amazon Athena for live querying of recent logs, and enable S3 Object Lock if audit immutability is required.",
-    "tldr": "Use Kinesis Firehose for ingestion, S3 lifecycle policies for tier transitions, and Glacier for cold storage compliance.",
-    "eli5": "Think of your logs like lunch leftovers: you keep them in the fridge for two weeks to eat anytime, then move them to the deep freezer for two months just in case you need to check them, then throw them away. AWS has tools that do this automatically for digital files so you don't have to remember.",
+    "question": "Your team needs to design a storage solution for 10PB of media assets requiring immediate retrieval for the first 30 days, infrequent access for the next 90 days, then 7 years in Glacier Deep Archive, plus immutable audit logs of all access. Which AWS services and configurations would you use?",
+    "answer": "Use S3 buckets with lifecycle policies to transition objects from S3 Standard to S3 Standard-IA after 30 days, then to Glacier Deep Archive after 120 days total. Enable S3 Object Lock for compliance retention, turn on S3 Server Access Logging to a dedicated S3 bucket, replicate logs to CloudWatch Logs for centralized audit trails. Apply least privilege IAM policies to restrict access, enable S3 Versioning to prevent accidental deletions.",
+    "tldr": "Configure S3 lifecycle policies, Object Lock, access logging, and IAM controls for compliant tiered storage.",
+    "eli5": "Imagine you have a giant toy box. For the first month, you keep toys on the top shelf for quick access. Next three months, move them to a less used middle shelf. After that, store them in a locked basement for 7 years. You keep a notebook listing everyone who touched each toy, and lock the toys so no one can throw them away by mistake.",
     "channel": "aws",
     "difficulty": "medium",
     "tags": [
-      "kinesis-data-firehose",
+      "s3",
       "s3-lifecycle-policies",
-      "amazon-s3",
-      "amazon-glacier",
-      "aws-athena",
-      "log-processing"
+      "s3-object-lock",
+      "cloudwatch-logs",
+      "iam",
+      "storage-tiering"
     ],
     "companies": [
       "Amazon",
       "Netflix",
-      "Uber",
-      "Airbnb"
+      "Disney",
+      "AWS"
     ],
-    "diagram": "graph LR A[Kinesis Data Firehose] --> B[S3 Standard/Intelligent-Tiering] B -->|14 days| C[S3 Glacier Flexible Retrieval] C -->|60 days| D[Object Expiration]",
+    "diagram": null,
     "voiceKeywords": [
-      "Kinesis Data Firehose",
-      "S3 Lifecycle Policy",
-      "S3 Glacier Flexible Retrieval",
-      "Amazon Athena",
-      "tier transition",
-      "log ingestion",
-      "audit compliance"
+      "S3 lifecycle policies",
+      "S3 Object Lock",
+      "S3 Server Access Logging",
+      "Glacier Deep Archive",
+      "least privilege IAM",
+      "S3 Versioning"
     ],
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
     "sourcePromptHash": "5b814ce66e0334282ccfc35c4317d0736375c8a46051873f1591fbc7165af27c",
-    "id": "f1476d724b06"
+    "id": "b57e32cf0bdd"
   },
   {
     "type": "question",

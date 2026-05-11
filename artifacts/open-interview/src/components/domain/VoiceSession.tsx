@@ -51,9 +51,20 @@ export function VoiceSession({ questions, onComplete }: VoiceSessionProps) {
     setTextInput('');
     setShowAnswer(false);
     if (isSupported) {
-      speak(current.question);
+      const intros = [
+        "Alright, here's your question.",
+        "Okay, next one.",
+        "Good. Here's the next question.",
+        "Let's continue.",
+        "Here we go.",
+      ];
+      const intro = index === 0
+        ? "Let's get started. Here's your first question."
+        : intros[index % intros.length];
+      // Small pause between intro and question via two separate utterances
+      speak(intro + ' ... ' + current.question);
     }
-  }, [current, isSupported, speak, resetTranscript]);
+  }, [current, isSupported, speak, resetTranscript, index]);
 
   const handleRate = (rating: 'again' | 'hard' | 'good' | 'easy') => {
     if (!current) return;
@@ -83,6 +94,16 @@ export function VoiceSession({ questions, onComplete }: VoiceSessionProps) {
 
       <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-border-default)] rounded-xl p-6">
         <p className="text-lg font-medium text-[var(--color-text-primary)]">{current.question}</p>
+        {isSupported && (
+          <button
+            type="button"
+            onClick={() => speak(current.question)}
+            className="mt-3 text-xs text-[var(--color-text-tertiary)] hover:text-[var(--color-brand)] transition-colors flex items-center gap-1"
+            aria-label="Replay question"
+          >
+            🔊 Replay
+          </button>
+        )}
       </div>
 
       {isSupported ? (

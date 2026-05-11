@@ -80,6 +80,18 @@ if (existsSync(slugsDir)) {
   for (const file of readdirSync(slugsDir).filter(f => f.endsWith('.json'))) {
     const post = JSON.parse(readFileSync(join(slugsDir, file), 'utf8')) as Record<string, unknown>
     const { body: _body, ...meta } = post
+    // Normalize pipeline-generated posts to match BlogPost interface
+    if (meta['summary'] !== undefined && meta['excerpt'] === undefined) {
+      meta['excerpt'] = meta['summary']
+      delete meta['summary']
+    }
+    if (meta['readingTime'] !== undefined && meta['readingTimeMinutes'] === undefined) {
+      meta['readingTimeMinutes'] = meta['readingTime']
+      delete meta['readingTime']
+    }
+    if (meta['publishedAt'] === undefined) {
+      meta['publishedAt'] = ''
+    }
     blogIndex.push(meta)
   }
   blogIndex.sort((a, b) =>
