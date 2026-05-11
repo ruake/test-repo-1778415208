@@ -115,41 +115,40 @@
   },
   {
     "type": "question",
-    "question": "Your team needs to roll out a major update to a legacy system that impacts 10k+ daily active users, but the product owner insists on skipping user acceptance testing to meet a quarterly deadline. What steps do you take to balance stakeholder pressure, user safety, and delivery timelines?",
-    "answer": "First, I’d align with the product owner on the risks of skipping UAT, quantifying potential user churn and support costs. Then I’d propose a phased rollout with feature flags, real-time monitoring of key metrics, and a pre-tested rollback plan. I’d also negotiate a compressed UAT cycle focused on critical paths, getting buy-in by showing this mitigates risk while meeting the deadline.",
-    "tldr": "Mitigate release risk by aligning stakeholders, proposing phased rollout, and negotiating compressed UAT.",
-    "eli5": "Imagine you have to give your friend a new bike, but they say skip checking if the brakes work to get it to them faster. You’d explain that broken brakes could hurt them, then suggest testing just the brakes first, and giving the bike in small steps so you can fix issues fast if something goes wrong.",
+    "question": "Your team needs to deliver a compliance-critical feature before a strict regulatory deadline, but the lead engineer insists on a full refactor of legacy code that would push the launch three weeks late. How do you navigate this conflict to meet the deadline without compromising code quality or team trust?",
+    "answer": "First, I'd document the regulatory requirements and timeline constraints clearly, then hold a 1:1 with the lead to understand their quality concerns in detail. I'd propose a phased delivery approach: ship the minimum viable compliant feature by the deadline to meet regulatory needs, then schedule the full legacy refactor for the next sprint cycle. I'd align the PM and lead on this compromise, ensure the lead gets credit for flagging quality risks, and set up daily check-ins to track progress.",
+    "tldr": "Propose a phased delivery compromise to balance regulatory deadlines and code quality concerns.",
+    "eli5": "Imagine you must submit a school project by Friday, but your partner wants to redo the entire project perfectly, which would take until next week. You agree to submit the basic version that meets requirements on Friday, then improve it the following week so both of you get what you need.",
     "channel": "behavioral",
     "difficulty": "hard",
     "tags": [
-      "behavioral engineering",
+      "conflict resolution",
       "stakeholder management",
-      "risk mitigation",
-      "release management",
-      "UAT",
-      "feature flags"
+      "engineering leadership",
+      "team dynamics",
+      "deadline management",
+      "behavioral interview"
     ],
     "companies": [
-      "Google",
       "Meta",
-      "Amazon",
-      "Microsoft"
+      "Google",
+      "Amazon"
     ],
     "diagram": null,
     "voiceKeywords": [
-      "risk quantification",
-      "phased rollout",
-      "feature flags",
-      "rollback plan",
+      "phased delivery",
       "stakeholder alignment",
-      "compressed UAT",
-      "metrics monitoring"
+      "quality risks",
+      "compromise",
+      "1:1 sync",
+      "team morale",
+      "deadline management"
     ],
     "voiceSuitable": true,
     "relatedIds": [],
     "qualityScore": 80,
     "sourcePromptHash": "c71b8823dd1db6fd1aba85d6c918e2abb0466860ef4ff16b84951bec6a1b7a4d",
-    "id": "b7dc3b1decc6"
+    "id": "e2f10a9e4f4f"
   },
   {
     "type": "question",

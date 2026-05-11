@@ -84,3 +84,26 @@ export function scoreContent(item: Record<string, unknown>, type: string): numbe
 
   return Math.round(structure * 0.25 + depth * 0.20 + accuracy * 0.20 + uniqueness * 0.20 + richness * 0.15)
 }
+
+export interface ScoreResult {
+  total: number
+  dimensions: {
+    structure: number
+    depth: number
+    accuracy: number
+    uniqueness: number
+    richness: number
+  }
+}
+
+export function scoreContentDetailed(item: Record<string, unknown>, type: string): ScoreResult {
+  const structure  = checkStructure(item, type)
+  const depth      = checkDepth(item, type)
+  const accuracy   = checkAccuracy(item, type)
+  const uniqueness = uniquenessScore(item, type)
+  const richness   = checkRichness(item, type)
+  return {
+    total: Math.round(structure * 0.25 + depth * 0.20 + accuracy * 0.20 + uniqueness * 0.20 + richness * 0.15),
+    dimensions: { structure, depth, accuracy, uniqueness, richness },
+  }
+}

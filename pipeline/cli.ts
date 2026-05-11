@@ -11,15 +11,17 @@
  *   tsx pipeline/cli.ts bulk --type questions --no-dry-run
  *
  * Flags:
- *   --type         question | flashcard | blog_post | certification | coding_challenge | learning_path
- *   --count        number of items to generate (default: 10)
- *   --channel      topic/channel (type-specific)
- *   --cert-id      certification ID (for certification type)
- *   --domain       domain within cert (for certification type)
- *   --model        opencode model name (default: opencode/big-pickle)
- *   --workers      number of parallel AI generators (default: 6)
- *   --dry-run      validate and score but do not write to disk
- *   --no-preload   skip corpus preloading (faster but may produce duplicates)
+ *   --type              question | flashcard | blog_post | certification | coding_challenge | learning_path
+ *   --count             number of items to generate (default: 10)
+ *   --channel           topic/channel (type-specific)
+ *   --cert-id           certification ID (for certification type)
+ *   --domain            domain within cert (for certification type)
+ *   --model             opencode model name (default: opencode/big-pickle)
+ *   --workers           number of parallel AI generators (default: 6)
+ *   --dry-run           validate and score but do not write to disk
+ *   --no-preload        skip corpus preloading (faster but may produce duplicates)
+ *   --self-critique     send each item back through the model for a quality review pass
+ *   --critique-model    model to use for critique (defaults to same as --model)
  */
 import { runPipeline, type PipelineStats } from './orchestrator.js'
 
@@ -27,15 +29,17 @@ const args = process.argv.slice(2)
 const get  = (flag: string) => { const i = args.indexOf(flag); return i !== -1 ? args[i + 1] : undefined }
 const has  = (flag: string) => args.includes(flag)
 
-const type       = get('--type')    ?? 'question'
-const count      = parseInt(get('--count')   ?? '10', 10)
-const channel    = get('--channel')
-const certId     = get('--cert-id')
-const domain     = get('--domain')
-const model      = get('--model')
-const dryRun     = has('--dry-run')
-const generators = parseInt(get('--workers') ?? '6', 10)
-const preload    = !has('--no-preload')
+const type          = get('--type')    ?? 'question'
+const count         = parseInt(get('--count')   ?? '10', 10)
+const channel       = get('--channel')
+const certId        = get('--cert-id')
+const domain        = get('--domain')
+const model         = get('--model')
+const dryRun        = has('--dry-run')
+const generators    = parseInt(get('--workers') ?? '6', 10)
+const preload       = !has('--no-preload')
+const selfCritique  = has('--self-critique')
+const critiqueModel = get('--critique-model')
 
 // ── Dashboard renderer ────────────────────────────────────────────────────────
 
@@ -95,12 +99,17 @@ if (args[0] === 'bulk') {
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
+const critiqueLabel = selfCritique
+  ? `  critique=on  critiqueModel=${critiqueModel ?? model ?? 'opencode/big-pickle'}`
+  : ''
+
 console.log(`\n  🏭  Data Generation Pipeline`)
 console.log(`  type=${type}  count=${count}  channel=${channel ?? '-'}  model=${model ?? 'opencode/big-pickle'}`)
-console.log(`  dryRun=${dryRun}  generators=${generators}  preloadCorpus=${preload}\n`)
+console.log(`  dryRun=${dryRun}  generators=${generators}  preloadCorpus=${preload}${critiqueLabel}\n`)
 
 runPipeline({
   type, count, channel, certId, domain, dryRun, model, preloadCorpus: preload,
+  selfCritique, critiqueModel,
   workers: { generators },
   onProgress: render,
 })

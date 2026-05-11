@@ -5,6 +5,7 @@ import { THRESHOLDS } from './quality/thresholds.js'
 import { isDuplicate, loadCorpusFromDisk } from './quality/duplicate.js'
 import { storeContent, isAlreadyRun } from './stages/store.js'
 import { enrich } from './stages/enrich.js'
+import { critiqueItem, CritiqueFailError } from './stages/critique.js'
 import { createHash } from 'crypto'
 import { WorkerPool, type PoolConfig } from './workers/pool.js'
 
@@ -15,6 +16,8 @@ export interface PipelineOpts {
   certId?: string
   domain?: string
   dryRun?: boolean
+  selfCritique?: boolean
+  critiqueModel?: string
   _prompt?: string
   workers?: PoolConfig
   model?: string
@@ -143,12 +146,28 @@ export async function runPipeline(opts: PipelineOpts): Promise<PipelineStats> {
         enrich({ ...parsed.data, qualityScore: parsed.score, sourcePromptHash: hash }),
       )
 
+      // Stage 4.5: Self-critique (optional — enabled by --self-critique flag)
+      const critiqued = opts.selfCritique
+        ? await pool.critiquer.run(() =>
+            critiqueItem(
+              enriched,
+              opts.type,
+              opts.critiqueModel ?? model,
+            )
+          )
+        : enriched
+
       // Stage 5: Store
       await pool.storer.run(async () => {
         if (opts.dryRun) {
-          process.stdout.write(`DRY RUN [${opts.type}] score=${parsed.score}: ${JSON.stringify(enriched).slice(0, 120)}\n`)
+          const critiqueInfo = opts.selfCritique
+            ? ` critique=${(critiqued as Record<string, unknown>)['critiqueScore'] ?? '?'}`
+            : ''
+          process.stdout.write(
+            `DRY RUN [${opts.type}] score=${parsed.score}${critiqueInfo}: ${JSON.stringify(critiqued).slice(0, 120)}\n`,
+          )
         } else {
-          await storeContent(enriched, hash)
+          await storeContent(critiqued, hash)
         }
       })
 
@@ -157,6 +176,8 @@ export async function runPipeline(opts: PipelineOpts): Promise<PipelineStats> {
       const err = e as Record<string, unknown>
       if (err['isDuplicate']) {
         stats.skipped++; report(); return
+      } else if (e instanceof CritiqueFailError) {
+        console.error(`[pipeline] Critique failed (score=${e.score}): ${e.issues.join('; ')}`)
       } else if (err['isValidation']) {
         console.error(`[pipeline] Validation: ${(e as Error).message}`)
       } else if (err['isLowQuality']) {
