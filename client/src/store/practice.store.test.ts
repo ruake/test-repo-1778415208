@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { usePracticeStore, type PracticeState } from './practice.store'
+import { usePracticeStore } from './practice.store'
 
 describe('practice store', () => {
   beforeEach(() => {
