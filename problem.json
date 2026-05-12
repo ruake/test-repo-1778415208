@@ -1,0 +1,40 @@
+{
+  "title": "StockVolatilityAnalyzer",
+  "description": "You are building a high-frequency trading analyzer. Given an array prices where prices[i] is the stock price on day i, and an integer K representing the maximum holding period in days, find the maximum profit you can achieve by buying on some day i and selling on a later day j such that j - i <= K. You may only complete one trade (buy once, sell once). If no profit is possible, return 0. Example: prices = [10, 7, 5, 8, 11, 9, 6], K = 3 → buy at 5 (index 2) and sell at 11 (index 4) for a profit of 6, since 4-2 = 2 <= 3.",
+  "difficulty": "medium",
+  "category": "Sliding Window",
+  "solutionJs": "function maxProfitWithHoldingPeriod(prices, K) {\n  if (prices.length < 2) return 0;\n  const deque = [];\n  let maxProfit = 0;\n  for (let idx = 0; idx < prices.length; idx++) {\n    while (deque.length > 0 && deque[0] < idx - K) {\n      deque.shift();\n    }\n    if (deque.length > 0) {\n      maxProfit = Math.max(maxProfit, prices[idx] - prices[deque[0]]);\n    }\n    while (deque.length > 0 && prices[deque[deque.length - 1]] >= prices[idx]) {\n      deque.pop();\n    }\n    deque.push(idx);\n  }\n  return maxProfit;\n}",
+  "solutionPy": "from collections import deque\nfrom typing import List\n\ndef max_profit_with_holding_period(prices: List[int], K: int) -> int:\n    if len(prices) < 2:\n        return 0\n    dq: deque[int] = deque()\n    max_profit = 0\n    for idx in range(len(prices)):\n        while dq and dq[0] < idx - K:\n            dq.popleft()\n        if dq:\n            max_profit = max(max_profit, prices[idx] - prices[dq[0]])\n        while dq and prices[dq[-1]] >= prices[idx]:\n            dq.pop()\n        dq.append(idx)\n    return max_profit",
+  "testCases": [
+    {
+      "input": "prices=[10,7,5,8,11,9,6], K=3",
+      "expected": "6",
+      "isHidden": false
+    },
+    {
+      "input": "prices=[5,4,3,2,1], K=3",
+      "expected": "0",
+      "isHidden": false
+    },
+    {
+      "input": "prices=[42], K=5",
+      "expected": "0",
+      "isHidden": false
+    },
+    {
+      "input": "prices=[3,3,3,3], K=2",
+      "expected": "0",
+      "isHidden": false
+    },
+    {
+      "input": "prices=[100,1,99,2,98,3,97,4,96,5], K=3",
+      "expected": "98",
+      "isHidden": true
+    }
+  ],
+  "companies": [
+    "Jane Street",
+    "Citadel",
+    "Stripe"
+  ]
+}
