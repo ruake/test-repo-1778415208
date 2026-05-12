@@ -19,7 +19,6 @@ vi.mock('fs', async (importOriginal) => {
 describe('store.ts — integration with temp filesystem', () => {
   let storeContent: (item: Record<string, unknown>, promptHash: string) => Promise<void>
   let isAlreadyRun: (promptHash: string) => Promise<boolean>
-  let cleanupTmpFiles: () => void
 
   beforeEach(async () => {
     // Create isolated temp data dir
@@ -117,7 +116,6 @@ describe('store.ts — integration with temp filesystem', () => {
     const mod = await import('../stages/store.js')
     storeContent = mod.storeContent
     isAlreadyRun = mod.isAlreadyRun
-    cleanupTmpFiles = mod.cleanupTmpFiles
   })
 
   afterEach(() => {

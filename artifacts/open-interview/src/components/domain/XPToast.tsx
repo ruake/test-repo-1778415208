@@ -1,24 +1,10 @@
-import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useUIStore } from "../../store/ui.store";
 
 export function XPToast() {
-  const { activeToasts, dismissToast } = useUIStore();
-  const [visibleToasts, setVisibleToasts] = useState<typeof activeToasts>([]);
+  const { activeToasts } = useUIStore();
 
-  useEffect(() => {
-    const newToasts = activeToasts.filter(
-      (t) => !visibleToasts.find((v) => v.id === t.id)
-    );
-    if (newToasts.length > 0) {
-      setVisibleToasts(activeToasts);
-      newToasts.forEach((toast) => {
-        setTimeout(() => dismissToast(toast.id), 2500);
-      });
-    }
-  }, [activeToasts, dismissToast, visibleToasts]);
-
-  if (visibleToasts.length === 0) return null;
+  if (activeToasts.length === 0) return null;
 
   return (
     <div
@@ -27,7 +13,7 @@ export function XPToast() {
       className="fixed bottom-24 md:bottom-8 right-8 z-50 flex flex-col gap-2 pointer-events-none"
     >
       <AnimatePresence>
-        {visibleToasts.map((toast) => (
+        {activeToasts.map((toast) => (
           <motion.div
             key={toast.id}
             data-testid="xp-toast"

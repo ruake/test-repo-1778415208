@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useLocation, useParams, useSearch } from "wouter";
 import { usePracticeStore, type PracticeMode, type Rating } from "../store/practice.store";
 import { QuestionCard } from "../components/domain/QuestionCard";
+import { VoiceSession } from "../components/domain/VoiceSession";
 import { SessionTimer } from "../components/domain/SessionTimer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -166,12 +167,12 @@ export function PracticePage() {
   const { data: dueQuestions, isLoading: loadingDue, error: dueError, retry: retryDue } = useFetchJson<Question>({ url: `${fetchBase}/data/questions/due.json`, graceful404: true });
   const { data: allQuestions, isLoading: loadingAll, error: allError, retry: retryAll } = useFetchJson<Question>({ url: `${fetchBase}/data/questions/all.json` });
 
-  const rawDue_unfiltered = dueQuestions ?? [];
+  const rawDue_unfiltered = useMemo(() => dueQuestions ?? [], [dueQuestions]);
   const rawDue = useMemo(
     () => filterByInterestedChannels(rawDue_unfiltered, interestedChannels),
     [rawDue_unfiltered, interestedChannels]
   );
-  const rawAll_unfiltered = allQuestions ?? [];
+  const rawAll_unfiltered = useMemo(() => allQuestions ?? [], [allQuestions]);
   const rawAll = useMemo(
     () => filterByInterestedChannels(rawAll_unfiltered, interestedChannels),
     [rawAll_unfiltered, interestedChannels]
@@ -242,7 +243,7 @@ export function PracticePage() {
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
         return;
       }
-    } catch {
+    } catch { /* ignore parse error */
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
     }
   }, []);
@@ -343,40 +344,6 @@ export function PracticePage() {
     }
   };
 
-  const handleEnd = () => {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    endSession();
-    setUrlModeStarted(false);
-    if (deepLinkId) setLocation('/practice');
-  };
-
-  const handleExamExpire = () => {
-    endSession();
-  };
-
-  const handleShare = async () => {
-    const text = `Open Interview Practice Results\nScore: ${correctCount}/${queue.length} (${queue.length > 0 ? Math.round((correctCount / queue.length) * 100) : 0}%)\nMode: ${mode}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: 'Open Interview Practice', text }); } catch {}
-    } else {
-      try { await navigator.clipboard.writeText(text); } catch {}
-    }
-  };
-
-  const isComplete = mode && currentIndex >= queue.length;
-
-  useEffect(() => {
-    if (!isComplete) return;
-    setShowConfetti(true);
-    const t = setTimeout(() => setShowConfetti(false), 4000);
-    trackEvent('practice_complete', { mode, question_count: queue.length });
-    trackEvent('xp_earned', { amount: correctCount * 8, mode });
-    if (streak > 0) {
-      trackEvent('streak_maintained', { streak_count: streak, mode });
-    }
-    return () => clearTimeout(t);
-  }, [isComplete]);
-
   const correctCount = Object.values(responses).filter(r => r === 'good' || r === 'easy').length;
 
   const streak = useMemo(() => {
@@ -393,6 +360,40 @@ export function PracticePage() {
     }
     return count;
   }, [currentIndex, responses, queue]);
+
+  const handleEnd = () => {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    endSession();
+    setUrlModeStarted(false);
+    if (deepLinkId) setLocation('/practice');
+  };
+
+  const handleExamExpire = () => {
+    endSession();
+  };
+
+  const handleShare = async () => {
+    const text = `Open Interview Practice Results\nScore: ${correctCount}/${queue.length} (${queue.length > 0 ? Math.round((correctCount / queue.length) * 100) : 0}%)\nMode: ${mode}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Open Interview Practice', text }); } catch { /* ignore */ }
+    } else {
+      try { await navigator.clipboard.writeText(text); } catch { /* ignore */ }
+    }
+  };
+
+  const isComplete = mode && currentIndex >= queue.length;
+
+  useEffect(() => {
+    if (!isComplete) return;
+    setShowConfetti(true);
+    const t = setTimeout(() => setShowConfetti(false), 4000);
+    trackEvent('practice_complete', { mode, question_count: queue.length });
+    trackEvent('xp_earned', { amount: correctCount * 8, mode });
+    if (streak > 0) {
+      trackEvent('streak_maintained', { streak_count: streak, mode });
+    }
+    return () => clearTimeout(t);
+  }, [isComplete, correctCount, streak, mode, queue.length]);
 
   if (isLoading) {
     return (
@@ -720,18 +721,25 @@ export function PracticePage() {
       </div>
 
       <div className="flex-1 flex items-center justify-center">
-        <QuestionCard
-          id={currentQuestionData.id}
-          question={currentQuestionData.question}
-          answer={currentQuestionData.answer}
-          difficulty={currentQuestionData.difficulty}
-          channel={currentQuestionData.channel}
-          tags={currentQuestionData.tags}
-          revealed={revealed}
-          onReveal={revealAnswer}
-          onNext={nextQuestion}
-          isVoiceMode={mode === 'voice'}
-        />
+        {mode === 'voice' ? (
+          <VoiceSession
+            questions={queue.map(id => rawAll.find(q => q.id === id)).filter(Boolean) as typeof rawAll}
+            onComplete={handleEnd}
+          />
+        ) : (
+          <QuestionCard
+            id={currentQuestionData.id}
+            question={currentQuestionData.question}
+            answer={currentQuestionData.answer}
+            difficulty={currentQuestionData.difficulty}
+            channel={currentQuestionData.channel}
+            tags={currentQuestionData.tags}
+            revealed={revealed}
+            onReveal={revealAnswer}
+            onNext={nextQuestion}
+            isVoiceMode={false}
+          />
+        )}
       </div>
     </div>
   );

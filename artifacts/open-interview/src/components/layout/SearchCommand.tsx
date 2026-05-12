@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { DialogTitle } from "@/components/ui/dialog";
 import { Hash, FileQuestion, Loader2, Clock } from "lucide-react";
 import { useUIStore } from "../../store/ui.store";
@@ -160,11 +160,10 @@ export function SearchCommand() {
   }, [addToRecentSearches, setLocation, closeSearch]);
 
   return (
-    <CommandDialog open={searchOpen} onOpenChange={closeSearch}>
+    <CommandDialog open={searchOpen} onOpenChange={closeSearch} shouldFilter={false}>
       <DialogTitle className="sr-only">Search channels and questions</DialogTitle>
       <CommandInput
         placeholder="Type a command or search..."
-        value={query}
         onValueChange={setQuery}
         className="text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)]"
       />
@@ -197,10 +196,10 @@ export function SearchCommand() {
           </CommandGroup>
         )}
 
-        {!loading && !error && (
-          <CommandEmpty className="py-6 text-center text-sm text-[var(--color-text-secondary)]">
+        {!loading && !error && query !== "" && filteredChannels.length === 0 && filteredQuestions.length === 0 && (
+          <div className="py-6 text-center text-sm text-[var(--color-text-secondary)]">
             No results found.
-          </CommandEmpty>
+          </div>
         )}
 
         {!loading && !error && filteredChannels.length > 0 && (

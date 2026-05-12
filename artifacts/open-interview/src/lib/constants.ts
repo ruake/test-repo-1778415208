@@ -1,4 +1,4 @@
-import { Home, Play, Layers, BookOpen, Library, Edit3, User, History, Bookmark } from "lucide-react";
+import { Home, Play, Layers, BookOpen, Library, Edit3, User, History, Bookmark, Settings } from "lucide-react";
 
 export const DIFFICULTY_COLORS: Record<string, string> = {
   easy: "bg-[var(--color-success-bg)] text-[var(--color-success-text)] border-[var(--color-success-bg)]",
@@ -43,4 +43,5 @@ export const SECONDARY_NAV = [
   { href: "/profile", label: "Profile", icon: User },
   { href: "/history", label: "History", icon: History },
   { href: "/bookmarks", label: "Bookmarks", icon: Bookmark },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];

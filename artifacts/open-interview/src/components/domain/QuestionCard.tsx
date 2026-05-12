@@ -88,7 +88,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
       if (advanceTimeoutRef.current) clearTimeout(advanceTimeoutRef.current);
       advanceTimeoutRef.current = setTimeout(onNext, 1500);
     }
-  }, [id, rateQuestion, recordAnswer, addXP, addXPToast, channel, onNext]);
+  }, [id, rateQuestion, recordAnswer, addXP, addXPToast, channel, onNext, difficulty, question]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -124,7 +124,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [id, revealed, rating, onNext, toggleBookmark, handleRate, showShortcuts]);
+  }, [id, revealed, rating, onNext, toggleBookmark, handleRate, showShortcuts, onReveal]);
 
   const updateVisuals = useCallback((dx: number) => {
     swipeDeltaRef.current = dx;
@@ -302,7 +302,7 @@ export function QuestionCard({ id, question, answer, difficulty, channel, tags, 
                           data-testid={`recall-${r}`}
                           data-recall={r}
                           variant="outline"
-                          className="recall-btn min-h-[48px] py-3 flex flex-col gap-1 transition-[background-color,border-color,transform] active:scale-95"
+                          className="recall-btn min-h-[48px] py-3 flex flex-col gap-1 transition-[background-color,border-color,transform] active:scale-95 motion-reduce:transition-none"
                           style={{
                             background: rating === r ? activeBg : bg,
                             borderColor: rating === r ? color : border,

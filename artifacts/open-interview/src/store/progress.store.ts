@@ -1,10 +1,55 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { z } from 'zod';
 import { calculateNextReview, buildSRSQueue, ReviewCard, Rating } from '../lib/sm2';
 import { useUIStore } from './ui.store';
 import { BADGE_DEFS as BADGE_META, Badge as BaseBadge } from '../lib/badges';
 
-export interface Badge extends BaseBadge {}
+const ReviewCardSchema = z.object({
+  questionId: z.string(),
+  interval: z.number(),
+  repetitions: z.number(),
+  easeFactor: z.number(),
+  dueDate: z.string(),
+  lastReview: z.string(),
+});
+
+const BadgeSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  icon: z.string(),
+  unlockedAt: z.string(),
+});
+
+const CertificationResultSchema = z.object({
+  passed: z.boolean(),
+  score: z.number(),
+  date: z.string(),
+  attempts: z.number(),
+});
+
+export const ProgressExportSchema = z.object({
+  version: z.literal(1),
+  exportedAt: z.string(),
+  data: z.object({
+    xp: z.number(),
+    level: z.number(),
+    streak: z.number(),
+    lastPracticeDate: z.string().nullable(),
+    dailyGoal: z.number(),
+    dailyCount: z.number(),
+    dailyCountDate: z.string().nullable(),
+    totalAnswered: z.number(),
+    badges: z.array(BadgeSchema),
+    bookmarks: z.array(z.string()),
+    srsCards: z.record(ReviewCardSchema),
+    certifications: z.record(CertificationResultSchema),
+    interestedChannels: z.array(z.string()).nullable(),
+    difficultyFilter: z.array(z.string()),
+  }),
+});
+
+export type Badge = BaseBadge
 
 export interface CertificationResult {
   passed: boolean;
@@ -85,6 +130,8 @@ export interface ProgressState extends ProgressData {
   setDifficultyFilter: (difficulties: string[]) => void
   saveCertResult: (certId: string, passed: boolean, score: number) => void
   resetProgress: () => void
+  exportProgress: () => string
+  importProgress: (json: string) => boolean
   getSRSQueue: (allIds?: string[]) => ReviewCard[]
   getDueCount: () => number
   getSRSStats: () => SRSStats
@@ -240,6 +287,43 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       resetProgress: () => set({ ...DEFAULT_PROGRESS_STATE }),
+
+      exportProgress: () => {
+        const state = get();
+        const payload = {
+          version: 1 as const,
+          exportedAt: new Date().toISOString(),
+          data: {
+            xp: state.xp,
+            level: state.level,
+            streak: state.streak,
+            lastPracticeDate: state.lastPracticeDate,
+            dailyGoal: state.dailyGoal,
+            dailyCount: state.dailyCount,
+            dailyCountDate: state.dailyCountDate,
+            totalAnswered: state.totalAnswered,
+            badges: state.badges,
+            bookmarks: state.bookmarks,
+            srsCards: state.srsCards,
+            certifications: state.certifications,
+            interestedChannels: state.interestedChannels,
+            difficultyFilter: state.difficultyFilter,
+          },
+        };
+        return JSON.stringify(payload, null, 2);
+      },
+
+      importProgress: (json: string) => {
+        try {
+          const parsed = JSON.parse(json);
+          const result = ProgressExportSchema.safeParse(parsed);
+          if (!result.success) return false;
+          set(result.data.data as unknown as ProgressState);
+          return true;
+        } catch {
+          return false;
+        }
+      },
     }),
     {
       name: 'open-interview-progress',

@@ -1,0 +1,31 @@
+name: Generate Content (Bulk)
+
+on:
+  workflow_dispatch:
+    inputs:
+      type:
+        description: 'Content type to generate'
+        type: choice
+        options: [questions, flashcards, blog, all]
+        default: all
+  schedule:
+    - cron: '0 2 * * 0'  # weekly Sunday 2AM
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with: { version: '9' }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'pnpm' }
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run bulk generation
+        env:
+          TYPE: ${{ inputs.type || 'all' }}
+        run: pnpm generate:bulk

@@ -35,7 +35,7 @@ async function exportQuestions() {
   const { rows } = await db.pool.query<{ channel: string }>(
     `SELECT DISTINCT channel FROM content WHERE type = 'question' AND status = 'stored' AND quality_score >= 70 AND channel IS NOT NULL`
   )
-  const channels: string[] = rows.map(r => r.channel)
+  const channels: string[] = rows.map((r: { channel: string }) => r.channel)
 
   for (const channel of channels) {
     const items = await query('question', { channel })
@@ -81,7 +81,7 @@ async function exportCertifications() {
   const { rows } = await db.pool.query<{ cert_id: string }>(
     `SELECT DISTINCT cert_id FROM content WHERE type = 'certification' AND status = 'stored' AND quality_score >= 70 AND cert_id IS NOT NULL`
   )
-  const certIds = rows.map(r => r.cert_id)
+  const certIds = rows.map((r: { cert_id: string }) => r.cert_id)
 
   for (const certId of certIds) {
     const items = await query('certification', { certId })

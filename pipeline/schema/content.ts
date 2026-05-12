@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 const Meta = z.object({
   id:               z.string().optional(),
-  type:             z.enum(['question', 'flashcard', 'blog_post', 'certification', 'coding_challenge']),
+  type:             z.enum(['question', 'flashcard', 'blog_post', 'certification', 'coding_challenge', 'learning_path']),
   sourcePromptHash: z.string().optional(),
   generatedAt:      z.string().datetime().optional(),
   qualityScore:     z.number().min(0).max(100).optional(),
@@ -34,10 +34,10 @@ export const FlashcardSchema = Meta.extend({
 
 export const BlogPostSchema = Meta.extend({
   type:        z.literal('blog_post'),
-  title:       z.string().min(20).max(100),
+  title:       z.string().min(30).max(120),
   slug:        z.string().regex(/^[a-z0-9-]+$/),
-  summary:     z.string().min(50).max(300),
-  body:        z.string().min(800),
+  summary:     z.string().min(100).max(400),
+  body:        z.string().min(2000),
   channel:     z.string(),
   tags:        z.array(z.string()).max(8),
   readingTime: z.number().int().min(1),
@@ -67,11 +67,26 @@ export const CodingChallengeSchema = Meta.extend({
   companies:   z.array(z.string()).max(5),
 })
 
+export const LearningPathSchema = Meta.extend({
+  type:           z.literal('learning_path'),
+  title:          z.string().min(10).max(100),
+  description:    z.string().min(50).max(500),
+  estimatedHours: z.number().int().min(1).max(200),
+  difficulty:     z.enum(['beginner', 'intermediate', 'advanced']),
+  channels:       z.array(z.string()).min(1).max(10),
+  milestones:     z.array(z.object({
+    title:       z.string(),
+    description: z.string(),
+    order:       z.number().int().min(1),
+  })).min(3).max(12),
+})
+
 export type Question        = z.infer<typeof QuestionSchema>
 export type Flashcard       = z.infer<typeof FlashcardSchema>
 export type BlogPost        = z.infer<typeof BlogPostSchema>
 export type CertQuestion    = z.infer<typeof CertQuestionSchema>
 export type CodingChallenge = z.infer<typeof CodingChallengeSchema>
+export type LearningPath    = z.infer<typeof LearningPathSchema>
 
 const schemaMap = {
   question:         QuestionSchema,
@@ -79,6 +94,7 @@ const schemaMap = {
   blog_post:        BlogPostSchema,
   certification:    CertQuestionSchema,
   coding_challenge: CodingChallengeSchema,
+  learning_path:    LearningPathSchema,
 } as const
 
 export function getSchema(type: string): z.ZodTypeAny {

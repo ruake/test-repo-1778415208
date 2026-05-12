@@ -39,7 +39,7 @@ function loadLeitnerState(): LeitnerState {
         return parsed;
       }
     }
-  } catch {}
+  } catch { /* ignore */ }
   return { cardStates: {} };
 }
 
@@ -120,7 +120,7 @@ export function FlashcardsPage() {
     if (cancelledRef.current) return;
     setError(lastError?.message || 'Failed to load flashcards after multiple retries');
     setIsLoading(false);
-  }, []);
+  }, [fetchBase]);
 
   useEffect(() => {
     cancelledRef.current = false;

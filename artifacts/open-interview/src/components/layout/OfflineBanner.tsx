@@ -1,40 +1,29 @@
-import { useState, useEffect } from "react";
+import { WifiOff } from "lucide-react";
+import { useOfflineStatus } from "../../hooks/use-offline-status";
 
 export function OfflineBanner() {
-  const [offline, setOffline] = useState(!navigator.onLine);
-
-  useEffect(() => {
-    const goOffline = () => setOffline(true);
-    const goOnline = () => setOffline(false);
-    window.addEventListener("offline", goOffline);
-    window.addEventListener("online", goOnline);
-    return () => {
-      window.removeEventListener("offline", goOffline);
-      window.removeEventListener("online", goOnline);
-    };
-  }, []);
-
-  if (!offline) return null;
-
+  const { isOffline } = useOfflineStatus();
+  if (!isOffline) return null;
   return (
     <div
+      role="status"
+      aria-live="polite"
       style={{
-        position: "fixed",
+        position: "sticky",
         top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 9999,
-        background: "#f59e0b",
-        color: "#1a1a2e",
-        textAlign: "center",
-        padding: "8px 16px",
-        fontSize: "13px",
-        fontWeight: 600,
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        zIndex: 50,
+        display: "flex",
+        alignItems: "center",
+        gap: "0.5rem",
+        padding: "0.5rem 1rem",
+        backgroundColor: "var(--color-warning-bg)",
+        color: "var(--color-warning-text)",
+        fontSize: "0.875rem",
+        fontWeight: 500,
       }}
-      role="alert"
     >
-      You're offline — using cached data
+      <WifiOff size={16} aria-hidden="true" />
+      You are offline. Some content may be unavailable.
     </div>
   );
 }

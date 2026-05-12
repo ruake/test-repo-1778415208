@@ -4,15 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter client dev",
+    "dev": "pnpm --filter @workspace/open-interview dev",
     "generate": "pipeline/node_modules/.bin/tsx pipeline/generate.ts",
     "generate:build": "pipeline/node_modules/.bin/tsx pipeline/generate.ts && node --experimental-strip-types scripts/build-data.ts",
-    "build": "node --experimental-strip-types scripts/build-data.ts && pnpm --filter client build",
-    "preview": "pnpm --filter client preview",
-    "test": "pnpm --filter client test",
+    "generate:bulk": "pipeline/node_modules/.bin/tsx pipeline/jobs/bulk-all.ts",
+    "build": "node --experimental-strip-types scripts/build-data.ts && pnpm --filter @workspace/open-interview build",
+    "preview": "pnpm --filter @workspace/open-interview preview",
+    "test": "pnpm --filter @workspace/open-interview run test",
     "test:pipeline": "vitest run --config pipeline/vitest.config.ts",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit && pnpm --filter client exec tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter @workspace/open-interview exec tsc --noEmit",
     "lint": "eslint . --max-warnings 0"
   },
   "devDependencies": {

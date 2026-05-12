@@ -8,6 +8,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0D0D10" />
+    <meta name="color-scheme" content="dark" />
     <title>Open Interview</title>
     <meta name="description" content="Free AI-powered interview practice platform. Prepare for tech interviews with real questions, learning paths, flashcards, and mock sessions." />
     <meta name="robots" content="index, follow" />
@@ -71,12 +72,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js');
-        });
-      }
-    </script>
   </body>
 </html>

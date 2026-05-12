@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 export default defineConfig(async () => {
   const port = Number(process.env.PORT || 3000);
@@ -15,19 +14,20 @@ export default defineConfig(async () => {
   const plugins = [
     react(),
     tailwindcss(),
-    runtimeErrorOverlay(),
   ];
 
   if (process.env.NODE_ENV !== "production" && process.env.REPL_ID !== undefined) {
-    const [cartographerMod, devBannerMod] = await Promise.all([
+    const [cartographerMod, devBannerMod, errorOverlayMod] = await Promise.all([
       import("@replit/vite-plugin-cartographer"),
       import("@replit/vite-plugin-dev-banner"),
+      import("@replit/vite-plugin-runtime-error-modal"),
     ]);
     plugins.push(
       cartographerMod.cartographer({
         root: path.resolve(import.meta.dirname, ".."),
       }),
       devBannerMod.devBanner(),
+      (errorOverlayMod.default ?? errorOverlayMod.runtimeErrorOverlay)(),
     );
   }
 
@@ -45,6 +45,7 @@ export default defineConfig(async () => {
     build: {
       outDir: path.resolve(import.meta.dirname, "dist/public"),
       emptyOutDir: true,
+      reportCompressedSize: true,
       rollupOptions: {
         output: {
           manualChunks(id) {

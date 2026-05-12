@@ -1,6 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Mock all external dependencies
+vi.mock('./stages/critique.js', () => ({
+  CritiqueFailError: class CritiqueFailError extends Error {
+    score: number
+    issues: string[]
+    constructor(issues: string[], score: number) {
+      super(`Critique failed: ${issues.join('; ')}`)
+      this.score = score
+      this.issues = issues
+    }
+  },
+}))
 vi.mock('./stages/generate.js', () => ({
   callOpencode: vi.fn(),
   parseResponse: vi.fn(),
@@ -10,12 +21,32 @@ vi.mock('./schema/content.js', () => ({
 }))
 vi.mock('./quality/scorer.js', () => ({
   scoreContent: vi.fn(),
+  scoreContentDetailed: vi.fn(),
 }))
 vi.mock('./quality/thresholds.js', () => ({
   THRESHOLDS: { question: 60, blog_post: 60, certification: 60, flashcard: 60, coding_challenge: 60 },
+  computeAdaptiveThreshold: vi.fn(),
+}))
+vi.mock('./quality/history.js', () => ({
+  getAllRecords: vi.fn(),
+  getRecentRecords: vi.fn(),
+}))
+vi.mock('./reports/generate.js', () => ({
+  generateQualityReport: vi.fn(),
+}))
+vi.mock('fs', () => ({
+  existsSync: vi.fn(() => false),
+  readFileSync: vi.fn(),
+  readdirSync: vi.fn(() => []),
+  writeFileSync: vi.fn(),
+  mkdirSync: vi.fn(),
+}))
+vi.mock('path', () => ({
+  join: vi.fn((...args: string[]) => args.join('/')),
 }))
 vi.mock('./quality/duplicate.js', () => ({
   isDuplicate: vi.fn(),
+  loadCorpusFromDisk: vi.fn(),
 }))
 vi.mock('./stages/store.js', () => ({
   storeContent: vi.fn(),
@@ -33,19 +64,26 @@ vi.mock('./prompts/coding-challenge.js', () => ({ buildChallengePrompt: vi.fn(()
 import { runPipeline } from './orchestrator.js'
 import { callOpencode, parseResponse } from './stages/generate.js'
 import { getSchema } from './schema/content.js'
-import { scoreContent } from './quality/scorer.js'
+import { scoreContentDetailed } from './quality/scorer.js'
 import { isDuplicate } from './quality/duplicate.js'
 import { storeContent, isAlreadyRun } from './stages/store.js'
 import { enrich } from './stages/enrich.js'
+import { computeAdaptiveThreshold } from './quality/thresholds.js'
+import { getAllRecords, getRecentRecords } from './quality/history.js'
+import { generateQualityReport } from './reports/generate.js'
 
 const mockCallOpencode = callOpencode as ReturnType<typeof vi.fn>
 const mockParseResponse = parseResponse as ReturnType<typeof vi.fn>
 const mockGetSchema = getSchema as ReturnType<typeof vi.fn>
-const mockScoreContent = scoreContent as ReturnType<typeof vi.fn>
+const mockScoreContentDetailed = scoreContentDetailed as ReturnType<typeof vi.fn>
 const mockIsDuplicate = isDuplicate as ReturnType<typeof vi.fn>
 const mockStoreContent = storeContent as ReturnType<typeof vi.fn>
 const mockIsAlreadyRun = isAlreadyRun as ReturnType<typeof vi.fn>
 const mockEnrich = enrich as ReturnType<typeof vi.fn>
+const mockComputeAdaptiveThreshold = computeAdaptiveThreshold as ReturnType<typeof vi.fn>
+const mockGetRecentRecords = getRecentRecords as ReturnType<typeof vi.fn>
+const mockGetAllRecords = getAllRecords as ReturnType<typeof vi.fn>
+const mockGenerateQualityReport = generateQualityReport as ReturnType<typeof vi.fn>
 
 const validParsedData = { id: 'q1', type: 'question', question: 'What is CAP?', channel: 'system-design' }
 
@@ -55,9 +93,13 @@ function setupHappyPath() {
   mockParseResponse.mockReturnValue(validParsedData)
   mockGetSchema.mockReturnValue({ safeParse: vi.fn(() => ({ success: true, data: validParsedData })) })
   mockIsDuplicate.mockReturnValue(false)
-  mockScoreContent.mockReturnValue(80)
-  mockEnrich.mockResolvedValue({ ...validParsedData, qualityScore: 80 })
+  mockScoreContentDetailed.mockReturnValue({ total: 80, dimensions: { structure: 80, depth: 80, accuracy: 80, uniqueness: 80, richness: 80 } })
+  mockGetRecentRecords.mockReturnValue([])
+  mockComputeAdaptiveThreshold.mockReturnValue(75)
+  mockEnrich.mockImplementation((data: Record<string, unknown>) => Promise.resolve({ ...validParsedData, ...data }))
   mockStoreContent.mockResolvedValue(undefined)
+  mockGetAllRecords.mockReturnValue([])
+  mockGenerateQualityReport.mockReturnValue({ runId: 'test', byType: {} })
 }
 
 beforeEach(() => {
@@ -86,7 +128,7 @@ describe('runPipeline', () => {
     it('uses _prompt override when provided', async () => {
       setupHappyPath()
       await runPipeline({ type: 'question', count: 1, _prompt: 'custom prompt' })
-      expect(mockCallOpencode).toHaveBeenCalledWith('custom prompt')
+      expect(mockCallOpencode).toHaveBeenCalledWith('custom prompt', 'opencode/big-pickle')
     })
 
     it('does not call storeContent in dryRun mode', async () => {
@@ -145,10 +187,13 @@ describe('runPipeline', () => {
       mockParseResponse.mockReturnValue(validParsedData)
       mockGetSchema.mockReturnValue({ safeParse: vi.fn(() => ({ success: true, data: validParsedData })) })
       mockIsDuplicate.mockReturnValue(false)
-      mockScoreContent.mockReturnValue(30) // below threshold of 60
+      mockScoreContentDetailed.mockReturnValue({ total: 30, dimensions: { structure: 30, depth: 30, accuracy: 30, uniqueness: 30, richness: 30 } })
+      mockGetRecentRecords.mockReturnValue([])
+      mockComputeAdaptiveThreshold.mockReturnValue(75)
       const stats = await runPipeline({ type: 'question', count: 1 })
       expect(stats.failed).toBe(1)
       expect(mockStoreContent).not.toHaveBeenCalled()
+      expect(mockScoreContentDetailed).toHaveBeenCalled()
     })
 
     it('counts failure when callOpencode throws', async () => {
@@ -195,9 +240,13 @@ describe('runPipeline', () => {
       mockParseResponse.mockReturnValue(validParsedData)
       mockGetSchema.mockReturnValue({ safeParse: vi.fn(() => ({ success: true, data: validParsedData })) })
       mockIsDuplicate.mockReturnValue(false)
-      mockScoreContent.mockReturnValue(80)
-      mockEnrich.mockResolvedValue({ ...validParsedData, qualityScore: 80 })
+      mockScoreContentDetailed.mockReturnValue({ total: 80, dimensions: { structure: 80, depth: 80, accuracy: 80, uniqueness: 80, richness: 80 } })
+      mockGetRecentRecords.mockReturnValue([])
+      mockComputeAdaptiveThreshold.mockReturnValue(75)
+      mockEnrich.mockImplementation((data: Record<string, unknown>) => Promise.resolve({ ...validParsedData, ...data }))
       mockStoreContent.mockResolvedValue(undefined)
+      mockGetAllRecords.mockReturnValue([])
+      mockGenerateQualityReport.mockReturnValue({ runId: 'test', byType: {} })
 
       const stats = await runPipeline({ type: 'question', count: 3 })
       expect(stats.generated).toBe(2)
